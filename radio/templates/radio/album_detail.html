@@ -1,0 +1,72 @@
+{% extends "radio/base.html" %}
+{% block title %}Applefy · {{ album.name }}{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="albumHero">
+    <div class="heroArt">
+      {% if album.cover %}
+        <img src="{{ album.cover.url }}" alt="{{ album.name }}">
+      {% else %}
+        <div class="artFallback"></div>
+      {% endif %}
+    </div>
+
+    <div class="heroMeta">
+      <div class="eyebrow">ALBUM</div>
+
+      <div class="heroTitleRow">
+        <h1 class="title">{{ album.name }}</h1>
+
+        <!-- Main Play button beside album name -->
+        <button class="heroPlay" type="button"
+                id="btnAlbumPlay"
+                data-album="{{ album.id }}"
+                title="Play album">
+          ▶
+        </button>
+      </div>
+
+      <p class="muted">{{ album.tracks.count }} tracks · clean dark vibes</p>
+
+      <div class="heroActions">
+        <button class="softBtn" type="button" title="Add to library (soon)">+ Library</button>
+        <button class="ghostBtn" type="button" title="Share (soon)">Share</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="trackPanel">
+    <div class="trackHead">
+      <div>#</div>
+      <div>Title</div>
+      <div class="right">Action</div>
+    </div>
+
+    <div class="trackList">
+      {% for t in album.tracks.all %}
+        <button class="trackRow"
+                type="button"
+                data-title="{{ t.title|escape }}"
+                data-album="{{ album.name|escape }}"
+                data-src="{{ t.file.url }}"
+                data-index="{{ forloop.counter0 }}">
+          <div class="num">{{ forloop.counter }}</div>
+          <div class="tmeta">
+            <div class="tname">{{ t.title }}</div>
+            <div class="tsub">Tap to play</div>
+          </div>
+          <div class="right">
+            <span class="miniAction">Play</span>
+          </div>
+        </button>
+      {% empty %}
+        <div class="emptyState">
+          <h2>No tracks</h2>
+          <p>Add tracks under this album in admin.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

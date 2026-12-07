@@ -1,0 +1,43 @@
+{% extends "radio/base.html" %}
+{% block title %}Applefy · Library{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="pageHead">
+    <div>
+      <div class="eyebrow">LIBRARY</div>
+      <h1 class="title">Albums</h1>
+      <p class="muted">fk Spotify.</p>
+    </div>
+
+    <div class="headActions">
+      <button class="primaryBtn" type="button" title="Shuffle (soon)">Shuffle</button>
+      <button class="softBtn" type="button" title="New Playlist (soon)">New Playlist</button>
+    </div>
+  </div>
+
+  <div class="albumGrid">
+    {% for album in albums %}
+      <a class="albumCard"href="{% url 'radio:album_detail' album.pk %}">
+        <div class="albumArt">
+          {% if album.cover %}
+            <img src="{{ album.cover.url }}" alt="{{ album.name }}">
+          {% else %}
+            <div class="artFallback"></div>
+          {% endif %}
+        </div>
+
+        <div class="albumMeta">
+          <div class="albumName">{{ album.name }}</div>
+          <div class="albumSub">{{ album.tracks.count }} tracks</div>
+        </div>
+      </a>
+    {% empty %}
+      <div class="emptyState">
+        <h2>No albums yet</h2>
+        <p>Add albums + tracks in admin.</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

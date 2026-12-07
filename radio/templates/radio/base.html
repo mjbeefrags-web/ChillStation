@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}Applefy{% endblock %}</title>
+
+  <link rel="stylesheet" href="{% static 'radio/css/app.css' %}">
+  <script defer src="{% static 'radio/js/player.js' %}"></script>
+</head>
+
+<body class="theme">
+  {% include "radio/partials/navbar.html" %}
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "radio/partials/player.html" %}
+</body>
+</html>
