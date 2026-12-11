@@ -1,10 +1,15 @@
 # ChillStation roadmap
 
-Where ChillStation goes after the Django version: a **FastAPI** backend, a
+> **Status (2026):** the move off Django is **done**. FastAPI backend, React web
+> app, the live music-reactive UI, the Windows app, Docker and CI all ship on
+> branch `chillstation-rebuild`. Django is removed. For the live, authoritative
+> backlog and how to build each item, see **[AGENT_HANDOFF.md](AGENT_HANDOFF.md) §2**.
+> This file is kept as the original migration plan and design rationale.
+
+Where ChillStation went after the Django version: a **FastAPI** backend, a
 **React** frontend, and a **Three.js** visualiser, plus what it takes to make it
 something more than one person can use.
 
-The current Django app stays the working product until each phase below ships.
 Every phase ends with something you can run, so nothing has to switch over in
 one big jump.
 

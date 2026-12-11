@@ -1,0 +1,39 @@
+# Run your station on a home server or NAS:
+#   docker compose up -d
+#   docker compose logs chillstation   ← the first-visit pairing link is printed here
+services:
+  chillstation:
+    image: ghcr.io/mjbeefrags-web/chillstation:latest
+    build: .
+    container_name: chillstation
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    volumes:
+      - chillstation-data:/data          # library database, settings
+      # - /path/to/your/music:/data/media # or keep songs in a folder you choose
+    environment:
+      # Sign in on other devices with this password, or use the pairing link from the logs.
+      # CHILL_PASSWORD: change-me
+      # Set when it sits behind a reverse proxy with HTTPS (needed for offline mode on phones):
+      # CHILL_PUBLIC_URL: https://music.example.com
+      # ...and the proxy's address, so the server sees each visitor's real IP:
+      # CHILL_FORWARDED_IPS: 172.18.0.1
+      CHILL_STARTER: "true"              # download the three starter albums on first run
+      # PostgreSQL instead of the built-in SQLite:  docker compose --profile postgres up -d
+      # CHILL_DATABASE_URL: postgresql://chill:chill@postgres/chill
+
+  postgres:
+    image: postgres:17-alpine
+    profiles: [postgres]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chill
+      POSTGRES_PASSWORD: chill
+      POSTGRES_DB: chill
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  chillstation-data:
+  postgres-data:

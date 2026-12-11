@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15131C">
+  <title>ChillStation: never pay for music again</title>
+  <meta name="description" content="Music nurtures the soul. Search any song on Spotify or Apple Music, download it free, and take it everywhere: the web, your Windows PC, your phone.">
+  <meta property="og:title" content="ChillStation: never pay for music again">
+  <meta property="og:description" content="Search any song, download it free, play it on every device you own. Open source.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Figtree:wght@400..700&display=swap">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="room" aria-hidden="true"><div class="glow"></div></div>
+
+  <header class="top">
+    <a class="brand" href="#top" aria-label="ChillStation home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7.5" opacity=".55"/><circle cx="16" cy="16" r="2.6" class="dot"/></svg>
+      ChillStation
+    </a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#everywhere">Everywhere</a>
+      <a href="#windows">Windows</a>
+      <a href="#ideas">Suggest a feature</a>
+      <a class="gh" data-github href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.7.6-3.2-1.2-3.2-1.2-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.4-1.1-4.4-4.7 0-1 .4-1.9 1-2.6-.1-.3-.4-1.2.1-2.5 0 0 .8-.3 2.6 1a9 9 0 0 1 4.7 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.2.1 2.5.6.7 1 1.5 1 2.6 0 3.6-2.2 4.5-4.4 4.7.4.3.7.9.7 1.8v2.6c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg><span>GitHub</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="heroCopy">
+        <h1>Music<br>nurtures<br>the soul.</h1>
+        <p class="lede">Never pay for music again. Search any song on Spotify or Apple Music, download it for free, and take it with you everywhere: on the web, on your PC, on your phone.</p>
+        <div class="ctas">
+          <a class="btn primary" data-download href="#">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.4 10.4 4.4v7.1H3V5.4Zm8.4-1.1L21 3v8.5h-9.6V4.3ZM3 12.5h7.4v7.1L3 18.6v-6.1Zm8.4 0H21V21l-9.6-1.3v-7.2Z"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn ghost" data-webapp href="#self-host">Use the web app</a>
+          <a class="btn ghost" data-github href="#">Get it on GitHub</a>
+        </div>
+        <p class="small">Free and open source. Windows 10 and 11, 64-bit. No account, no ads.</p>
+      </div>
+
+      <figure class="station" aria-label="Now playing">
+        <div class="rings" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+        <figcaption class="nowPlaying" aria-live="polite">
+          <span class="np">Now playing</span>
+          <strong data-mood>Late drive home</strong>
+          <span class="npSub">The room takes the colour of whatever's on.</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">Never pay for music again</h2>
+      <p class="intro">The big apps rent you music by the month. ChillStation lets you own it, without a subscription.</p>
+      <ol class="steps">
+        <li>
+          <h3>Search anything</h3>
+          <p>Type a song, an album or an artist. ChillStation searches the Apple Music, Deezer and Spotify catalogs, with previews. Paste a link from any of them, or from YouTube, and it works too.</p>
+        </li>
+        <li>
+          <h3>Download it free</h3>
+          <p>One click finds a free copy, usually the official upload on YouTube. It's tagged, given its cover art and filed into the right album or a playlist you choose. Want it in 8D? That's a switch.</p>
+        </li>
+        <li>
+          <h3>Play it everywhere</h3>
+          <p>Synced lyrics, queue, shuffle, sleep timer, a visualiser and Liked songs, on your PC, in a browser, and on your phone over Wi-Fi. Save albums to your phone for the bus.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="block" id="everywhere" aria-labelledby="everywhere-title">
+      <h2 id="everywhere-title">Take your music everywhere</h2>
+      <p class="intro">Your library lives on one computer you own. Every other device connects to it. No cloud, no account, nothing to sync.</p>
+      <div class="surfaces">
+        <article class="surface os">
+          <h3>On the OS</h3>
+          <p>The Windows app keeps your station running in the tray, so music keys work from any app and your phone can always reach it.</p>
+          <a class="link" data-download href="#">Download for Windows</a>
+        </article>
+        <article class="surface web">
+          <h3>On the web</h3>
+          <p>Open your station in any browser on the same network. Run it on a home server or a NAS with Docker and it's there 24/7.</p>
+          <a class="link" data-webapp href="#self-host">Open the web app</a>
+        </article>
+        <article class="surface phone">
+          <h3>On the phone</h3>
+          <p>Scan a QR code once and your phone is paired. Add it to your home screen, lock-screen controls included, and save albums for offline.</p>
+          <a class="link" href="#how-phone">How pairing works</a>
+        </article>
+      </div>
+      <p class="aside" id="how-phone">Pairing: in the app, open Settings and choose Connect a phone. Scan the code with your phone's camera. The code works once, for five minutes, and the phone gets its own key you can revoke any time.</p>
+    </section>
+
+    <section class="block windows" id="windows" aria-labelledby="windows-title">
+      <div class="windowsHead">
+        <h2 id="windows-title">Built for Windows, not just ported to it</h2>
+        <p class="intro">A browser tab can't do these. The Windows app can.</p>
+      </div>
+      <dl class="features">
+        <div><dt>Media keys from anywhere</dt><dd>Play, pause and skip from your keyboard or headset in any app, and see the song in the Windows media overlay.</dd></div>
+        <div><dt>Global shortcuts</dt><dd><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd> to play or pause, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>→</kbd> next, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd> like. Turn them off if they clash.</dd></div>
+        <div><dt>Tray and taskbar</dt><dd>Close the window and music keeps playing in the tray. Previous, play and next buttons sit on the taskbar thumbnail, and download progress fills the taskbar icon.</dd></div>
+        <div><dt>Mini player</dt><dd>A small always-on-top player for when you're working or gaming.</dd></div>
+        <div><dt>Your folders</dt><dd>Point it at the music you already have. It plays files where they are and picks up new ones as they land.</dd></div>
+        <div><dt>Copy to a USB stick</dt><dd>Send any playlist to a folder or drive, with an M3U8 file, for the car or an old MP3 player.</dd></div>
+        <div><dt>Copy a link, get the song</dt><dd>Copy a Spotify, Apple Music or YouTube link and ChillStation offers to download it. Off until you turn it on.</dd></div>
+        <div><dt>Starts with Windows</dt><dd>Signs in with you and waits in the tray. Updates download from GitHub and install when you quit.</dd></div>
+      </dl>
+      <a class="btn primary" data-download href="#">Download for Windows</a>
+    </section>
+
+    <section class="block" id="self-host" aria-labelledby="self-title">
+      <h2 id="self-title">Run it your way</h2>
+      <div class="selfGrid">
+        <div>
+          <h3>A home server, with Docker</h3>
+          <p>Keep your station on all the time and reach it from any browser on your network.</p>
+          <pre><code>git clone https://github.com/<span data-repo>mjbeefrags-web/ChillStation</span>
+cd ChillStation
+docker compose up -d</code></pre>
+          <p class="small">Then open http://your-server:8765 and pair this browser with the code the server prints.</p>
+        </div>
+        <div>
+          <h3>From source</h3>
+          <p>Python 3.11+ and Node 20+.</p>
+          <pre><code>pip install -e backend
+npm install &amp;&amp; npm run build
+python -m chillstation serve --open</code></pre>
+          <p class="small">FastAPI and SQLite on the back, React on the front. The API is documented at /api/docs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block ideas" id="ideas" aria-labelledby="ideas-title">
+      <h2 id="ideas-title">Suggest a feature</h2>
+      <p class="intro">ChillStation is built in the open. Tell us what would make it better, and vote for what you want most.</p>
+      <div class="ideasGrid">
+        <form class="ideaForm" id="idea-form" novalidate>
+          <label>What kind?
+            <select name="kind">
+              <option value="feature">New feature</option>
+              <option value="improvement">Make something better</option>
+              <option value="bug">Something's broken</option>
+            </select>
+          </label>
+          <label>In one line
+            <input name="title" required minlength="4" maxlength="120" placeholder="Crossfade between songs" autocomplete="off">
+          </label>
+          <label><span>Details <small>(optional)</small></span>
+            <textarea name="body" rows="4" maxlength="2000" placeholder="What would you use it for?"></textarea>
+          </label>
+          <label class="honey" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+          <button class="btn primary" type="submit">Send idea</button>
+          <p class="formNote" id="idea-note" role="status"></p>
+        </form>
+        <div class="board">
+          <div class="boardHead">
+            <h3>Most wanted</h3>
+            <div class="sort" role="tablist" aria-label="Sort ideas">
+              <button type="button" role="tab" aria-selected="true" data-sort="top">Top</button>
+              <button type="button" role="tab" aria-selected="false" data-sort="new">New</button>
+            </div>
+          </div>
+          <ol class="ideaList" id="idea-list"><li class="placeholder">Loading ideas…</li></ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="block faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <details>
+        <summary>Is it really free?</summary>
+        <p>Yes. It's open source under the MIT licence. There's no account, no ads and nothing to upgrade to.</p>
+      </details>
+      <details>
+        <summary>Where do the songs come from?</summary>
+        <p>Search results and cover art come from the public Apple Music, Deezer and Spotify catalogs. The audio comes from free sources, mostly official uploads on YouTube, downloaded with yt-dlp.</p>
+      </details>
+      <details>
+        <summary>Is downloading music this way legal?</summary>
+        <p>It depends on where you live. In many countries, making personal copies of music you have the right to listen to is fine, and sharing or selling them isn't. ChillStation is a tool for your own library. Check the law where you are and support artists you love: buy merch, go to shows.</p>
+      </details>
+      <details>
+        <summary>Does it work on a Mac or Linux?</summary>
+        <p>The web app and server run anywhere Python or Docker does. The desktop app is Windows-only for now. Vote for macOS on the board above if you want it.</p>
+      </details>
+      <details>
+        <summary>What about iPhone and Android?</summary>
+        <p>Pair your phone and add ChillStation to your home screen. It runs like an app, with lock-screen controls. Saving albums for offline needs the station to be served over HTTPS, for example behind Tailscale or a reverse proxy.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><strong>ChillStation</strong>. Music nurtures the soul.</p>
+    <p><a data-github href="#">Source on GitHub</a> <a data-releases href="#">Releases</a> <a href="#ideas">Suggest a feature</a></p>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

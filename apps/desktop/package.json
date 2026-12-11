@@ -1,0 +1,104 @@
+{
+  "name": "@chillstation/desktop",
+  "private": true,
+  "version": "2.0.0",
+  "description": "ChillStation for Windows",
+  "author": "ChillStation",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "server:build": "cd ../../backend && pyinstaller --noconfirm --clean chillstation-server.spec --distpath ../apps/desktop/build/server --workpath ../apps/desktop/build/pyi",
+    "pack": "electron-builder --win --dir --publish never",
+    "dist": "npm run build -w @chillstation/web --prefix ../.. && npm run server:build && electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.0"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "productName": "ChillStation",
+  "homepage": "https://github.com/mjbeefrags-web/ChillStation",
+  "license": "MIT",
+  "build": {
+    "appId": "com.chillstation.desktop",
+    "productName": "ChillStation",
+    "copyright": "ChillStation contributors",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/server",
+        "to": "server",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "ChillStation-Setup.exe",
+      "fileAssociations": [
+        {
+          "ext": [
+            "mp3",
+            "m4a",
+            "flac",
+            "ogg",
+            "opus",
+            "wav"
+          ],
+          "name": "Audio file",
+          "description": "Song",
+          "role": "Viewer",
+          "icon": "assets/icon.ico"
+        }
+      ]
+    },
+    "protocols": [
+      {
+        "name": "ChillStation link",
+        "schemes": [
+          "chillstation"
+        ]
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ChillStation",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "ChillStation-Setup.exe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mjbeefrags-web",
+        "repo": "ChillStation",
+        "releaseType": "release"
+      }
+    ],
+    "electronVersion": "39.8.10"
+  }
+}

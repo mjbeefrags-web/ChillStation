@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/__pycache__
+.git
+.claude
+.freebuff
+data
+media
+shots
+db.sqlite3*
+backend/data
+apps/desktop/*
+!apps/desktop/package.json
+ChillStation
+radio

@@ -1,16 +1,39 @@
-# Your music, covers and movies stay on your machine. A fresh install
-# downloads its own starter albums on first launch (see radio/starter.py).
+# Your music and libraries stay on your machine. A fresh install downloads
+# its own starter albums on first launch (backend/chillstation/services/starter.py).
 /media/
-
-# Local database: each device builds its own library.
+/data/
+/backend/data/
 /db.sqlite3
 /db.sqlite3-journal
+*.db
+*.db-shm
+*.db-wal
 
 # Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+/backend/build/
+/backend/vendor/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Windows app builds
+/apps/desktop/build/
+/apps/desktop/release/
+/apps/desktop/*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
 
 # Tools and scratch
 .claude/settings.local.json

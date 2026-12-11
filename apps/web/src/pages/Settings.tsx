@@ -1,0 +1,356 @@
+import { useQuery } from "@tanstack/react-query";
+import { type Motion, useVibe } from "../player/vibe";
+import QRCode from "qrcode";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { api, type Pairing } from "../api/client";
+import { invalidateLibrary, keys, queryClient, useDevices, useSystem } from "../api/hooks";
+import { Icon } from "../components/Icon";
+import { confirm, Loading, toast } from "../components/ui";
+import { plural } from "../lib/format";
+import { native, type DesktopSettings } from "../lib/native";
+import { offlineSupported, removeOffline, useOffline } from "../lib/offline";
+
+export function SettingsPage() {
+  const { data: system } = useSystem();
+  if (!system) return <Loading />;
+  const local = system.access !== "device";
+  return (
+    <div className="page">
+      <header className="pageHead">
+        <h1 className="display">Settings</h1>
+        <p className="lede">Your music lives on this station. Connect your phone, add folders you already have, and set how
+          {native ? " the Windows app" : " ChillStation"} behaves.</p>
+      </header>
+      {native && <WindowsSection />}
+      {local && <PairSection reachable={system.listening_on_lan} />}
+      {local && <DevicesSection />}
+      {local && <FoldersSection />}
+      {!native && <InstallSection />}
+      <MotionSection />
+      {offlineSupported && <OfflineSection />}
+      <ShortcutsSection />
+      <section className="section">
+        <h2>About</h2>
+        <dl className="kv">
+          <dt>Version</dt><dd>{system.version}</dd>
+          <dt>Running as</dt><dd>{system.mode === "desktop" ? "Windows app" : "Server"}</dd>
+          <dt>This device</dt><dd>{system.access === "device" ? "Connected device" : "The station itself"}</dd>
+          {system.media_dir && <><dt>Songs are saved in</dt><dd>{system.media_dir}</dd></>}
+          <dt>8D versions</dt><dd>{system.ffmpeg ? "Available" : "Need FFmpeg installed"}</dd>
+          <dt>Source code</dt><dd><a className="pillLink" href={`https://github.com/${system.github_repo}`} target="_blank" rel="noreferrer">
+            <Icon name="github" />{system.github_repo}</a></dd>
+        </dl>
+      </section>
+    </div>
+  );
+}
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <span className="switch">
+      <input type="checkbox" role="switch" checked={checked} aria-label={label} onChange={(e) => onChange(e.target.checked)} />
+      <span aria-hidden="true" />
+    </span>
+  );
+}
+
+function Setting({ title, children, control }: { title: string; children?: ReactNode; control: ReactNode }) {
+  return (
+    <div className="setting">
+      <div className="settingText"><strong>{title}</strong>{children && <span>{children}</span>}</div>
+      {control}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Windows
+
+const WINDOWS: { key: keyof DesktopSettings; title: string; body: string }[] = [
+  { key: "startWithWindows", title: "Start with Windows", body: "Open ChillStation in the tray when you sign in, so your phone can always reach it." },
+  { key: "startMinimized", title: "Start in the tray", body: "Don't open the window at startup. Music keys and your phone still work." },
+  { key: "closeToTray", title: "Keep playing when the window closes", body: "Closing the window hides it in the tray instead of quitting." },
+  { key: "globalHotkeys", title: "Global shortcuts", body: "Ctrl+Alt+Space play or pause, Ctrl+Alt+→ / ← next or previous, Ctrl+Alt+L like, Ctrl+Alt+S search. Work from any app." },
+  { key: "notifications", title: "Song notifications", body: "Show a Windows notification when a download finishes or the song changes while the window is hidden." },
+  { key: "clipboardLinks", title: "Offer to download copied links", body: "When you copy a Spotify, Apple Music or YouTube link, ChillStation offers to download it. Nothing is read unless this is on." },
+  { key: "allowPhones", title: "Let phones on this Wi-Fi connect", body: "Opens ChillStation to your home network so paired phones can stream your library. Windows may ask to allow it through the firewall." },
+  { key: "miniOnTop", title: "Mini player stays on top", body: "Keep the mini player above other windows." },
+];
+
+function WindowsSection() {
+  const { data: settings, refetch } = useQuery({ queryKey: ["desktop-settings"], queryFn: () => native!.getSettings() });
+  const [update, setUpdate] = useState("");
+  const set = async (patch: Partial<DesktopSettings>) => {
+    await native!.setSettings(patch);
+    void refetch();
+    if ("allowPhones" in patch) setTimeout(() => void queryClient.invalidateQueries({ queryKey: keys.system }), 2500);
+  };
+  return (
+    <section className="section">
+      <h2>Windows app</h2>
+      <p>Things only the Windows app can do: a tray icon, taskbar buttons, media keys from any app, a mini player and folders on this PC.</p>
+      <div className="settingList">
+        {WINDOWS.map((w) => (
+          <Setting key={w.key} title={w.title} control={
+            <Switch checked={Boolean(settings?.[w.key])} label={w.title} onChange={(v) => void set({ [w.key]: v })} />}>{w.body}</Setting>
+        ))}
+        <Setting title="Mini player" control={<button className="btn ghost" type="button" onClick={() => native!.openMiniPlayer()}><Icon name="mini" />Open</button>}>
+          A small always-on-top player for when you're working.
+        </Setting>
+        <Setting title="Updates" control={
+          <button className="btn ghost" type="button" onClick={async () => setUpdate(await native!.checkForUpdates())}>Check now</button>}>
+          {update || `Version ${native!.version}. Updates download from GitHub and install when you quit.`}
+        </Setting>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ phones
+
+function PairSection({ reachable }: { reachable: boolean }) {
+  const [pairing, setPairing] = useState<Pairing | null>(null);
+  const [qr, setQr] = useState("");
+  const [left, setLeft] = useState(0);
+
+  useEffect(() => {
+    if (!pairing) return;
+    setQr("");
+    if (pairing.url) void QRCode.toDataURL(pairing.url, { margin: 0, width: 360, color: { dark: "#15131c", light: "#ffffff" } }).then(setQr);
+    const ends = Date.now() + pairing.expires_in * 1000;
+    const t = setInterval(() => {
+      const s = Math.max(0, Math.round((ends - Date.now()) / 1000));
+      setLeft(s);
+      if (!s) { setPairing(null); clearInterval(t); }
+    }, 500);
+    return () => clearInterval(t);
+  }, [pairing]);
+
+  // a phone that pairs shows up in the device list
+  useEffect(() => {
+    if (!pairing) return;
+    const t = setInterval(() => void queryClient.invalidateQueries({ queryKey: keys.devices }), 3000);
+    return () => clearInterval(t);
+  }, [pairing]);
+
+  const start = async () => {
+    try { setPairing(await api.pairing()); } catch (e) { toast((e as Error).message, "error"); }
+  };
+
+  return (
+    <section className="section">
+      <h2>Take it with you</h2>
+      <p>Play your whole library on your phone or another computer. Pair once and it stays connected, no account needed.</p>
+      {pairing ? (
+        <div className="pairBox">
+          {pairing.url && <div className="qr">{qr ? <img src={qr} alt={`QR code that opens ${pairing.url}`} /> : <span className="spinner" />}</div>}
+          <div>
+            <ol>
+              <li>Join the same Wi-Fi as this computer.</li>
+              <li>Point your phone's camera at the code and open the link.</li>
+              <li>Or open {pairing.urls[0]?.split("/pair")[0] ?? "this station's address"} and type <code>{pairing.code}</code></li>
+              <li>Tap Share, then Add to Home Screen, to keep it like an app.</li>
+            </ol>
+            <p className="countdown">Code works once, for {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} more.</p>
+            {!pairing.reachable && (
+              <p className="countdown" style={{ color: "var(--lamp)" }}>
+                {native ? "Turn on “Let phones on this Wi-Fi connect” above first." : "This station only listens on this computer. Restart it with --lan to let phones in."}
+              </p>
+            )}
+            {pairing.url && <p className="pairUrl">{pairing.url}</p>}
+            <button className="btn ghost" type="button" onClick={() => setPairing(null)}>Done</button>
+          </div>
+        </div>
+      ) : (
+        <div className="actions">
+          <button className="btn primary big" type="button" onClick={() => void start()}><Icon name="phone" />Connect a phone</button>
+          {!reachable && <span className="countdown">Phones can't reach this station yet. {native ? "Turn on “Let phones on this Wi-Fi connect”." : "Start it with --lan."}</span>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DevicesSection() {
+  const { data: devices } = useDevices();
+  if (!devices?.length) return null;
+  return (
+    <section className="section">
+      <h2>Connected devices</h2>
+      <div className="settingList">
+        {devices.map((d) => (
+          <Setting key={d.id} title={d.name} control={
+            <button className="btn ghost" type="button" onClick={async () => {
+              if (!(await confirm({ title: `Disconnect ${d.name}?`, body: "It will need a new pairing code to play your music again.", ok: "Disconnect" }))) return;
+              await api.forgetDevice(d.id);
+              void queryClient.invalidateQueries({ queryKey: keys.devices });
+            }}>Disconnect</button>}>
+            {d.last_seen ? `Last played ${new Date(d.last_seen).toLocaleString()}` : `Paired ${new Date(d.created_at).toLocaleDateString()}`}
+          </Setting>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ folders
+
+function FoldersSection() {
+  const { data: folders, refetch } = useQuery({ queryKey: keys.folders, queryFn: api.folders });
+  const [path, setPath] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const add = async (folder: string) => {
+    setBusy(true);
+    try {
+      const result = await api.addFolder(folder, true);
+      toast(`Added ${plural(result.added, "song")} from ${folder}`);
+      setPath("");
+      invalidateLibrary();
+      void refetch();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="section">
+      <h2>Music on this computer</h2>
+      <p>Already have songs? Add the folder and ChillStation plays them where they are and picks up new files as they arrive.
+        You can also drop files anywhere in this window.</p>
+      <div className="settingList">
+        {folders?.map((f) => (
+          <Setting key={f.id} title={f.path} control={
+            <div className="actionsInline">
+              <button className="btn ghost" type="button" onClick={async () => {
+                const r = await api.rescanFolder(f.id).catch((e) => { toast(e.message, "error"); return null; });
+                if (r) { toast(r.added ? `Found ${plural(r.added, "new song")}` : "No new songs"); invalidateLibrary(); void refetch(); }
+              }}>Rescan</button>
+              <button className="btn ghost" type="button" onClick={async () => {
+                const removeSongs = await confirm({ title: "Stop watching this folder?", ok: "Remove folder and its songs",
+                  body: "Its songs leave your ChillStation library. The files on your computer aren't touched." });
+                if (!removeSongs) return;
+                await api.removeFolder(f.id, true);
+                invalidateLibrary();
+                void refetch();
+              }}>Remove</button>
+            </div>}>
+            {plural(f.track_count, "song")}{f.watch ? ", watching for new files" : ""}
+          </Setting>
+        ))}
+        <div className="setting">
+          {native ? (
+            <button className="btn primary" type="button" disabled={busy} onClick={async () => {
+              const picked = await native!.pickFolder();
+              if (picked) void add(picked);
+            }}><Icon name="folder" />{busy ? "Adding…" : "Add a folder"}</button>
+          ) : (
+            <form style={{ display: "flex", gap: 10, flex: 1, flexWrap: "wrap" }} onSubmit={(e) => { e.preventDefault(); if (path.trim()) void add(path.trim()); }}>
+              <label className="filter" style={{ flex: "1 1 260px" }}>
+                <Icon name="folder" />
+                <span className="visuallyHidden">Folder path</span>
+                <input style={{ width: "100%" }} value={path} onChange={(e) => setPath(e.target.value)} placeholder="C:\Users\you\Music" />
+              </label>
+              <button className="btn primary" type="submit" disabled={busy || !path.trim()}>{busy ? "Adding…" : "Add folder"}</button>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ install / offline / keys
+
+interface InstallEvent extends Event { prompt: () => Promise<void> }
+let deferred: InstallEvent | null = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e as InstallEvent; });
+
+function InstallSection() {
+  const [available, setAvailable] = useState(Boolean(deferred));
+  useEffect(() => {
+    const on = () => setAvailable(true);
+    addEventListener("beforeinstallprompt", on);
+    return () => removeEventListener("beforeinstallprompt", on);
+  }, []);
+  return (
+    <section className="section">
+      <h2>Install</h2>
+      <div className="settingList">
+        <Setting title="Install this app" control={available ? (
+          <button className="btn primary" type="button" onClick={async () => { await deferred?.prompt(); deferred = null; setAvailable(false); }}>Install</button>
+        ) : <span className="countdown">Use your browser's menu</span>}>
+          Gets its own icon, opens without browser tabs, and your phone's lock screen shows the song.
+        </Setting>
+        <Setting title="ChillStation for Windows" control={
+          <a className="btn ghost" href="https://github.com/mjbeefrags-web/ChillStation/releases/latest" target="_blank" rel="noreferrer">
+            <Icon name="windows" />Download</a>}>
+          Tray, media keys from any app, a mini player, start with Windows and copying playlists to a USB stick.
+        </Setting>
+      </div>
+    </section>
+  );
+}
+
+function MotionSection() {
+  const motion = useVibe((s) => s.motion);
+  const setMotion = useVibe((s) => s.setMotion);
+  const options: { value: Motion; label: string; body: string }[] = [
+    { value: "alive", label: "Alive", body: "The room listens to each song and moves with it: drifting, glowing, grooving or rushing with the beat." },
+    { value: "calm", label: "Calm", body: "Colours follow the album and breathe slowly. Nothing kicks on the beat." },
+    { value: "off", label: "Off", body: "Colours follow the album and stay still." },
+  ];
+  return (
+    <section className="section">
+      <h2>Motion</h2>
+      <div className="settingList">
+        <Setting title="How the app moves with the music" control={
+          <div className="segmented" role="radiogroup" aria-label="Motion">
+            {options.map((o) => (
+              <button key={o.value} type="button" role="radio" aria-checked={motion === o.value}
+                onClick={() => setMotion(o.value)}>{o.label}</button>
+            ))}
+          </div>}>
+          {options.find((o) => o.value === motion)?.body}
+        </Setting>
+      </div>
+    </section>
+  );
+}
+
+function OfflineSection() {
+  const saved = useOffline((s) => s.saved);
+  const [usage, setUsage] = useState("");
+  useEffect(() => {
+    void navigator.storage?.estimate?.().then((e) => e.usage && setUsage(`${(e.usage / 1024 / 1024).toFixed(0)} MB used on this device`));
+  }, [saved]);
+  return (
+    <section className="section">
+      <h2>Offline</h2>
+      <div className="settingList">
+        <Setting title={saved.size ? `${plural(saved.size, "song")} saved on this device` : "Nothing saved for offline"} control={
+          saved.size ? <button className="btn ghost" type="button" onClick={async () => {
+            if (!(await confirm({ title: "Remove offline songs?", body: "They stay in your library and stream as normal.", ok: "Remove" }))) return;
+            await removeOffline([...saved].map((id) => ({ id }) as never));
+          }}>Remove all</button> : null}>
+          {usage || "Use the download-arrow button on any album or playlist to keep it on this device."}
+        </Setting>
+      </div>
+    </section>
+  );
+}
+
+function ShortcutsSection() {
+  const keysList = [
+    ["Space", "Play or pause"], ["← / →", "Back or forward 5 seconds"], ["Shift ← / →", "Previous or next song"],
+    ["↑ / ↓", "Volume"], ["M", "Mute"], ["L", "Like the current song"], ["S", "Shuffle"], ["R", "Repeat"],
+    ["Q", "Queue"], ["Y", "Lyrics"], ["F", "Full-screen player"], ["Ctrl K or /", "Search"],
+  ];
+  return (
+    <section className="section">
+      <h2>Keyboard shortcuts</h2>
+      <dl className="keys">{keysList.map(([k, v]) => <Fragment key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></Fragment>)}</dl>
+    </section>
+  );
+}

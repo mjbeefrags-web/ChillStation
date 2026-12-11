@@ -1,0 +1,47 @@
+# Publishes the website (apps/site) to GitHub Pages.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: [apps/site/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --workspace apps/site --ignore-scripts
+      - run: npm run build -w apps/site
+        env:
+          SITE_BASE: /${{ github.event.repository.name }}/
+          VITE_GITHUB_REPO: ${{ github.repository }}
+          # Optional: a public station that hosts the suggestion board and a web app for visitors.
+          VITE_FEEDBACK_API: ${{ vars.FEEDBACK_API }}
+          VITE_WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
