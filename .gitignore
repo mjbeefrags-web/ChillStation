@@ -36,6 +36,6 @@ dist/
 !.env.example
 
 # Tools and scratch
-.claude/settings.local.json
+.claude/
 /shots/
 .freebuff/
