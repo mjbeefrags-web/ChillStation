@@ -1,43 +1,115 @@
 {% extends "radio/base.html" %}
-{% block title %}Applefy · Library{% endblock %}
+{% load chill %}
+{% block title %}ChillStation{% endblock %}
+{% block page %}home{% endblock %}
 
 {% block content %}
-<section class="page">
-  <div class="pageHead">
-    <div>
-      <div class="eyebrow">LIBRARY</div>
-      <h1 class="title">Albums</h1>
-      <p class="muted">fk Spotify.</p>
-    </div>
+<div class="page">
+  <header class="homeHead">
+    <h1 class="display" data-greeting>Welcome back</h1>
+    <p class="lede">
+      {% if track_count %}{{ track_count }} song{{ track_count|pluralize }} ready to play{% if liked_count %}, {{ liked_count }} you love{% endif %}.{% elif starter %}Your library is filling up. The first songs land in a minute or two.{% else %}Your library is empty. Search for a song to download your first one.{% endif %}
+    </p>
+    <a class="btn primary" href="{% url 'radio:search' %}" data-focus-search>
+      <svg class="icon"><use href="#i-download"/></svg>Find a song
+    </a>
+  </header>
 
-    <div class="headActions">
-      <button class="primaryBtn" type="button" title="Shuffle (soon)">Shuffle</button>
-      <button class="softBtn" type="button" title="New Playlist (soon)">New Playlist</button>
-    </div>
-  </div>
-
-  <div class="albumGrid">
-    {% for album in albums %}
-      <a class="albumCard"href="{% url 'radio:album_detail' album.pk %}">
-        <div class="albumArt">
-          {% if album.cover %}
-            <img src="{{ album.cover.url }}" alt="{{ album.name }}">
-          {% else %}
-            <div class="artFallback"></div>
-          {% endif %}
-        </div>
-
-        <div class="albumMeta">
-          <div class="albumName">{{ album.name }}</div>
-          <div class="albumSub">{{ album.tracks.count }} tracks</div>
-        </div>
-      </a>
-    {% empty %}
-      <div class="emptyState">
-        <h2>No albums yet</h2>
-        <p>Add albums + tracks in admin.</p>
+  {% if starter %}
+    <section class="starter" data-starter data-total="{{ starter.total }}" data-done="{{ starter.done }}">
+      <span class="starterIcon">{% if starter.active or not starter.total %}<span class="spinner"></span>{% else %}<svg class="icon"><use href="#i-check"/></svg>{% endif %}</span>
+      <div class="starterText">
+        <h2>Setting up your starter library</h2>
+        <p>Downloading {{ starter.albums.0 }}, {{ starter.albums.1 }} and {{ starter.albums.2 }} so there's something to play right away. Songs show up here as they finish.</p>
+        <div class="jobBar"><span data-starter-bar style="--p: {% if starter.total %}{% widthratio starter.done starter.total 1000 %}{% else %}0{% endif %}e-3"></span></div>
+        <p class="starterCount" data-starter-count>{% if starter.total %}{{ starter.done }} of {{ starter.total }} songs ready{% if starter.failed %}, {{ starter.failed }} couldn't be found{% endif %}{% else %}Looking up the albums{% endif %}</p>
       </div>
-    {% endfor %}
-  </div>
-</section>
+      <a class="btn ghost" href="{% url 'radio:downloads' %}">See progress</a>
+    </section>
+  {% endif %}
+
+  {% if recent %}
+    <section class="shelf">
+      <h2 class="shelfTitle">Jump back in</h2>
+      <div class="tiles" data-tracklist>
+        {% for t in recent %}
+          <div class="tile" data-track data-id="{{ t.pk }}" data-src="{{ t.file.url }}" data-title="{{ t.title }}"
+               data-artist="{{ t.display_artist }}" data-album="{{ t.album.name }}"
+               data-album-url="{% url 'radio:album_detail' t.album.pk %}"
+               data-art="{% if t.album.cover %}{{ t.album.cover.url }}{% endif %}"
+               data-duration="{{ t.duration|default:'' }}" data-liked="{{ t.liked|yesno:'1,0' }}">
+            <span class="tileArt">{% include "radio/partials/art.html" with src=t.album.cover_url name=t.title %}</span>
+            <span class="tileText"><span class="tileTitle">{{ t.title }}</span><span class="tileSub">{{ t.display_artist }}</span></span>
+            <button class="tilePlay" type="button" data-play-row aria-label="Play {{ t.title }}">
+              <svg class="icon play"><use href="#i-play"/></svg>
+              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if fresh %}
+    <section class="shelf">
+      <div class="shelfHead">
+        <h2 class="shelfTitle">Fresh downloads</h2>
+        <a class="shelfLink" href="{% url 'radio:downloads' %}">All downloads</a>
+      </div>
+      <div class="rows" data-tracklist>
+        {% for t in fresh %}{% include "radio/partials/track_row.html" with i=forloop.counter %}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="shelf">
+    <div class="shelfHead">
+      <h2 class="shelfTitle">Playlists</h2>
+      <button class="shelfLink" type="button" data-action="new-playlist">New playlist</button>
+    </div>
+    <div class="cards">
+      <a class="card" href="{% url 'radio:liked' %}">
+        <span class="cardArt likedArt"><svg class="icon"><use href="#i-heart-fill"/></svg></span>
+        <span class="cardTitle">Liked songs</span>
+        <span class="cardSub">{{ liked_count }} song{{ liked_count|pluralize }}</span>
+      </a>
+      {% for p in playlists %}
+        <a class="card" href="{% url 'radio:playlist_detail' p.pk %}">
+          <span class="cardArt mosaic">{% for c in p.cover_tracks %}<img src="{{ c }}" alt="" loading="lazy">{% empty %}<svg class="icon"><use href="#i-playlist"/></svg>{% endfor %}</span>
+          <span class="cardTitle">{{ p.name }}</span>
+          <span class="cardSub">{{ p.n }} song{{ p.n|pluralize }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if albums %}
+    <section class="shelf">
+      <div class="shelfHead">
+        <h2 class="shelfTitle">Albums</h2>
+        <a class="shelfLink" href="{% url 'radio:library' %}?view=albums">Library</a>
+      </div>
+      <div class="cards">
+        {% for a in albums %}
+          <a class="card" href="{% url 'radio:album_detail' a.pk %}">
+            <span class="cardArt">{% include "radio/partials/art.html" with src=a.cover_url name=a.name %}
+              <button class="cardPlay" type="button" data-play-album="{% url 'radio:album_detail' a.pk %}" aria-label="Play {{ a.name }}"><svg class="icon"><use href="#i-play"/></svg></button>
+            </span>
+            <span class="cardTitle">{{ a.name }}</span>
+            <span class="cardSub">{% if a.artist %}{{ a.artist }}{% else %}{{ a.n }} song{{ a.n|pluralize }}{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if most_played %}
+    <section class="shelf">
+      <h2 class="shelfTitle">On repeat</h2>
+      <div class="rows" data-tracklist>
+        {% for t in most_played %}{% include "radio/partials/track_row.html" with i=forloop.counter %}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
 {% endblock %}

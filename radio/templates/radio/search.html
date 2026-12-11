@@ -1,0 +1,62 @@
+{% extends "radio/base.html" %}
+{% block title %}{% if query %}{{ query }} - Search{% else %}Search{% endif %} - ChillStation{% endblock %}
+{% block page %}search{% endblock %}
+
+{% block content %}
+<div class="page" data-search-page data-query="{{ query }}">
+  {% if not query %}
+    <header class="pageHead">
+      <h1 class="display">Search</h1>
+      <p class="lede">Find any song on Apple Music, Deezer or Spotify and download it to your library. You can also paste a link to a song, album or playlist.</p>
+    </header>
+    <div class="hintGrid">
+      <div class="hint"><svg class="icon"><use href="#i-search"/></svg><p><strong>Type a song or artist.</strong> Results from your library show first, then everything else you can download.</p></div>
+      <div class="hint"><svg class="icon"><use href="#i-link"/></svg><p><strong>Paste a link.</strong> Spotify, Apple Music and Deezer links for songs, albums and playlists all work. YouTube links download as they are.</p></div>
+      <div class="hint"><svg class="icon"><use href="#i-headphones"/></svg><p><strong>Want 8D?</strong> Switch the version to 8D before you download and ChillStation looks for the 8D edit.</p></div>
+    </div>
+    <section class="shelf" data-recent-searches hidden>
+      <div class="shelfHead"><h2 class="shelfTitle">Recent searches</h2><button class="shelfLink" type="button" data-action="clear-recent">Clear</button></div>
+      <div class="chips" data-recent-list></div>
+    </section>
+  {% else %}
+    {% if not is_link %}
+      {% if songs or albums or playlists %}
+        <section class="shelf">
+          <h2 class="shelfTitle">In your library</h2>
+          {% if songs %}
+            <div class="rows" data-tracklist>
+              {% for t in songs %}{% include "radio/partials/track_row.html" with i=forloop.counter %}{% endfor %}
+            </div>
+          {% endif %}
+          {% if albums or playlists %}
+            <div class="cards compact">
+              {% for p in playlists %}
+                <a class="card" href="{% url 'radio:playlist_detail' p.pk %}">
+                  <span class="cardArt mosaic">{% for c in p.cover_tracks %}<img src="{{ c }}" alt="" loading="lazy">{% empty %}<svg class="icon"><use href="#i-playlist"/></svg>{% endfor %}</span>
+                  <span class="cardTitle">{{ p.name }}</span><span class="cardSub">Playlist</span>
+                </a>
+              {% endfor %}
+              {% for a in albums %}
+                <a class="card" href="{% url 'radio:album_detail' a.pk %}">
+                  <span class="cardArt">{% include "radio/partials/art.html" with src=a.cover_url name=a.name %}</span>
+                  <span class="cardTitle">{{ a.name }}</span><span class="cardSub">{{ a.artist|default:"Album" }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </section>
+      {% endif %}
+    {% endif %}
+
+    <section class="shelf" data-catalog>
+      <div class="shelfHead">
+        <h2 class="shelfTitle">{% if is_link %}From your link{% else %}Download{% endif %}</h2>
+        {% include "radio/partials/download_options.html" %}
+      </div>
+      <div data-catalog-body>
+        <div class="loading" role="status"><span class="spinner"></span>Searching Apple Music, Deezer and Spotify</div>
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

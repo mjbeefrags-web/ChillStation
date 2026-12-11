@@ -1,0 +1,18 @@
+# Your music, covers and movies stay on your machine. A fresh install
+# downloads its own starter albums on first launch (see radio/starter.py).
+/media/
+
+# Local database: each device builds its own library.
+/db.sqlite3
+/db.sqlite3-journal
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Tools and scratch
+.claude/settings.local.json
+/shots/
+.freebuff/

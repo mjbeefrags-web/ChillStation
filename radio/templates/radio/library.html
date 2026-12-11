@@ -1,0 +1,68 @@
+{% extends "radio/base.html" %}
+{% block title %}Library - ChillStation{% endblock %}
+{% block page %}library{% endblock %}
+
+{% block content %}
+<div class="page" data-library-page>
+  <header class="pageHead">
+    <h1 class="display">Library</h1>
+  </header>
+  <div class="libraryBar">
+    <div class="chips" role="tablist" aria-label="Show">
+      <button class="chip" type="button" role="tab" data-lib-view="playlists" aria-selected="true">Playlists</button>
+      <button class="chip" type="button" role="tab" data-lib-view="albums" aria-selected="false">Albums</button>
+      <button class="chip" type="button" role="tab" data-lib-view="songs" aria-selected="false">Songs</button>
+    </div>
+    <label class="filter">
+      <svg class="icon"><use href="#i-search"/></svg>
+      <input type="search" placeholder="Filter" data-lib-filter aria-label="Filter your library">
+    </label>
+  </div>
+
+  <section data-lib-panel="playlists">
+    <div class="cards">
+      <button class="card newCard" type="button" data-action="new-playlist">
+        <span class="cardArt"><svg class="icon"><use href="#i-plus"/></svg></span>
+        <span class="cardTitle">New playlist</span><span class="cardSub">Start a mix</span>
+      </button>
+      <a class="card" href="{% url 'radio:liked' %}" data-filter-text="liked songs">
+        <span class="cardArt likedArt"><svg class="icon"><use href="#i-heart-fill"/></svg></span>
+        <span class="cardTitle">Liked songs</span><span class="cardSub">{{ liked_count }} song{{ liked_count|pluralize }}</span>
+      </a>
+      {% for p in playlists %}
+        <a class="card" href="{% url 'radio:playlist_detail' p.pk %}" data-filter-text="{{ p.name|lower }}">
+          <span class="cardArt mosaic">{% for c in p.cover_tracks %}<img src="{{ c }}" alt="" loading="lazy">{% empty %}<svg class="icon"><use href="#i-playlist"/></svg>{% endfor %}</span>
+          <span class="cardTitle">{{ p.name }}</span><span class="cardSub">{{ p.n }} song{{ p.n|pluralize }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section data-lib-panel="albums" hidden>
+    <div class="cards">
+      {% for a in albums %}
+        <a class="card" href="{% url 'radio:album_detail' a.pk %}" data-filter-text="{{ a.name|lower }} {{ a.artist|lower }}">
+          <span class="cardArt">{% include "radio/partials/art.html" with src=a.cover_url name=a.name %}
+            {% if a.n %}<button class="cardPlay" type="button" data-play-album="{% url 'radio:album_detail' a.pk %}" aria-label="Play {{ a.name }}"><svg class="icon"><use href="#i-play"/></svg></button>{% endif %}
+          </span>
+          <span class="cardTitle">{{ a.name }}</span><span class="cardSub">{{ a.artist|default:"Album" }}, {{ a.n }} song{{ a.n|pluralize }}</span>
+        </a>
+      {% empty %}
+        <div class="empty"><h2>No albums yet</h2><p>Albums appear here when you download songs.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section data-lib-panel="songs" hidden>
+    {% if songs %}
+      <div class="rows" data-tracklist>
+        <div class="rowsHead" aria-hidden="true"><span>#</span><span>Title</span><span>Album</span><span class="rowsHeadEnd"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+        {% for t in songs %}{% include "radio/partials/track_row.html" with i=forloop.counter %}{% endfor %}
+      </div>
+    {% else %}
+      <div class="empty"><h2>No songs yet</h2><p>Search for a song and download it to start your library.</p></div>
+    {% endif %}
+  </section>
+  <p class="empty slim" data-lib-none hidden>Nothing matches that filter.</p>
+</div>
+{% endblock %}

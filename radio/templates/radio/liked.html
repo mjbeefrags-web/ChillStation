@@ -1,0 +1,32 @@
+{% extends "radio/base.html" %}
+{% load chill %}
+{% block title %}Liked songs - ChillStation{% endblock %}
+{% block page %}liked{% endblock %}
+
+{% block content %}
+<div class="page collection liked">
+  <header class="hero">
+    <div class="heroArt likedArt"><svg class="icon"><use href="#i-heart-fill"/></svg></div>
+    <div class="heroText">
+      <h1 class="display heroTitle">Liked songs</h1>
+      <p class="heroBy">Everything you've hearted, newest first</p>
+      <p class="heroStats">{{ tracks|length }} song{{ tracks|length|pluralize }}{% if total %}, {{ total|runtime }}{% endif %}</p>
+    </div>
+  </header>
+  <div class="actions">
+    <button class="playBig" type="button" data-play-all aria-label="Play liked songs" {% if not tracks %}disabled{% endif %}><svg class="icon"><use href="#i-play"/></svg></button>
+    <button class="iconBtn round outlined" type="button" data-shuffle-all aria-label="Shuffle" title="Shuffle" {% if not tracks %}disabled{% endif %}><svg class="icon"><use href="#i-shuffle"/></svg></button>
+  </div>
+  {% if tracks %}
+    <div class="rows" data-tracklist data-liked-list>
+      <div class="rowsHead" aria-hidden="true"><span>#</span><span>Title</span><span>Album</span><span class="rowsHeadEnd"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+      {% for t in tracks %}{% include "radio/partials/track_row.html" with i=forloop.counter %}{% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <h2>No liked songs yet</h2>
+      <p>Tap the heart on any song and it shows up here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

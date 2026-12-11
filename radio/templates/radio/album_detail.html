@@ -1,72 +1,52 @@
 {% extends "radio/base.html" %}
-{% block title %}Applefy · {{ album.name }}{% endblock %}
+{% load chill %}
+{% block title %}{{ album.name }}{% if album.artist %} - {{ album.artist }}{% endif %} - ChillStation{% endblock %}
+{% block page %}album{% endblock %}
 
 {% block content %}
-<section class="page">
-  <div class="albumHero">
-    <div class="heroArt">
-      {% if album.cover %}
-        <img src="{{ album.cover.url }}" alt="{{ album.name }}">
-      {% else %}
-        <div class="artFallback"></div>
-      {% endif %}
+<div class="page collection" data-art-tint="{{ album.cover_url }}">
+  <header class="hero">
+    <div class="heroArt">{% include "radio/partials/art.html" with src=album.cover_url name=album.name %}</div>
+    <div class="heroText">
+      <h1 class="display heroTitle" data-fit>{{ album.name }}</h1>
+      <p class="heroBy">{% if album.artist %}<a href="{% url 'radio:search' %}?q={{ album.artist|urlencode }}">{{ album.artist }}</a>{% else %}Album{% endif %}{% if album.year %}<span class="heroYear">{{ album.year }}</span>{% endif %}</p>
+      <p class="heroStats">{{ tracks|length }} song{{ tracks|length|pluralize }}{% if total %}, {{ total|runtime }}{% endif %}</p>
     </div>
+  </header>
 
-    <div class="heroMeta">
-      <div class="eyebrow">ALBUM</div>
-
-      <div class="heroTitleRow">
-        <h1 class="title">{{ album.name }}</h1>
-
-        <!-- Main Play button beside album name -->
-        <button class="heroPlay" type="button"
-                id="btnAlbumPlay"
-                data-album="{{ album.id }}"
-                title="Play album">
-          ▶
-        </button>
-      </div>
-
-      <p class="muted">{{ album.tracks.count }} tracks · clean dark vibes</p>
-
-      <div class="heroActions">
-        <button class="softBtn" type="button" title="Add to library (soon)">+ Library</button>
-        <button class="ghostBtn" type="button" title="Share (soon)">Share</button>
-      </div>
-    </div>
+  <div class="actions">
+    <button class="playBig" type="button" data-play-all aria-label="Play {{ album.name }}"><svg class="icon"><use href="#i-play"/></svg></button>
+    <button class="iconBtn round outlined" type="button" data-shuffle-all aria-label="Shuffle {{ album.name }}" title="Shuffle"><svg class="icon"><use href="#i-shuffle"/></svg></button>
+    <button class="iconBtn round outlined" type="button" data-action="add-all-to-playlist" aria-label="Add all songs to a playlist" title="Add to playlist"><svg class="icon"><use href="#i-plus"/></svg></button>
+    {% if album.artist %}
+      <a class="btn ghost" href="{% url 'radio:search' %}?q={{ album.artist|urlencode }}">More from {{ album.artist }}</a>
+    {% endif %}
   </div>
 
-  <div class="trackPanel">
-    <div class="trackHead">
-      <div>#</div>
-      <div>Title</div>
-      <div class="right">Action</div>
+  {% if tracks %}
+    <div class="rows" data-tracklist>
+      <div class="rowsHead" aria-hidden="true"><span>#</span><span>Title</span><span></span><span class="rowsHeadEnd"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+      {% for t in tracks %}{% include "radio/partials/track_row.html" with i=forloop.counter compact_art=True hide_album=True %}{% endfor %}
     </div>
+  {% else %}
+    <div class="empty">
+      <h2>No songs here yet</h2>
+      <p>Search for this album and download its songs, or add files in the <a href="/admin/radio/album/{{ album.pk }}/change/">admin</a>.</p>
+    </div>
+  {% endif %}
 
-    <div class="trackList">
-      {% for t in album.tracks.all %}
-        <button class="trackRow"
-                type="button"
-                data-title="{{ t.title|escape }}"
-                data-album="{{ album.name|escape }}"
-                data-src="{{ t.file.url }}"
-                data-index="{{ forloop.counter0 }}">
-          <div class="num">{{ forloop.counter }}</div>
-          <div class="tmeta">
-            <div class="tname">{{ t.title }}</div>
-            <div class="tsub">Tap to play</div>
-          </div>
-          <div class="right">
-            <span class="miniAction">Play</span>
-          </div>
-        </button>
-      {% empty %}
-        <div class="emptyState">
-          <h2>No tracks</h2>
-          <p>Add tracks under this album in admin.</p>
-        </div>
-      {% endfor %}
-    </div>
-  </div>
-</section>
+  {% if more %}
+    <section class="shelf">
+      <h2 class="shelfTitle">More by {{ album.artist }}</h2>
+      <div class="cards">
+        {% for a in more %}
+          <a class="card" href="{% url 'radio:album_detail' a.pk %}">
+            <span class="cardArt">{% include "radio/partials/art.html" with src=a.cover_url name=a.name %}</span>
+            <span class="cardTitle">{{ a.name }}</span><span class="cardSub">{{ a.year|default:"Album" }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
 {% endblock %}

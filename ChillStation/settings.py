@@ -15,7 +15,14 @@ SECRET_KEY = 'django-insecure-ucu#3)w!ge^y!tghm95t=-etulhqd20r$y)c*ebjtyuyeci)=p
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost','192.168.1.4']
+# Any host by default so phones and laptops on your Wi-Fi can open it
+# (run: python manage.py runserver 0.0.0.0:8000). Narrow it with
+# CHILL_ALLOWED_HOSTS="localhost,127.0.0.1" if you expose this anywhere else.
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('CHILL_ALLOWED_HOSTS', '*').split(',') if h.strip()]
+
+# Fresh installs download ASTROWORLD, Rodeo and Birds In The Trap Sing McKnight
+# on first launch. Set CHILL_STARTER=0 to start with an empty library instead.
+CHILL_STARTER = os.environ.get('CHILL_STARTER', '1') != '0'
 
 
 # Application definition
@@ -56,6 +63,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'radio.context_processors.library',
             ],
         },
     },
@@ -72,6 +80,8 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # Downloads write from background threads; wait for the lock instead of failing.
+        'OPTIONS': {'timeout': 20},
     }
 }
 

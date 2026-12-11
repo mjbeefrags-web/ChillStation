@@ -1,0 +1,27 @@
+{% extends "radio/base.html" %}
+{% load chill %}
+{% block title %}{{ c.title }} - {{ c.artist }} - ChillStation{% endblock %}
+{% block page %}catalog{% endblock %}
+
+{% block content %}
+<div class="page collection" data-catalog-album>
+  <header class="hero">
+    <div class="heroArt">{% if c.artwork %}<img src="{{ c.artwork }}" alt="">{% endif %}</div>
+    <div class="heroText">
+      <h1 class="display heroTitle" data-fit>{{ c.title }}</h1>
+      <p class="heroBy"><a href="{% url 'radio:search' %}?q={{ c.artist|urlencode }}">{{ c.artist }}</a>{% if c.year %}<span class="heroYear">{{ c.year }}</span>{% endif %}</p>
+      <p class="heroStats">{{ c.tracks|length }} song{{ c.tracks|length|pluralize }}{% if c.total %}, {{ c.total|runtime }}{% endif %}</p>
+    </div>
+  </header>
+
+  <div class="actions">
+    <button class="btn primary big" type="button" data-download-all>
+      <svg class="icon"><use href="#i-download"/></svg>Download album
+    </button>
+    {% include "radio/partials/download_options.html" %}
+  </div>
+
+  <div class="rows catalogRows" data-catalog-list></div>
+  {{ tracks_json|json_script:"catalog-songs" }}
+</div>
+{% endblock %}
