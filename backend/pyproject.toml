@@ -3,7 +3,6 @@ name = "chillstation"
 dynamic = ["version"]
 description = "Self-hosted music library, downloader and player API"
 requires-python = ">=3.11"
-readme = "../README.md"
 license = { text = "MIT" }
 
 [tool.setuptools.dynamic]

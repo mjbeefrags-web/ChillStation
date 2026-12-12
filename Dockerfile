@@ -29,7 +29,6 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install -r requirements.txt
 COPY backend/pyproject.toml backend/alembic.ini ./
-COPY README.md /README.md
 COPY backend/chillstation chillstation
 RUN pip install --no-deps .
 COPY --from=web /src/apps/web/dist web
