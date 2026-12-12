@@ -1,0 +1,24 @@
+{
+  "name": "chillstation-marketing-video",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cinematic motion-graphics campaign for ChillStation (Remotion).",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:h": "remotion render HorizontalAd out/chillstation-horizontal.mp4 --codec=h264 --crf=16",
+    "render:v": "remotion render VerticalAd out/chillstation-vertical.mp4 --codec=h264 --crf=16",
+    "upgrade": "remotion upgrade"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/google-fonts": "^4.0.0",
+    "@remotion/media-utils": "^4.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.6.0"
+  }
+}
