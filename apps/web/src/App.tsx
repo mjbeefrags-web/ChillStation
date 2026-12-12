@@ -14,9 +14,10 @@ import { startVibes } from "./player/vibe";
 import { native } from "./lib/native";
 import { useNetwork } from "./lib/offline";
 import { audio, restore, seek, setVolume, skip, toggle, toggleLikeCurrent, toggleMute } from "./player/engine";
-import { usePlayer } from "./player/store";
+import { fromTrack, upcoming, usePlayer } from "./player/store";
 import { AlbumPage } from "./pages/Album";
 import { CatalogAlbumPage } from "./pages/CatalogAlbum";
+import { DiscoverPage } from "./pages/Discover";
 import { DownloadsPage } from "./pages/Downloads";
 import { HomePage } from "./pages/Home";
 import { ImportPage } from "./pages/Import";
@@ -69,6 +70,7 @@ function Station() {
 
   useKeyboard();
   useNativeCommands(navigate);
+  useAutoplay();
   const dragging = useFileDrop();
 
   return (
@@ -91,6 +93,7 @@ function Station() {
               <Route path="/playlist/:id" element={<PlaylistPage />} />
               <Route path="/catalog/:key" element={<CatalogAlbumPage />} />
               <Route path="/downloads" element={<DownloadsPage />} />
+              <Route path="/discover" element={<DiscoverPage />} />
               <Route path="/recap" element={<RecapPage />} />
               <Route path="/portrait" element={<PortraitPage />} />
               <Route path="/import" element={<ImportPage />} />
@@ -117,6 +120,27 @@ function Station() {
       <Dialogs />
     </>
   );
+}
+
+/** When autoplay is on and the queue runs dry, keep it going with songs like the current one. */
+function useAutoplay() {
+  const current = usePlayer((s) => s.current);
+  const autoplay = usePlayer((s) => s.autoplay);
+  const upNextLen = usePlayer((s) => s.upNext.length);
+  const lastSeed = useRef<number | null>(null);
+  useEffect(() => {
+    if (!autoplay || !current || current.id === null || current.preview) return;
+    if (upNextLen > 0 || upcoming(usePlayer.getState()).length > 0) return; // still something to play
+    if (lastSeed.current === current.id) return; // already topped up for this song
+    lastSeed.current = current.id;
+    const seed = current.id;
+    void api.recommendNext(seed, 20)
+      .then((r) => {
+        const picks = r.tracks.filter((t) => t.id !== seed);
+        if (picks.length && usePlayer.getState().autoplay) usePlayer.getState().addToQueue(picks.map(fromTrack));
+      })
+      .catch(() => {});
+  }, [current, autoplay, upNextLen]);
 }
 
 function typing(target: EventTarget | null): boolean {

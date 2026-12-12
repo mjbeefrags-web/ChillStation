@@ -104,6 +104,10 @@ class LikedOut(BaseModel):
     duration: float
 
 
+class TracksOut(BaseModel):
+    tracks: list[TrackOut]
+
+
 class LikeIn(BaseModel):
     liked: bool
 
@@ -388,3 +392,23 @@ class ShelfOut(BaseModel):
 
 class ShelfSeedOut(BaseModel):
     queued: int
+
+
+# ------------------------------------------------------------------ recommendations
+
+class Mix(BaseModel):
+    id: str
+    title: str
+    subtitle: str
+    art: list[str]
+    tracks: list[TrackOut]
+
+
+class RecommendOut(BaseModel):
+    has_taste: bool
+    songs: list[TrackOut]
+    mixes: list[Mix]
+
+
+class DiscoverOut(BaseModel):
+    songs: list[CatalogSong]

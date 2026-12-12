@@ -804,6 +804,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recommendations */
+        get: operations["recommendations_api_v1_recommend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommend/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Next Up */
+        get: operations["next_up_api_v1_recommend_next_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommend/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discover */
+        get: operations["discover_api_v1_recommend_discover_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1016,6 +1067,11 @@ export interface components {
             created_at: string;
             /** Last Seen */
             last_seen: string | null;
+        };
+        /** DiscoverOut */
+        DiscoverOut: {
+            /** Songs */
+            songs: components["schemas"]["CatalogSong"][];
         };
         /** DownloadRequest */
         DownloadRequest: {
@@ -1266,6 +1322,19 @@ export interface components {
             /** Instrumental */
             instrumental: boolean;
         };
+        /** Mix */
+        Mix: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Art */
+            art: string[];
+            /** Tracks */
+            tracks: components["schemas"]["TrackOut"][];
+        };
         /** PairingOut */
         PairingOut: {
             /** Code */
@@ -1434,6 +1503,15 @@ export interface components {
             /** Plays */
             plays: number;
         };
+        /** RecommendOut */
+        RecommendOut: {
+            /** Has Taste */
+            has_taste: boolean;
+            /** Songs */
+            songs: components["schemas"]["TrackOut"][];
+            /** Mixes */
+            mixes: components["schemas"]["Mix"][];
+        };
         /** ShelfOut */
         ShelfOut: {
             /** Kind */
@@ -1600,6 +1678,11 @@ export interface components {
              * @default 0
              */
             resume_at: number;
+        };
+        /** TracksOut */
+        TracksOut: {
+            /** Tracks */
+            tracks: components["schemas"]["TrackOut"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -3130,6 +3213,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShelfSeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommendations_api_v1_recommend_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendOut"];
+                };
+            };
+        };
+    };
+    next_up_api_v1_recommend_next_get: {
+        parameters: {
+            query?: {
+                /** @description The track to build radio from */
+                seed?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_api_v1_recommend_discover_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverOut"];
                 };
             };
             /** @description Validation Error */

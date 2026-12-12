@@ -55,6 +55,7 @@ export interface PlayerState {
   playNext(tracks: Playable[]): void;
   addToQueue(tracks: Playable[]): void;
   removeUpNext(index: number): void;
+  reorderUpNext(from: number, to: number): void;
   jumpTo(orderPosition: number): void;
   next(auto?: boolean): void;
   prev(): void;
@@ -65,6 +66,8 @@ export interface PlayerState {
   setStage(open: boolean): void;
   setSleep(minutes: number | "track" | null): void;
   markLiked(id: number, liked: boolean): void;
+  autoplay: boolean;
+  setAutoplay(on: boolean): void;
 }
 
 function orderFor(length: number, shuffle: boolean, first: number): number[] {
@@ -78,6 +81,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   playing: false, time: 0, duration: 0, buffering: false, volume: 0.8, muted: false,
   shuffle: false, repeat: "off", sleepAt: null, sleepAfterTrack: false,
   panel: null, stage: false, visualizer: false,
+  autoplay: localStorage.getItem("chill:autoplay") !== "off",
 
   playList(tracks, start = 0, opts = {}) {
     if (!tracks.length) return;
@@ -104,6 +108,14 @@ export const usePlayer = create<PlayerState>((set, get) => ({
 
   removeUpNext(index) {
     set({ upNext: get().upNext.filter((_, i) => i !== index) });
+  },
+
+  reorderUpNext(from, to) {
+    const up = [...get().upNext];
+    if (from < 0 || from >= up.length) return;
+    const [moved] = up.splice(from, 1);
+    up.splice(Math.max(0, Math.min(up.length, to)), 0, moved);
+    set({ upNext: up });
   },
 
   jumpTo(orderPosition) {
@@ -176,6 +188,11 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       context: s.context.map(patch), upNext: s.upNext.map(patch),
       current: s.current ? patch(s.current) : null,
     });
+  },
+
+  setAutoplay(on) {
+    localStorage.setItem("chill:autoplay", on ? "on" : "off");
+    set({ autoplay: on });
   },
 }));
 

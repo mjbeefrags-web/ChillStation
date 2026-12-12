@@ -137,3 +137,24 @@
   .recapFeature { grid-template-columns: 1fr; text-align: center; justify-items: center; }
   .shelfHero { flex-direction: column; text-align: center; }
 }
+
+/* ------------------------------------------------------------ queue: drag, autoplay, suggestions */
+.queueNote { font-weight: 600; color: var(--fog); font-size: var(--step--2); text-transform: none; }
+.queueToggle {
+  display: inline-flex; align-items: center; gap: 5px; color: var(--fog); font-weight: 600;
+  padding: 3px 8px; border-radius: 999px; border: 1px solid var(--haze);
+}
+.queueToggle .icon { width: 15px; height: 15px; }
+.queueToggle.isOn { color: var(--lamp-ink); background: var(--lamp); border-color: transparent; }
+.qDraggable { cursor: grab; }
+.qDraggable .qGrip { color: var(--fog); opacity: 0; flex: none; display: grid; place-items: center; width: 16px; }
+.qDraggable:hover .qGrip { opacity: .7; }
+.qGrip .icon { width: 16px; height: 16px; }
+.qItem.isDragging { opacity: .4; }
+.qItem.isOver { box-shadow: inset 0 2px 0 var(--lamp); }
+
+/* ------------------------------------------------------------ discover: mixes */
+.mixArt { position: relative; cursor: pointer; width: 100%; padding: 0; border: 0; }
+.mixArt > .icon { width: 42px; height: 42px; color: var(--lamp); }
+.mixArt > .cardPlay { pointer-events: none; }
+.card:hover .mixArt > .cardPlay { opacity: 1; transform: none; }

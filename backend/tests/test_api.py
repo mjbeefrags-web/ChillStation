@@ -456,3 +456,58 @@ def test_import_from_text_queues_into_a_playlist(client):
 
 def test_import_rejects_empty(client):
     assert client.post("/api/v1/import/preview", json={"text": "   "}).status_code in (400, 422)
+
+
+def test_recommend_learns_from_plays(client, library, settings):
+    """Playing an artist should make its songs surface in recommendations and a mix."""
+    from chillstation.models import Album, Play, Track
+
+    ctx = client.app.state.ctx
+    with ctx.Session() as s:
+        # A second artist the listener never plays, so taste can actually differ.
+        other = Album(title="Blonde", artist="Frank Ocean", year=2016)
+        s.add(other)
+        s.flush()
+        make_wav(settings.media_root / "tracks" / "nights.wav")
+        s.add(Track(album_id=other.id, title="Nights", artist="Frank Ocean",
+                    duration=307, file_path="tracks/nights.wav"))
+        # Record many recent Travis Scott plays.
+        travis = s.scalars(select(Track).where(Track.artist == "Travis Scott")).all()
+        for _ in range(8):
+            for t in travis:
+                s.add(Play(track_id=t.id, seconds=t.duration or 60))
+        s.commit()
+
+    rec = client.get("/api/v1/recommend").json()
+    assert rec["has_taste"] is True
+    assert rec["songs"], "recommendations should not be empty"
+    # The favourite artist earns a "Because you listened to" mix.
+    mix_titles = [m["title"] for m in rec["mixes"]]
+    assert "Travis Scott" in mix_titles
+    mix = next(m for m in rec["mixes"] if m["title"] == "Travis Scott")
+    assert all(t["artist"] == "Travis Scott" for t in mix["tracks"])
+
+
+def test_recommend_next_builds_radio_from_a_seed(client, library):
+    seed = client.get(f"/api/v1/albums/{library['astroworld']}").json()["tracks"][0]["id"]
+    radio = client.get("/api/v1/recommend/next", params={"seed": seed, "limit": 5}).json()["tracks"]
+    assert radio, "radio should return songs"
+    assert seed not in [t["id"] for t in radio], "the seed should not recommend itself"
+
+
+def test_recommend_is_empty_without_history(client, library):
+    # No plays, no likes: we still return songs (cold start) but claim no taste.
+    rec = client.get("/api/v1/recommend").json()
+    assert rec["has_taste"] is False
+    assert rec["mixes"] == [] or all(m["tracks"] for m in rec["mixes"])
+
+
+def test_discover_without_taste_is_empty_and_offline_safe(client, library, monkeypatch):
+    from chillstation.services import catalog as catalog_service
+
+    def boom(term):
+        raise catalog_service.CatalogError("offline")
+
+    monkeypatch.setattr(catalog_service, "search", boom)
+    # No taste → no terms to search → empty, and even a failing catalog must not 500.
+    assert client.get("/api/v1/recommend/discover").json()["songs"] == []

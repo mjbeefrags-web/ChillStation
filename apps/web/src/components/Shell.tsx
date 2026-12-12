@@ -15,6 +15,7 @@ const NAV = [
 ];
 
 const DISCOVER = [
+  { to: "/discover", label: "Made for you", icon: "sparkles" },
   { to: "/import", label: "Import", icon: "link" },
   { to: "/recap", label: "Your year", icon: "clock" },
   { to: "/portrait", label: "Your portrait", icon: "headphones" },

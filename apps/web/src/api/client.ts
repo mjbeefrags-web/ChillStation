@@ -31,6 +31,9 @@ export type Portrait = S["PortraitOut"];
 export type ImportPreview = S["ImportPreview"];
 export type ImportQueued = S["ImportQueued"];
 export type Shelf = S["ShelfOut"];
+export type Recommend = S["RecommendOut"];
+export type Mix = S["Mix"];
+export type Discover = S["DiscoverOut"];
 export type Kind = Track["kind"];
 
 export const API = "/api/v1";
@@ -137,4 +140,9 @@ export const api = {
 
   shelf: (kind: string) => get<Shelf>(`/shelves/${kind}`),
   seedShelf: (kind: string) => send<{ queued: number }>("POST", `/shelves/${kind}/seed`),
+
+  recommend: () => get<Recommend>("/recommend"),
+  recommendNext: (seed?: number | null, limit = 25) =>
+    get<{ tracks: Track[] }>(`/recommend/next?limit=${limit}${seed ? `&seed=${seed}` : ""}`),
+  discover: (limit = 24) => get<Discover>(`/recommend/discover?limit=${limit}`),
 };

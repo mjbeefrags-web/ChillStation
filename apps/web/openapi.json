@@ -3,7 +3,7 @@
   "info": {
     "title": "ChillStation",
     "description": "Your music library, downloader and player.",
-    "version": "2.0.0"
+    "version": "2.0.3"
   },
   "paths": {
     "/api/v1/health": {
@@ -2049,6 +2049,135 @@
           }
         }
       }
+    },
+    "/api/v1/recommend": {
+      "get": {
+        "tags": [
+          "recommend"
+        ],
+        "summary": "Recommendations",
+        "operationId": "recommendations_api_v1_recommend_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommend/next": {
+      "get": {
+        "tags": [
+          "recommend"
+        ],
+        "summary": "Next Up",
+        "operationId": "next_up_api_v1_recommend_next_get",
+        "parameters": [
+          {
+            "name": "seed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The track to build radio from",
+              "title": "Seed"
+            },
+            "description": "The track to build radio from"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TracksOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommend/discover": {
+      "get": {
+        "tags": [
+          "recommend"
+        ],
+        "summary": "Discover",
+        "operationId": "discover_api_v1_recommend_discover_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "default": 24,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2490,6 +2619,22 @@
           "last_seen"
         ],
         "title": "DeviceOut"
+      },
+      "DiscoverOut": {
+        "properties": {
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSong"
+            },
+            "type": "array",
+            "title": "Songs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "songs"
+        ],
+        "title": "DiscoverOut"
       },
       "DownloadRequest": {
         "properties": {
@@ -3177,6 +3322,45 @@
         ],
         "title": "LyricsOut"
       },
+      "Mix": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle"
+          },
+          "art": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Art"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/TrackOut"
+            },
+            "type": "array",
+            "title": "Tracks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "art",
+          "tracks"
+        ],
+        "title": "Mix"
+      },
       "PairingOut": {
         "properties": {
           "code": {
@@ -3627,6 +3811,35 @@
         ],
         "title": "RecapTrack"
       },
+      "RecommendOut": {
+        "properties": {
+          "has_taste": {
+            "type": "boolean",
+            "title": "Has Taste"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/TrackOut"
+            },
+            "type": "array",
+            "title": "Songs"
+          },
+          "mixes": {
+            "items": {
+              "$ref": "#/components/schemas/Mix"
+            },
+            "type": "array",
+            "title": "Mixes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_taste",
+          "songs",
+          "mixes"
+        ],
+        "title": "RecommendOut"
+      },
       "ShelfOut": {
         "properties": {
           "kind": {
@@ -4019,6 +4232,22 @@
           "art"
         ],
         "title": "TrackOut"
+      },
+      "TracksOut": {
+        "properties": {
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/TrackOut"
+            },
+            "type": "array",
+            "title": "Tracks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tracks"
+        ],
+        "title": "TracksOut"
       },
       "ValidationError": {
         "properties": {

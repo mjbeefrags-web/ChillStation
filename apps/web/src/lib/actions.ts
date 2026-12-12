@@ -1,5 +1,5 @@
 /* Shared actions behind menus, buttons and keyboard shortcuts. */
-import { api, type Playlist, type Track } from "../api/client";
+import { api, type Album, type Playlist, type Track } from "../api/client";
 import { invalidateLibrary, keys, queryClient } from "../api/hooks";
 import { confirm, prompt, toast, type MenuItem } from "../components/ui";
 import { fromTrack, usePlayer } from "../player/store";
@@ -96,4 +96,36 @@ export function trackMenu(track: Track, opts: { playlistId?: number } = {}): Men
 
 export function playTracks(tracks: Track[], start = 0, opts: { shuffle?: boolean; label?: string; url?: string } = {}) {
   usePlayer.getState().playList(tracks.map(fromTrack), start, opts);
+}
+
+/** An album's songs, fetched once and cached, so right-click actions are instant the second time. */
+export async function albumTracks(id: number): Promise<Track[]> {
+  const detail = await queryClient.fetchQuery({ queryKey: keys.album(id), queryFn: () => api.album(id) });
+  return detail.tracks;
+}
+
+/** Right-click menu for an album or single cover, so you can queue it without opening it. */
+export function albumMenu(album: Album): MenuItem[] {
+  const label = album.title;
+  const url = `/album/${album.id}`;
+  const run = (fn: (tracks: Track[]) => void) => async () => {
+    try {
+      const tracks = await albumTracks(album.id);
+      if (!tracks.length) return toast("This album has no songs yet");
+      fn(tracks);
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
+  const player = () => usePlayer.getState();
+  return [
+    { label: "Play", icon: "play", onSelect: () => void run((t) => playTracks(t, 0, { label, url }))() },
+    { label: "Shuffle", icon: "shuffle", onSelect: () => void run((t) => playTracks(t, 0, { label, url, shuffle: true }))() },
+    { label: "Play next", icon: "play-next",
+      onSelect: () => void run((t) => { player().playNext(t.map(fromTrack)); toast("Playing next"); })() },
+    { label: "Add to queue", icon: "queue",
+      onSelect: () => void run((t) => { player().addToQueue(t.map(fromTrack)); toast("Added to queue"); })() },
+    { label: "", separator: true },
+    { label: "Go to album", icon: "album", onSelect: () => go(url) },
+  ];
 }

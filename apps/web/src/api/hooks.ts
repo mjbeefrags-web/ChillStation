@@ -32,6 +32,8 @@ export const keys = {
   recap: (year?: number) => ["recap", year ?? "latest"] as const,
   portrait: ["portrait"] as const,
   shelf: (kind: string) => ["shelf", kind] as const,
+  recommend: ["recommend"] as const,
+  discover: ["discover"] as const,
 };
 
 export const useSystem = () => useQuery({ queryKey: keys.system, queryFn: api.system, staleTime: 60_000 });
@@ -50,6 +52,10 @@ export const usePortrait = () =>
   useQuery({ queryKey: keys.portrait, queryFn: api.portrait, staleTime: 300_000 });
 export const useShelf = (kind: string) =>
   useQuery({ queryKey: keys.shelf(kind), queryFn: () => api.shelf(kind), staleTime: 60_000 });
+export const useRecommend = () =>
+  useQuery({ queryKey: keys.recommend, queryFn: api.recommend, staleTime: 120_000 });
+export const useDiscover = () =>
+  useQuery({ queryKey: keys.discover, queryFn: () => api.discover(), staleTime: 600_000 });
 
 export const useLibrarySearch = (q: string) =>
   useQuery({ queryKey: keys.search(q), queryFn: () => api.search(q), enabled: q.length > 0 });
@@ -62,7 +68,7 @@ export const useCatalogAlbum = (key: string) =>
 
 /** Everything that lists songs: refetch after the library changes. */
 export function invalidateLibrary(): void {
-  for (const key of [keys.home, keys.library, keys.liked, keys.playlists, ["album"], ["playlist"], ["search"]]) {
+  for (const key of [keys.home, keys.library, keys.liked, keys.playlists, keys.recommend, ["album"], ["playlist"], ["search"]]) {
     void queryClient.invalidateQueries({ queryKey: key });
   }
   // catalog results carry "owned" flags

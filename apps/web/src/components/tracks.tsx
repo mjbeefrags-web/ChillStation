@@ -1,7 +1,7 @@
 import { useState, type DragEvent, type MouseEvent } from "react";
 import { Link } from "react-router";
 import type { Album, Playlist, Track } from "../api/client";
-import { ensurePlaylists, playTracks, setLiked, trackMenu } from "../lib/actions";
+import { albumMenu, ensurePlaylists, playTracks, setLiked, trackMenu } from "../lib/actions";
 import { mmss, plural } from "../lib/format";
 import { toggle } from "../player/engine";
 import { usePlayer } from "../player/store";
@@ -153,8 +153,10 @@ export function Tiles({ tracks }: { tracks: Track[] }) {
 }
 
 export function AlbumCard({ album, onPlay }: { album: Album; onPlay?: () => void }) {
+  const openAt = (at: { x: number; y: number } | HTMLElement) => openMenu(albumMenu(album), at);
   return (
-    <Link className="card" to={`/album/${album.id}`}>
+    <Link className="card" to={`/album/${album.id}`}
+      onContextMenu={(e) => { e.preventDefault(); openAt({ x: e.clientX, y: e.clientY }); }}>
       <span className="cardArt">
         <Art src={album.art} name={album.title} />
         {onPlay && (
@@ -163,6 +165,10 @@ export function AlbumCard({ album, onPlay }: { album: Album; onPlay?: () => void
             <Icon name="play" />
           </button>
         )}
+        <button className="cardMore" type="button" aria-label={`More options for ${album.title}`}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); openAt(e.currentTarget); }}>
+          <Icon name="more" />
+        </button>
       </span>
       <span className="cardTitle">{album.title}</span>
       <span className="cardSub">{album.artist || plural(album.track_count, "song")}</span>
