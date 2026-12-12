@@ -133,7 +133,7 @@ function createWindow() {
     width: 1280, height: 820, minWidth: 380, minHeight: 560,
     ...(visible ? saved : {}),
     title: PRODUCT,
-    icon: path.join(ASSETS, "icon.ico"),
+    icon: path.join(ASSETS, process.platform === "win32" ? "icon.ico" : "icon-512.png"),
     backgroundColor: "#15131c",
     autoHideMenuBar: true,
     show: false,

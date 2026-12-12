@@ -262,6 +262,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracks/{track_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Progress
+         * @description Remember where the listener is in a podcast or audiobook (near the end, start over).
+         */
+        post: operations["progress_api_v1_tracks__track_id__progress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracks/{track_id}": {
         parameters: {
             query?: never;
@@ -682,6 +702,108 @@ export interface paths {
         patch: operations["set_status_api_v1_suggestions__suggestion_id__patch"];
         trace?: never;
     };
+    "/api/v1/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recap */
+        get: operations["recap_api_v1_recap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portrait */
+        get: operations["portrait_api_v1_portrait_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Import */
+        post: operations["run_import_api_v1_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shelves/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shelf */
+        get: operations["shelf_api_v1_shelves__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shelves/{kind}/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Seed */
+        post: operations["seed_api_v1_shelves__kind__seed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -702,6 +824,11 @@ export interface components {
             track_count: number;
             /** Duration */
             duration: number;
+            /**
+             * Kind
+             * @default music
+             */
+            kind: string;
             /** Tracks */
             tracks: components["schemas"]["TrackOut"][];
             /** More */
@@ -723,6 +850,11 @@ export interface components {
             track_count: number;
             /** Duration */
             duration: number;
+            /**
+             * Kind
+             * @default music
+             */
+            kind: string;
         };
         /** Body_upload_api_v1_library_upload_post */
         Body_upload_api_v1_library_upload_post: {
@@ -904,6 +1036,12 @@ export interface components {
              * @enum {string}
              */
             variant: "original" | "8d";
+            /**
+             * Kind
+             * @default music
+             * @enum {string}
+             */
+            kind: "music" | "podcast" | "audiobook" | "esoteric";
         };
         /** DownloadsOut */
         DownloadsOut: {
@@ -968,6 +1106,41 @@ export interface components {
             /** Playlists */
             playlists: components["schemas"]["PlaylistOut"][];
             starter: components["schemas"]["StarterOut"] | null;
+        };
+        /** ImportIn */
+        ImportIn: {
+            /** Url */
+            url?: string | null;
+            /**
+             * Text
+             * @description One 'Artist - Title' per line
+             */
+            text?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** ImportPreview */
+        ImportPreview: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /**
+             * Artwork
+             * @default
+             */
+            artwork: string;
+            /** Tracks */
+            tracks: components["schemas"]["CatalogSong"][];
+        };
+        /** ImportQueued */
+        ImportQueued: {
+            /** Playlist Id */
+            playlist_id: number | null;
+            /** Name */
+            name: string;
+            /** Queued */
+            queued: number;
         };
         /** ImportResult */
         ImportResult: {
@@ -1161,12 +1334,121 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /** PortraitOut */
+        PortraitOut: {
+            /** Name */
+            name: string;
+            /** Tagline */
+            tagline: string;
+            /** Portrait */
+            portrait: string;
+            /** Traits */
+            traits: components["schemas"]["PortraitTrait"][];
+            /** Top Artists */
+            top_artists: string[];
+            /** Keywords */
+            keywords: string[];
+            /** Color */
+            color: string;
+            /** Energy */
+            energy: number;
+            /** Enough Data */
+            enough_data: boolean;
+            /**
+             * Generated By
+             * @default local
+             * @enum {string}
+             */
+            generated_by: "local" | "ai";
+        };
+        /** PortraitTrait */
+        PortraitTrait: {
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+        };
         /** Queued */
         Queued: {
             /** Jobs */
             jobs: components["schemas"]["JobOut"][];
             /** Playlist Id */
             playlist_id: number | null;
+        };
+        /** RecapArtist */
+        RecapArtist: {
+            /** Name */
+            name: string;
+            /** Plays */
+            plays: number;
+            /**
+             * Art
+             * @default
+             */
+            art: string;
+        };
+        /** RecapOut */
+        RecapOut: {
+            /** Year */
+            year: number;
+            /** Available Years */
+            available_years: number[];
+            /** Total Plays */
+            total_plays: number;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Unique Songs */
+            unique_songs: number;
+            /** Unique Artists */
+            unique_artists: number;
+            /** Top Tracks */
+            top_tracks: components["schemas"]["RecapTrack"][];
+            /** Top Artists */
+            top_artists: components["schemas"]["RecapArtist"][];
+            /**
+             * Busiest Day
+             * @default
+             */
+            busiest_day: string;
+            /**
+             * Busiest Day Plays
+             * @default 0
+             */
+            busiest_day_plays: number;
+            first_song?: components["schemas"]["TrackOut"] | null;
+            most_replayed?: components["schemas"]["RecapTrack"] | null;
+            /**
+             * Vibe
+             * @default
+             */
+            vibe: string;
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+        };
+        /** RecapTrack */
+        RecapTrack: {
+            track: components["schemas"]["TrackOut"];
+            /** Plays */
+            plays: number;
+        };
+        /** ShelfOut */
+        ShelfOut: {
+            /** Kind */
+            kind: string;
+            /** Albums */
+            albums: components["schemas"]["AlbumOut"][];
+            /** Recent */
+            recent: components["schemas"]["TrackOut"][];
+            /** Count */
+            count: number;
+        };
+        /** ShelfSeedOut */
+        ShelfSeedOut: {
+            /** Queued */
+            queued: number;
         };
         /** StarterOut */
         StarterOut: {
@@ -1308,6 +1590,16 @@ export interface components {
              * @description Cover image URL, or empty
              */
             art: string;
+            /**
+             * Kind
+             * @default music
+             */
+            kind: string;
+            /**
+             * Resume At
+             * @default 0
+             */
+            resume_at: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1690,6 +1982,40 @@ export interface operations {
         parameters: {
             query?: {
                 duration?: number | null;
+                seconds?: number | null;
+            };
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    progress_api_v1_tracks__track_id__progress_post: {
+        parameters: {
+            query: {
+                seconds: number;
             };
             header?: never;
             path: {
@@ -2625,6 +2951,185 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recap_api_v1_recap_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portrait_api_v1_portrait_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortraitOut"];
+                };
+            };
+        };
+    };
+    preview_api_v1_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_import_api_v1_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportQueued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shelf_api_v1_shelves__kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seed_api_v1_shelves__kind__seed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfSeedOut"];
                 };
             };
             /** @description Validation Error */

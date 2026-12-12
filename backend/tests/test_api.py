@@ -361,3 +361,98 @@ def test_browse_only_station_refuses_downloads(app):
         assert c.get("/api/v1/system").json()["downloads"] is False
         blocked = c.post("/api/v1/downloads", json={"songs": [SONG], "new_playlist": "Nope"})
         assert blocked.status_code == 403
+
+
+# ------------------------------------------------------------------ recap, portrait, shelves, import
+
+def test_played_records_history_and_recap(client, library):
+    from datetime import datetime
+
+    from chillstation.models import Play
+
+    first = client.get("/api/v1/library").json()["songs"][0]
+    for _ in range(3):
+        client.post(f"/api/v1/tracks/{first['id']}/played")
+
+    ctx = client.app.state.ctx
+    with ctx.Session() as s:
+        assert s.query(Play).count() == 3
+
+    recap = client.get("/api/v1/recap").json()
+    assert recap["total_plays"] == 3
+    assert recap["unique_songs"] == 1
+    assert recap["top_tracks"][0]["plays"] == 3
+    assert recap["year"] in recap["available_years"]
+    assert recap["year"] == datetime.utcnow().year
+
+
+def test_recap_empty_year_is_graceful(client, library):
+    recap = client.get("/api/v1/recap?year=1999").json()
+    assert recap["total_plays"] == 0
+    assert recap["top_tracks"] == []
+
+
+def test_portrait_waits_for_enough_songs(client):
+    portrait = client.get("/api/v1/portrait").json()
+    assert portrait["enough_data"] is False
+
+
+def test_portrait_reads_the_library(client, library, settings):
+    from chillstation.models import Track
+
+    ctx = client.app.state.ctx
+    with ctx.Session() as s:
+        for i, title in enumerate(["Love In The Dark", "Midnight Dreams", "Lonely Night", "Fire Soul"]):
+            make_wav(settings.media_root / "tracks" / f"n{i}.wav")
+            s.add(Track(album_id=library["astroworld"], title=title, artist="Night Artist",
+                        duration=200, file_path=f"tracks/n{i}.wav"))
+        s.commit()
+    portrait = client.get("/api/v1/portrait").json()
+    assert portrait["enough_data"] is True
+    assert portrait["name"]
+    assert portrait["keywords"]
+    assert portrait["generated_by"] == "local"
+
+
+def test_shelf_lists_only_its_kind(client, library):
+    from chillstation.models import Album, Track
+
+    ctx = client.app.state.ctx
+    with ctx.Session() as s:
+        show = Album(title="The Joe Rogan Experience", artist="Joe Rogan", kind="podcast")
+        s.add(show)
+        s.flush()
+        s.add(Track(album_id=show.id, title="Elon Musk", artist="Joe Rogan", kind="podcast",
+                    file_path="tracks/sicko.wav"))
+        s.commit()
+
+    podcast = client.get("/api/v1/shelves/podcast").json()
+    assert podcast["count"] == 1
+    assert podcast["albums"][0]["kind"] == "podcast"
+    # music views must not show the podcast
+    songs = client.get("/api/v1/library").json()["songs"]
+    assert all(t["kind"] == "music" for t in songs)
+    assert client.get("/api/v1/shelves/music").status_code == 404
+
+
+def test_import_preview_from_text(client):
+    body = {"text": "Daft Punk - Get Lucky\n2. The Weeknd - Blinding Lights\nNas, The World Is Yours"}
+    preview = client.post("/api/v1/import/preview", json=body).json()
+    titles = [(t["artist"], t["title"]) for t in preview["tracks"]]
+    assert ("Daft Punk", "Get Lucky") in titles
+    assert ("The Weeknd", "Blinding Lights") in titles
+    assert ("Nas", "The World Is Yours") in titles
+
+
+def test_import_from_text_queues_into_a_playlist(client):
+    body = {"text": "Daft Punk - Get Lucky\nJustice - Genesis", "name": "From my phone"}
+    result = client.post("/api/v1/import", json=body)
+    assert result.status_code == 202
+    data = result.json()
+    assert data["queued"] == 2
+    playlist = client.get(f"/api/v1/playlists/{data['playlist_id']}").json()
+    assert playlist["name"] == "From my phone"
+
+
+def test_import_rejects_empty(client):
+    assert client.post("/api/v1/import/preview", json={"text": "   "}).status_code in (400, 422)

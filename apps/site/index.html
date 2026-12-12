@@ -25,6 +25,7 @@
       ChillStation
     </a>
     <nav aria-label="Sections">
+      <a href="#download">Download</a>
       <a href="#how">How it works</a>
       <a href="#everywhere">Everywhere</a>
       <a href="#windows">Windows</a>
@@ -57,6 +58,40 @@
           <span class="npSub">The room takes the colour of whatever's on.</span>
         </figcaption>
       </figure>
+    </section>
+
+    <section class="block downloads" id="download" aria-labelledby="dl-title">
+      <h2 id="dl-title">Download ChillStation</h2>
+      <p class="intro">One app, every desktop. Download it, open it, and your library's ready — no accounts, no command line.
+        Your phone connects to it over Wi-Fi.</p>
+      <div class="dlGrid" data-dl-grid>
+        <article class="dlCard" data-platform="win">
+          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.4 10.4 4.4v7.1H3V5.4Zm8.4-1.1L21 3v8.5h-9.6V4.3ZM3 12.5h7.4v7.1L3 18.6v-6.1Zm8.4 0H21V21l-9.6-1.3v-7.2Z"/></svg>
+          <h3>Windows</h3>
+          <p class="dlFmt">10 & 11 · 64-bit · installer</p>
+          <a class="btn primary" data-dl="win" href="#">Download .exe</a>
+        </article>
+        <article class="dlCard" data-platform="mac">
+          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.3 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.9-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-1.1 2.8-2.2.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.8ZM14 5.6c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.6 1.3-.6.7-1.1 1.7-.9 2.7 1 .1 2-.4 2.6-1.1Z"/></svg>
+          <h3>macOS</h3>
+          <p class="dlFmt">Apple silicon & Intel · disk image</p>
+          <a class="btn primary" data-dl="mac" href="#">Download .dmg</a>
+        </article>
+        <article class="dlCard" data-platform="linux">
+          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2 0-3.3 1.7-3.3 3.9 0 1.3.2 2 .2 3-.1 1-1.1 2.3-1.9 3.6-.8 1.3-1.7 2.6-1.7 4 0 .7.3 1.2.8 1.5-.1.5 0 1 .3 1.3.5.5 1.4.5 2.3.6.8.1 1.6.4 2.3.4.7 0 1.5-.3 2.3-.4.9-.1 1.8-.1 2.3-.6.3-.3.4-.8.3-1.3.5-.3.8-.8.8-1.5 0-1.4-.9-2.7-1.7-4-.8-1.3-1.8-2.6-1.9-3.6 0-1 .2-1.7.2-3C15.3 3.7 14 2 12 2Zm-1.4 4c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9Zm2.8 0c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9Zm-1.4 2.6c.8 0 1.9.6 1.9 1.1 0 .3-.6.6-1.1.9-.3.2-.6.4-.8.4s-.5-.2-.8-.4c-.5-.3-1.1-.6-1.1-.9 0-.5 1.1-1.1 1.9-1.1Z"/></svg>
+          <h3>Linux</h3>
+          <p class="dlFmt">AppImage · also <a data-dl="deb" href="#">.deb</a></p>
+          <a class="btn primary" data-dl="linux" href="#">Download AppImage</a>
+        </article>
+        <article class="dlCard source" data-platform="source">
+          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.7.6-3.2-1.2-3.2-1.2-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.4-1.1-4.4-4.7 0-1 .4-1.9 1-2.6-.1-.3-.4-1.2.1-2.5 0 0 .8-.3 2.6 1a9 9 0 0 1 4.7 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.2.1 2.5.6.7 1 1.5 1 2.6 0 3.6-2.2 4.5-4.4 4.7.4.3.7.9.7 1.8v2.6c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg>
+          <h3>Source & Docker</h3>
+          <p class="dlFmt">Self-host anywhere · open source</p>
+          <a class="btn ghost" data-github href="#">View on GitHub</a>
+        </article>
+      </div>
+      <p class="small dlNote" data-dl-note>Free and open source under the MIT licence. No account, no ads, no telemetry.
+        Builds are published on <a data-releases href="#">GitHub Releases</a>.</p>
     </section>
 
     <section class="block" id="how" aria-labelledby="how-title">

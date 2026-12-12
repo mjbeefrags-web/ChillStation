@@ -50,10 +50,10 @@ def queue(body: DownloadRequest, session: Session = Depends(get_db), ctx: Contex
         if not catalog.is_youtube_url(url):
             raise HTTPException(400, "Only YouTube links can be downloaded directly.")
         jobs.append(DownloadJob(direct_url=url, playlist_id=playlist.id if playlist else None,
-                                variant=body.variant))
+                                variant=body.variant, kind=body.kind))
     else:
         for song in body.songs:
-            job = job_from_song(song.model_dump(), playlist.id if playlist else None, body.variant)
+            job = job_from_song(song.model_dump(), playlist.id if playlist else None, body.variant, body.kind)
             if job.title:
                 jobs.append(job)
     if not jobs:

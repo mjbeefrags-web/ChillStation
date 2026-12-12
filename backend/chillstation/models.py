@@ -8,6 +8,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base, utcnow
 
+# What a record holds. Shelves filter on this; "esoteric" is the occult/spiritual shelf.
+KINDS = ("music", "podcast", "audiobook", "esoteric")
+
 
 class Album(Base):
     __tablename__ = "albums"
@@ -20,6 +23,7 @@ class Album(Base):
     cover_path: Mapped[str] = mapped_column(String(600), default="")
     # e.g. "itunes:1421658111", so repeat downloads land in the same album
     external_id: Mapped[str] = mapped_column(String(120), default="", index=True)
+    kind: Mapped[str] = mapped_column(String(12), default="music", index=True)  # music | podcast | audiobook
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     tracks: Mapped[list[Track]] = relationship(
@@ -41,10 +45,13 @@ class Track(Base):
     is_8d: Mapped[bool] = mapped_column(Boolean, default=False)
     track_number: Mapped[int] = mapped_column(Integer, default=0)
 
+    kind: Mapped[str] = mapped_column(String(12), default="music", index=True)  # music | podcast | audiobook
     liked: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     liked_at: Mapped[datetime | None]
     play_count: Mapped[int] = mapped_column(Integer, default=0)
     last_played: Mapped[datetime | None] = mapped_column(index=True)
+    # For podcasts and audiobooks: where the listener left off, in seconds.
+    resume_at: Mapped[float] = mapped_column(Float, default=0)
 
     source: Mapped[str] = mapped_column(String(20), default="download")
     source_url: Mapped[str] = mapped_column(String(500), default="")
@@ -107,6 +114,7 @@ class DownloadJob(Base):
     external_id: Mapped[str] = mapped_column(String(120), default="")
     direct_url: Mapped[str] = mapped_column(String(500), default="")  # a pasted YouTube link
     variant: Mapped[str] = mapped_column(String(10), default="original")  # original | 8d
+    kind: Mapped[str] = mapped_column(String(12), default="music")  # music | podcast | audiobook
     playlist_id: Mapped[int | None] = mapped_column(ForeignKey("playlists.id", ondelete="SET NULL"))
 
     status: Mapped[str] = mapped_column(String(20), default=QUEUED, index=True)
@@ -171,3 +179,19 @@ class SuggestionVote(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     suggestion_id: Mapped[int] = mapped_column(ForeignKey("suggestions.id", ondelete="CASCADE"), index=True)
     voter: Mapped[str] = mapped_column(String(64))
+
+
+class Play(Base):
+    """One listen, so the yearly recap and the taste portrait can look back over time.
+
+    A row is written once a song has played long enough to count (see the played endpoint).
+    """
+
+    __tablename__ = "plays"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    played_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    seconds: Mapped[float] = mapped_column(Float, default=0)  # how much of it was heard
+
+    track: Mapped[Track] = relationship()

@@ -10,7 +10,11 @@
     "server:build": "cd ../../backend && pyinstaller --noconfirm --clean chillstation-server.spec --distpath ../apps/desktop/build/server --workpath ../apps/desktop/build/pyi",
     "pack": "electron-builder --win --dir --publish never",
     "dist": "npm run build -w @chillstation/web --prefix ../.. && npm run server:build && electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always"
+    "dist:mac": "npm run build -w @chillstation/web --prefix ../.. && npm run server:build && electron-builder --mac --publish never",
+    "dist:linux": "npm run build -w @chillstation/web --prefix ../.. && npm run server:build && electron-builder --linux --publish never",
+    "release": "electron-builder --win --publish always",
+    "release:mac": "electron-builder --mac --publish always",
+    "release:linux": "electron-builder --linux --publish always"
   },
   "dependencies": {
     "electron-updater": "^6.3.0"
@@ -72,6 +76,42 @@
           "icon": "assets/icon.ico"
         }
       ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "assets/icon-512.png",
+      "category": "public.app-category.music",
+      "artifactName": "ChillStation.dmg"
+    },
+    "dmg": {
+      "title": "ChillStation"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon-512.png",
+      "category": "AudioVideo",
+      "synopsis": "Self-hosted music library, downloader and player",
+      "artifactName": "ChillStation.${ext}"
     },
     "protocols": [
       {

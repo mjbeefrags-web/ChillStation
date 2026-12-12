@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import present
 from ..context import Context
 from ..db import utcnow
-from ..models import Album, LibraryFolder, Playlist, Track
+from ..models import Album, LibraryFolder, Play, Playlist, Track
 from ..schemas import (
     AlbumDetail,
     FolderIn,
@@ -36,9 +36,10 @@ router = APIRouter(dependencies=[Depends(access)], tags=["library"])
 def home(session: Session = Depends(get_db)):
     q = present.playable()
     playlists = session.scalars(select(Playlist).order_by(Playlist.updated_at.desc()).limit(8)).all()
-    albums = session.scalars(select(Album).order_by(Album.created_at.desc())).all()
+    albums = session.scalars(select(Album).where(Album.kind == "music").order_by(Album.created_at.desc())).all()
     return HomeOut(
-        track_count=session.scalar(select(func.count()).select_from(Track).where(Track.file_path != "")) or 0,
+        track_count=session.scalar(select(func.count()).select_from(Track).where(
+            Track.file_path != "", Track.kind == "music")) or 0,
         liked_count=session.scalar(select(func.count()).select_from(Track).where(Track.liked,
                                                                                 Track.file_path != "")) or 0,
         recent=present.tracks_out(session.scalars(
@@ -56,7 +57,8 @@ def home(session: Session = Depends(get_db)):
 @router.get("/library", response_model=LibraryOut)
 def library(session: Session = Depends(get_db)):
     return LibraryOut(
-        albums=present.albums_out(session, session.scalars(select(Album).order_by(func.lower(Album.title))).all()),
+        albums=present.albums_out(session, session.scalars(
+            select(Album).where(Album.kind == "music").order_by(func.lower(Album.title))).all()),
         playlists=present.playlists_out(session, session.scalars(
             select(Playlist).order_by(Playlist.updated_at.desc())).all()),
         songs=present.tracks_out(session.scalars(present.playable().order_by(func.lower(Track.title)))),
@@ -122,12 +124,24 @@ def like(track_id: int, body: LikeIn, session: Session = Depends(get_db), ctx: C
 
 @router.post("/tracks/{track_id}/played", response_model=TrackOut)
 def played(track_id: int, duration: float | None = Query(default=None, gt=0, lt=86400),
+           seconds: float | None = Query(default=None, ge=0, lt=86400),
            session: Session = Depends(get_db)):
     track = get_or_404(session, Track, track_id, "That song")
     track.play_count += 1
     track.last_played = utcnow()
     if duration and not track.duration:
         track.duration = duration
+    # One history row per counted listen, for the yearly recap and the taste portrait.
+    session.add(Play(track_id=track.id, seconds=seconds or track.duration or 0))
+    session.commit()
+    return present.track_out(track)
+
+
+@router.post("/tracks/{track_id}/progress", response_model=TrackOut)
+def progress(track_id: int, seconds: float = Query(ge=0, lt=86400), session: Session = Depends(get_db)):
+    """Remember where the listener is in a podcast or audiobook (near the end, start over)."""
+    track = get_or_404(session, Track, track_id, "That song")
+    track.resume_at = 0 if track.duration and seconds >= track.duration - 15 else seconds
     session.commit()
     return present.track_out(track)
 

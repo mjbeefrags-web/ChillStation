@@ -14,6 +14,15 @@ const NAV = [
   { to: "/downloads", label: "Downloads", icon: "download" },
 ];
 
+const DISCOVER = [
+  { to: "/import", label: "Import", icon: "link" },
+  { to: "/recap", label: "Your year", icon: "clock" },
+  { to: "/portrait", label: "Your portrait", icon: "headphones" },
+  { to: "/shelf/podcast", label: "Podcasts", icon: "mic" },
+  { to: "/shelf/audiobook", label: "Audiobooks", icon: "book" },
+  { to: "/shelf/esoteric", label: "Esoteric", icon: "moon" },
+];
+
 export function Sidebar() {
   const { data } = useLibrary();
   const system = useSystem();
@@ -26,6 +35,12 @@ export function Sidebar() {
       <div className="nav">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className="navLink"><Icon name={n.icon} />{n.label}</NavLink>
+        ))}
+      </div>
+      <div className="nav navDiscover">
+        <span className="navGroupLabel">Discover</span>
+        {DISCOVER.map((n) => (
+          <NavLink key={n.to} to={n.to} className="navLink"><Icon name={n.icon} />{n.label}</NavLink>
         ))}
       </div>
       <div className="libraryHead">

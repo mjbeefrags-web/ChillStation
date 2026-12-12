@@ -8,6 +8,7 @@ import { registerServiceWorker } from "./lib/offline";
 import "./styles/app.css";
 import "./styles/extra.css";
 import "./styles/alive.css";
+import "./styles/features.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

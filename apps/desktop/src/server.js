@@ -10,7 +10,8 @@ const REPO = path.resolve(__dirname, "..", "..", "..");
 
 function serverCommand() {
   if (app.isPackaged) {
-    const exe = path.join(process.resourcesPath, "server", "chillstation-server", "chillstation-server.exe");
+    const name = process.platform === "win32" ? "chillstation-server.exe" : "chillstation-server";
+    const exe = path.join(process.resourcesPath, "server", "chillstation-server", name);
     return { file: exe, args: [], cwd: path.dirname(exe) };
   }
   return {

@@ -29,6 +29,9 @@ export const keys = {
   downloads: ["downloads"] as const,
   devices: ["devices"] as const,
   folders: ["folders"] as const,
+  recap: (year?: number) => ["recap", year ?? "latest"] as const,
+  portrait: ["portrait"] as const,
+  shelf: (kind: string) => ["shelf", kind] as const,
 };
 
 export const useSystem = () => useQuery({ queryKey: keys.system, queryFn: api.system, staleTime: 60_000 });
@@ -40,6 +43,13 @@ export const usePlaylist = (id: number) => useQuery({ queryKey: keys.playlist(id
 export const useAlbum = (id: number) => useQuery({ queryKey: keys.album(id), queryFn: () => api.album(id) });
 export const useDownloads = () => useQuery({ queryKey: keys.downloads, queryFn: api.downloads, staleTime: Infinity });
 export const useDevices = () => useQuery({ queryKey: keys.devices, queryFn: api.devices });
+
+export const useRecap = (year?: number) =>
+  useQuery({ queryKey: keys.recap(year), queryFn: () => api.recap(year), staleTime: 300_000 });
+export const usePortrait = () =>
+  useQuery({ queryKey: keys.portrait, queryFn: api.portrait, staleTime: 300_000 });
+export const useShelf = (kind: string) =>
+  useQuery({ queryKey: keys.shelf(kind), queryFn: () => api.shelf(kind), staleTime: 60_000 });
 
 export const useLibrarySearch = (q: string) =>
   useQuery({ queryKey: keys.search(q), queryFn: () => api.search(q), enabled: q.length > 0 });

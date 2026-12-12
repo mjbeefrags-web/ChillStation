@@ -19,6 +19,10 @@ import { AlbumPage } from "./pages/Album";
 import { CatalogAlbumPage } from "./pages/CatalogAlbum";
 import { DownloadsPage } from "./pages/Downloads";
 import { HomePage } from "./pages/Home";
+import { ImportPage } from "./pages/Import";
+import { PortraitPage } from "./pages/Portrait";
+import { RecapPage } from "./pages/Recap";
+import { ShelfPage } from "./pages/Shelf";
 import { LibraryPage } from "./pages/Library";
 import { LikedPage } from "./pages/Liked";
 import { MiniPlayer } from "./pages/Mini";
@@ -87,6 +91,10 @@ function Station() {
               <Route path="/playlist/:id" element={<PlaylistPage />} />
               <Route path="/catalog/:key" element={<CatalogAlbumPage />} />
               <Route path="/downloads" element={<DownloadsPage />} />
+              <Route path="/recap" element={<RecapPage />} />
+              <Route path="/portrait" element={<PortraitPage />} />
+              <Route path="/import" element={<ImportPage />} />
+              <Route path="/shelf/:kind" element={<ShelfPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/suggest" element={<SuggestPage />} />
               <Route path="*" element={<NotFound />} />

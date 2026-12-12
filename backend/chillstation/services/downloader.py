@@ -59,7 +59,8 @@ class Hooks:
 
 # ------------------------------------------------------------------ job creation
 
-def job_from_song(song: dict, playlist_id: int | None = None, variant: str = "original") -> DownloadJob:
+def job_from_song(song: dict, playlist_id: int | None = None, variant: str = "original",
+                  kind: str = "music") -> DownloadJob:
     def text(name: str, limit: int = 200) -> str:
         return str(song.get(name) or "")[:limit]
 
@@ -81,6 +82,7 @@ def job_from_song(song: dict, playlist_id: int | None = None, variant: str = "or
         duration=duration, track_number=number("track_number") or 0, year=number("year"),
         external_id=text("key", 120), playlist_id=playlist_id,
         variant="8d" if variant == "8d" else "original",
+        kind=kind if kind in ("podcast", "audiobook", "esoteric") else "music",
     )
 
 
@@ -214,7 +216,10 @@ def score(entry: dict, job: DownloadJob) -> float:
 
 
 def find_on_youtube(settings: Settings, job: DownloadJob) -> dict:
-    suffix = "8D audio" if job.variant == "8d" else "audio"
+    if job.kind != "music":
+        suffix = ""  # podcasts, audiobooks and talks aren't "audio" tracks
+    else:
+        suffix = "8D audio" if job.variant == "8d" else "audio"
     query = f"{job.artist} - {job.title} {suffix}".strip(" -")
     try:
         with _ydl(settings, {"extract_flat": "in_playlist", "skip_download": True}) as ydl:
@@ -318,12 +323,18 @@ def fetch_art(url: str) -> bytes | None:
 
 
 def album_for(settings: Settings, session: Session, job: DownloadJob):
-    name = job.album or ("YouTube downloads" if job.direct_url else f"{job.title} (Single)")
+    if job.kind != "music":
+        # Each show or book is its own record; episodes/chapters land inside it.
+        name = job.album or job.title or job.kind.title()
+    else:
+        name = job.album or ("YouTube downloads" if job.direct_url else f"{job.title} (Single)")
     artist = job.album_artist or job.artist
     key = job.album_external_id
     if job.variant == "8d":
         name, key = f"{name} (8D)", f"{key}:8d" if key else ""
     album = find_or_create_album(session, name, artist, job.year, key)
+    if album.kind != job.kind and job.kind != "music":
+        album.kind = job.kind
     if not album.cover_path:
         art = fetch_art(job.artwork_url)
         if art:
@@ -341,6 +352,7 @@ def save_track(settings: Settings, session: Session, job: DownloadJob, path: Pat
         file_path=to_stored(settings, target), is_8d=job.variant == "8d",
         track_number=job.track_number or next_track_number(session, album),
         source="download", source_url=job.matched_url[:500], external_id=job.external_id,
+        kind=job.kind,
     )
     session.add(track)
     session.flush()

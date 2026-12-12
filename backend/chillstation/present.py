@@ -27,6 +27,7 @@ def track_out(track: Track) -> TrackOut:
         album_id=track.album_id, duration=track.duration, liked=track.liked, is_8d=track.is_8d,
         track_number=track.track_number, play_count=track.play_count, source=track.source,
         source_url=track.source_url, src=f"{API}/tracks/{track.id}/stream", art=cover_url(album),
+        kind=track.kind, resume_at=track.resume_at,
     )
 
 
@@ -34,9 +35,11 @@ def tracks_out(tracks: Iterable[Track]) -> list[TrackOut]:
     return [track_out(t) for t in tracks]
 
 
-def playable():
-    """Tracks with audio, albums loaded in the same query."""
-    return select(Track).where(Track.file_path != "").options(selectinload(Track.album))
+def playable(kind: str | None = "music"):
+    """Tracks with audio, albums loaded in the same query. Music only by default;
+    pass kind=None for everything, or "podcast"/"audiobook" for a shelf."""
+    query = select(Track).where(Track.file_path != "").options(selectinload(Track.album))
+    return query.where(Track.kind == kind) if kind else query
 
 
 def album_stats(session: Session, album_ids: Sequence[int] | None = None) -> dict[int, tuple[int, float]]:
@@ -55,7 +58,7 @@ def albums_out(session: Session, albums: Sequence[Album], hide_empty: bool = Tru
         if hide_empty and not count:
             continue
         result.append(AlbumOut(id=album.id, title=album.title, artist=album.artist, year=album.year,
-                               art=cover_url(album), track_count=count, duration=duration))
+                               art=cover_url(album), track_count=count, duration=duration, kind=album.kind))
     return result
 
 

@@ -4,7 +4,15 @@ const REPO = (import.meta.env.VITE_GITHUB_REPO as string | undefined) || "mjbeef
 const WEB_APP = (import.meta.env.VITE_WEB_APP_URL as string | undefined) ?? "";
 const FEEDBACK = ((import.meta.env.VITE_FEEDBACK_API as string | undefined) ?? "").replace(/\/$/, "");
 const GITHUB = `https://github.com/${REPO}`;
-const INSTALLER = `${GITHUB}/releases/latest/download/ChillStation-Setup.exe`;
+const asset = (name: string) => `${GITHUB}/releases/latest/download/${name}`;
+const INSTALLER = asset("ChillStation-Setup.exe");
+// Stable asset names, matched to electron-builder's artifactName config.
+const DOWNLOADS: Record<string, string> = {
+  win: INSTALLER,
+  mac: asset("ChillStation.dmg"),
+  linux: asset("ChillStation.AppImage"),
+  deb: asset("ChillStation.deb"),
+};
 
 // When a ChillStation server serves this site, its web app is right here at /app/.
 const servedByStation = location.pathname === "/" && !location.hostname.endsWith("github.io");
@@ -17,13 +25,42 @@ const $$ = <T extends Element>(sel: string) => [...document.querySelectorAll<T>(
 $$<HTMLAnchorElement>("[data-github]").forEach((a) => { a.href = GITHUB; a.rel = "noopener"; });
 $$<HTMLAnchorElement>("[data-releases]").forEach((a) => { a.href = `${GITHUB}/releases`; a.rel = "noopener"; });
 $$<HTMLAnchorElement>("[data-download]").forEach((a) => { a.href = INSTALLER; });
+$$<HTMLAnchorElement>("[data-dl]").forEach((a) => {
+  const key = a.dataset.dl ?? "";
+  if (DOWNLOADS[key]) a.href = DOWNLOADS[key];
+});
 $$<HTMLElement>("[data-repo]").forEach((el) => { el.textContent = REPO; });
 if (webApp) $$<HTMLAnchorElement>("[data-webapp]").forEach((a) => { a.href = webApp; });
 
-// Not on Windows? Lead with the web app instead of an installer they can't run.
-const onWindows = /Windows/i.test(navigator.userAgent) && !/Phone|Mobile/i.test(navigator.userAgent);
-if (!onWindows) {
-  const primary = $<HTMLAnchorElement>(".hero .btn.primary");
+// Which desktop is this? Highlight the matching card and lead the hero with it.
+const ua = navigator.userAgent;
+const isPhone = /Phone|Mobile|Android|iPhone|iPad/i.test(ua);
+const platform: "win" | "mac" | "linux" | null =
+  isPhone ? null
+    : /Windows/i.test(ua) ? "win"
+    : /Mac/i.test(ua) ? "mac"
+    : /Linux|X11/i.test(ua) ? "linux"
+    : null;
+
+if (platform) {
+  const card = $<HTMLElement>(`.dlCard[data-platform="${platform}"]`);
+  if (card) {
+    card.classList.add("isRecommended");
+    card.dataset.badge = "Your system";
+    $<HTMLElement>("[data-dl-grid]")?.prepend(card);
+  }
+}
+
+// Not on Windows? Lead the hero with the right installer (or the web app on a phone).
+if (platform && platform !== "win") {
+  const primary = $<HTMLAnchorElement>(".hero .btn.primary[data-download]");
+  const label = platform === "mac" ? "Download for macOS" : "Download for Linux";
+  if (primary) {
+    primary.href = DOWNLOADS[platform];
+    primary.lastChild && (primary.lastChild.textContent = ` ${label}`);
+  }
+} else if (!platform) {
+  const primary = $<HTMLAnchorElement>(".hero .btn.primary[data-download]");
   const second = $<HTMLAnchorElement>(".hero [data-webapp]");
   if (primary && second) {
     primary.classList.replace("primary", "ghost");

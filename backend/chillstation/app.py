@@ -14,7 +14,18 @@ from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import __version__
-from .api import catalog, downloads, library, media, playlists, suggestions, system
+from .api import (
+    catalog,
+    downloads,
+    imports,
+    insights,
+    library,
+    media,
+    playlists,
+    shelves,
+    suggestions,
+    system,
+)
 from .api.deps import get_ctx, get_db
 from .config import Settings
 from .context import Context
@@ -94,7 +105,7 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
     api = APIRouter(prefix="/api/v1")
     api.include_router(system.public)
     api.include_router(system.router)
-    for module in (library, media, playlists, downloads, catalog, suggestions):
+    for module in (library, media, playlists, downloads, catalog, suggestions, insights, imports, shelves):
         api.include_router(module.router)
     app.include_router(api)
 

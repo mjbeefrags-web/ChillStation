@@ -33,6 +33,8 @@ class TrackOut(Out):
     source_url: str
     src: str = Field(description="Audio stream URL (supports range requests)")
     art: str = Field(description="Cover image URL, or empty")
+    kind: str = "music"
+    resume_at: float = 0
 
 
 class AlbumOut(Out):
@@ -43,6 +45,7 @@ class AlbumOut(Out):
     art: str
     track_count: int
     duration: float
+    kind: str = "music"
 
 
 class AlbumDetail(AlbumOut):
@@ -208,6 +211,7 @@ class DownloadRequest(BaseModel):
     playlist_id: int | None = None
     new_playlist: str | None = Field(default=None, max_length=120)
     variant: Literal["original", "8d"] = "original"
+    kind: Literal["music", "podcast", "audiobook", "esoteric"] = "music"
 
 
 class JobOut(Out):
@@ -306,3 +310,81 @@ class SuggestionOut(Out):
     votes: int
     created_at: UTCDateTime
     voted: bool = False
+
+
+# ------------------------------------------------------------------ recap, portrait, import, shelves
+
+class RecapTrack(Out):
+    track: TrackOut
+    plays: int
+
+
+class RecapArtist(BaseModel):
+    name: str
+    plays: int
+    art: str = ""
+
+
+class RecapOut(BaseModel):
+    year: int
+    available_years: list[int]
+    total_plays: int
+    total_minutes: int
+    unique_songs: int
+    unique_artists: int
+    top_tracks: list[RecapTrack]
+    top_artists: list[RecapArtist]
+    busiest_day: str = ""
+    busiest_day_plays: int = 0
+    first_song: TrackOut | None = None
+    most_replayed: RecapTrack | None = None
+    vibe: str = ""
+    headline: str = ""
+
+
+class PortraitTrait(BaseModel):
+    title: str
+    detail: str
+
+
+class PortraitOut(BaseModel):
+    name: str
+    tagline: str
+    portrait: str
+    traits: list[PortraitTrait]
+    top_artists: list[str]
+    keywords: list[str]
+    color: str
+    energy: float
+    enough_data: bool
+    generated_by: Literal["local", "ai"] = "local"
+
+
+class ImportIn(BaseModel):
+    url: str | None = Field(default=None, max_length=500)
+    text: str | None = Field(default=None, max_length=50000, description="One 'Artist - Title' per line")
+    name: str | None = Field(default=None, max_length=120)
+
+
+class ImportPreview(BaseModel):
+    name: str
+    source: str
+    artwork: str = ""
+    tracks: list[CatalogSong]
+
+
+class ImportQueued(BaseModel):
+    playlist_id: int | None
+    name: str
+    queued: int
+
+
+class ShelfOut(BaseModel):
+    kind: str
+    albums: list[AlbumOut]
+    recent: list[TrackOut]
+    count: int
+
+
+class ShelfSeedOut(BaseModel):
+    queued: int

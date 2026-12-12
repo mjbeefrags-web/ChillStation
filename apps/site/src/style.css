@@ -225,3 +225,34 @@ code { font: 500 .9375rem/1.7 ui-monospace, "Cascadia Code", Consolas, monospace
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* -------------------------------------------------------------- download grid */
+.downloads { padding-top: 64px; }
+.dlGrid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px;
+}
+.dlCard {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 28px 24px; border-radius: 18px; border: 1px solid var(--haze);
+  background: linear-gradient(165deg, var(--dusk-2), var(--night));
+  transition: border-color .2s var(--ease), transform .2s var(--ease);
+}
+.dlCard:hover { border-color: var(--fog-2); transform: translateY(-3px); }
+.dlLogo { width: 34px; height: 34px; fill: var(--moon); margin-bottom: 8px; }
+.dlCard h3 { margin: 0; font: 700 1.3rem/1.1 var(--display); font-variation-settings: "wdth" 90; }
+.dlFmt { margin: 0 0 16px; color: var(--fog); font-size: .9375rem; }
+.dlFmt a { color: var(--fog); text-decoration: underline; text-underline-offset: 2px; }
+.dlCard .btn { margin-top: auto; width: 100%; }
+.dlCard.source { background: color-mix(in srgb, var(--dusk) 55%, transparent); }
+.dlCard.source .dlLogo { fill: var(--fog); }
+.dlCard.isRecommended {
+  border-color: color-mix(in srgb, var(--lamp) 60%, var(--haze));
+  box-shadow: 0 24px 60px -34px color-mix(in srgb, var(--lamp) 70%, transparent);
+}
+.dlCard.isRecommended::after {
+  content: attr(data-badge); position: absolute; top: -10px; right: 16px;
+  padding: 3px 10px; border-radius: 999px; font: 650 .75rem/1.4 var(--ui);
+  color: var(--lamp-ink); background: var(--lamp);
+}
+.dlNote { margin-top: 24px; }
+.dlNote a { color: var(--lamp); }

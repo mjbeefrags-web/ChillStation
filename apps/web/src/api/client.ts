@@ -26,6 +26,12 @@ export type ImportResult = S["ImportResult"];
 export type Suggestion = S["SuggestionOut"];
 export type ExportEntry = S["ExportEntry"];
 export type DownloadRequest = S["DownloadRequest"];
+export type Recap = S["RecapOut"];
+export type Portrait = S["PortraitOut"];
+export type ImportPreview = S["ImportPreview"];
+export type ImportQueued = S["ImportQueued"];
+export type Shelf = S["ShelfOut"];
+export type Kind = Track["kind"];
 
 export const API = "/api/v1";
 
@@ -118,4 +124,17 @@ export const api = {
     files.forEach((f) => form.append("files", f));
     return request<Track[]>("/library/upload", { method: "POST", body: form });
   },
+  progress: (id: number, seconds: number) =>
+    request<Track>(`/tracks/${id}/progress?seconds=${Math.round(seconds)}`, { method: "POST", json: {} }),
+
+  recap: (year?: number) => get<Recap>(`/recap${year ? `?year=${year}` : ""}`),
+  portrait: () => get<Portrait>("/portrait"),
+
+  importPreview: (body: { url?: string; text?: string; name?: string }) =>
+    send<ImportPreview>("POST", "/import/preview", body),
+  importRun: (body: { url?: string; text?: string; name?: string }) =>
+    send<ImportQueued>("POST", "/import", body),
+
+  shelf: (kind: string) => get<Shelf>(`/shelves/${kind}`),
+  seedShelf: (kind: string) => send<{ queued: number }>("POST", `/shelves/${kind}/seed`),
 };

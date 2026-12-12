@@ -468,6 +468,78 @@
               ],
               "title": "Duration"
             }
+          },
+          {
+            "name": "seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 86400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seconds"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tracks/{track_id}/progress": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Progress",
+        "description": "Remember where the listener is in a podcast or audiobook (near the end, start over).",
+        "operationId": "progress_api_v1_tracks__track_id__progress_post",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          },
+          {
+            "name": "seconds",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 86400,
+              "title": "Seconds"
+            }
           }
         ],
         "responses": {
@@ -1739,6 +1811,244 @@
           }
         }
       }
+    },
+    "/api/v1/recap": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Recap",
+        "operationId": "recap_api_v1_recap_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1970
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portrait": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Portrait",
+        "operationId": "portrait_api_v1_portrait_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortraitOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/import/preview": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_api_v1_import_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/import": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Run Import",
+        "operationId": "run_import_api_v1_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportQueued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shelves/{kind}": {
+      "get": {
+        "tags": [
+          "shelves"
+        ],
+        "summary": "Shelf",
+        "operationId": "shelf_api_v1_shelves__kind__get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shelves/{kind}/seed": {
+      "post": {
+        "tags": [
+          "shelves"
+        ],
+        "summary": "Seed",
+        "operationId": "seed_api_v1_shelves__kind__seed_post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfSeedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1779,6 +2089,11 @@
           "duration": {
             "type": "number",
             "title": "Duration"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "music"
           },
           "tracks": {
             "items": {
@@ -1845,6 +2160,11 @@
           "duration": {
             "type": "number",
             "title": "Duration"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "music"
           }
         },
         "type": "object",
@@ -2225,6 +2545,17 @@
             ],
             "title": "Variant",
             "default": "original"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "music",
+              "podcast",
+              "audiobook",
+              "esoteric"
+            ],
+            "title": "Kind",
+            "default": "music"
           }
         },
         "type": "object",
@@ -2427,6 +2758,110 @@
           "starter"
         ],
         "title": "HomeOut"
+      },
+      "ImportIn": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "One 'Artist - Title' per line"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "title": "ImportIn"
+      },
+      "ImportPreview": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork",
+            "default": ""
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSong"
+            },
+            "type": "array",
+            "title": "Tracks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "tracks"
+        ],
+        "title": "ImportPreview"
+      },
+      "ImportQueued": {
+        "properties": {
+          "playlist_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playlist Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          }
+        },
+        "type": "object",
+        "required": [
+          "playlist_id",
+          "name",
+          "queued"
+        ],
+        "title": "ImportQueued"
       },
       "ImportResult": {
         "properties": {
@@ -2938,6 +3373,95 @@
         "type": "object",
         "title": "PlaylistUpdate"
       },
+      "PortraitOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline"
+          },
+          "portrait": {
+            "type": "string",
+            "title": "Portrait"
+          },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/PortraitTrait"
+            },
+            "type": "array",
+            "title": "Traits"
+          },
+          "top_artists": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Artists"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "energy": {
+            "type": "number",
+            "title": "Energy"
+          },
+          "enough_data": {
+            "type": "boolean",
+            "title": "Enough Data"
+          },
+          "generated_by": {
+            "type": "string",
+            "enum": [
+              "local",
+              "ai"
+            ],
+            "title": "Generated By",
+            "default": "local"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "tagline",
+          "portrait",
+          "traits",
+          "top_artists",
+          "keywords",
+          "color",
+          "energy",
+          "enough_data"
+        ],
+        "title": "PortraitOut"
+      },
+      "PortraitTrait": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "detail"
+        ],
+        "title": "PortraitTrait"
+      },
       "Queued": {
         "properties": {
           "jobs": {
@@ -2965,6 +3489,190 @@
           "playlist_id"
         ],
         "title": "Queued"
+      },
+      "RecapArtist": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays"
+          },
+          "art": {
+            "type": "string",
+            "title": "Art",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "plays"
+        ],
+        "title": "RecapArtist"
+      },
+      "RecapOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "available_years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Available Years"
+          },
+          "total_plays": {
+            "type": "integer",
+            "title": "Total Plays"
+          },
+          "total_minutes": {
+            "type": "integer",
+            "title": "Total Minutes"
+          },
+          "unique_songs": {
+            "type": "integer",
+            "title": "Unique Songs"
+          },
+          "unique_artists": {
+            "type": "integer",
+            "title": "Unique Artists"
+          },
+          "top_tracks": {
+            "items": {
+              "$ref": "#/components/schemas/RecapTrack"
+            },
+            "type": "array",
+            "title": "Top Tracks"
+          },
+          "top_artists": {
+            "items": {
+              "$ref": "#/components/schemas/RecapArtist"
+            },
+            "type": "array",
+            "title": "Top Artists"
+          },
+          "busiest_day": {
+            "type": "string",
+            "title": "Busiest Day",
+            "default": ""
+          },
+          "busiest_day_plays": {
+            "type": "integer",
+            "title": "Busiest Day Plays",
+            "default": 0
+          },
+          "first_song": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "most_replayed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecapTrack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vibe": {
+            "type": "string",
+            "title": "Vibe",
+            "default": ""
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "available_years",
+          "total_plays",
+          "total_minutes",
+          "unique_songs",
+          "unique_artists",
+          "top_tracks",
+          "top_artists"
+        ],
+        "title": "RecapOut"
+      },
+      "RecapTrack": {
+        "properties": {
+          "track": {
+            "$ref": "#/components/schemas/TrackOut"
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track",
+          "plays"
+        ],
+        "title": "RecapTrack"
+      },
+      "ShelfOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "albums": {
+            "items": {
+              "$ref": "#/components/schemas/AlbumOut"
+            },
+            "type": "array",
+            "title": "Albums"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/TrackOut"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "albums",
+          "recent",
+          "count"
+        ],
+        "title": "ShelfOut"
+      },
+      "ShelfSeedOut": {
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued"
+        ],
+        "title": "ShelfSeedOut"
       },
       "StarterOut": {
         "properties": {
@@ -3170,6 +3878,10 @@
             "type": "boolean",
             "title": "Feedback"
           },
+          "downloads": {
+            "type": "boolean",
+            "title": "Downloads"
+          },
           "github_repo": {
             "type": "string",
             "title": "Github Repo"
@@ -3188,6 +3900,7 @@
           "ffmpeg",
           "starter",
           "feedback",
+          "downloads",
           "github_repo"
         ],
         "title": "SystemOut"
@@ -3276,6 +3989,16 @@
             "type": "string",
             "title": "Art",
             "description": "Cover image URL, or empty"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "music"
+          },
+          "resume_at": {
+            "type": "number",
+            "title": "Resume At",
+            "default": 0
           }
         },
         "type": "object",
