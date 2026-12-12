@@ -14,6 +14,7 @@ import { Aura } from "./components/Aura";
 import { startVibes } from "./player/vibe";
 import { native } from "./lib/native";
 import { useNetwork } from "./lib/offline";
+import { ZOOM_STEP, initZoom, resetZoom, zoomBy } from "./lib/zoom";
 import { audio, restore, seek, setVolume, skip, toggle, toggleLikeCurrent, toggleMute } from "./player/engine";
 import { fromTrack, upcoming, usePlayer } from "./player/store";
 import { AlbumPage } from "./pages/Album";
@@ -61,7 +62,7 @@ function Station() {
   const online = useNetwork();
   useServerEvents(true);
 
-  useEffect(() => { void restore(); startVibes(); }, []);
+  useEffect(() => { void restore(); startVibes(); initZoom(); }, []);
 
   // new page: scroll to top and move focus for screen readers
   useEffect(() => {
@@ -156,6 +157,12 @@ function useKeyboard() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         document.querySelector<HTMLInputElement>("#search")?.focus();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && ["=", "+", "-", "_", "0"].includes(e.key)) {
+        e.preventDefault();
+        const z = e.key === "0" ? resetZoom() : zoomBy(e.key === "-" || e.key === "_" ? -ZOOM_STEP : ZOOM_STEP);
+        toast(`Zoom ${Math.round(z * 100)}%`);
         return;
       }
       if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;

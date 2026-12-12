@@ -83,6 +83,29 @@ export function Sidebar() {
   );
 }
 
+const MEDIA = [
+  { to: "/", label: "Music", icon: "note",
+    match: (p: string) => p === "/" || p.startsWith("/album") || p.startsWith("/playlist") || p === "/library" || p === "/liked" || p === "/discover" },
+  { to: "/shelf/podcast", label: "Podcasts", icon: "mic", match: (p: string) => p === "/shelf/podcast" },
+  { to: "/shelf/audiobook", label: "Audiobooks", icon: "book", match: (p: string) => p === "/shelf/audiobook" },
+];
+
+export function MediaTabs() {
+  const { pathname } = useLocation();
+  return (
+    <div className="mediaTabs" role="tablist" aria-label="Library type">
+      {MEDIA.map((m) => {
+        const active = m.match(pathname);
+        return (
+          <NavLink key={m.to} to={m.to} role="tab" aria-selected={active} className={`mediaTab ${active ? "isActive" : ""}`}>
+            <Icon name={m.icon} /><span>{m.label}</span>
+          </NavLink>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Topbar() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -122,6 +145,7 @@ export function Topbar() {
         <button className="iconBtn round" type="button" aria-label="Go back" onClick={() => navigate(-1)}><Icon name="chev-left" /></button>
         <button className="iconBtn round" type="button" aria-label="Go forward" onClick={() => navigate(1)}><Icon name="chev-right" /></button>
       </div>
+      <MediaTabs />
       <form className="searchBox" role="search" onSubmit={(e) => {
         e.preventDefault();
         const q = value.trim();
