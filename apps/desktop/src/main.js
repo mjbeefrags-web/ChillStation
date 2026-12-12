@@ -349,11 +349,12 @@ ipcMain.handle("check-updates", async () => {
     return "Updates are checked in the installed app, not in this build.";
   }
   try {
+    if (updateReady) return `Version ${updateReady} is ready — restart to update.`;
     const { autoUpdater } = require("electron-updater");
     const result = await autoUpdater.checkForUpdates();
     const latest = result?.updateInfo?.version;
     return latest && latest !== app.getVersion()
-      ? `Version ${latest} is downloading. It installs when you quit ChillStation.`
+      ? `Version ${latest} is downloading. You'll get a prompt to restart when it's ready.`
       : `You're on the latest version, ${app.getVersion()}.`;
   } catch (err) {
     return `Couldn't check for updates: ${err.message}`;
@@ -429,14 +430,57 @@ app.whenReady().then(async () => {
   }
   await win.loadURL(`${server.origin}/app/`);
   handleArgs(process.argv);
+  setupUpdates();
+});
 
-  if (app.isPackaged && fs.existsSync(path.join(process.resourcesPath, "app-update.yml"))) {
-    try {
-      const { autoUpdater } = require("electron-updater");
-      autoUpdater.autoDownload = true;
-      autoUpdater.autoInstallOnAppQuit = true;
-      autoUpdater.on("update-downloaded", (info) => notify("Update ready", `Version ${info.version} installs when you quit ChillStation.`));
-      void autoUpdater.checkForUpdates().catch(() => undefined);
-    } catch { /* updates are optional */ }
+// ---------------------------------------------------------------- auto-update
+// Background download, then a visible in-app prompt the user clicks to restart
+// straight into the new version (VS Code style), instead of waiting for a quit.
+
+let updateReady = null; // the version waiting to be installed, if any
+
+function updatesAvailable() {
+  return app.isPackaged && fs.existsSync(path.join(process.resourcesPath, "app-update.yml"));
+}
+
+function toRenderer(payload) {
+  if (win && !win.isDestroyed()) win.webContents.send("update", payload);
+}
+
+function setupUpdates() {
+  if (!updatesAvailable()) return;
+  let autoUpdater;
+  try {
+    ({ autoUpdater } = require("electron-updater"));
+  } catch {
+    return; // updates are optional
+  }
+  autoUpdater.autoDownload = true;          // fetch it quietly as soon as we find one
+  autoUpdater.autoInstallOnAppQuit = true;  // fallback if the user never clicks
+
+  autoUpdater.on("update-available", (info) => toRenderer({ status: "available", version: info.version }));
+  autoUpdater.on("download-progress", (p) => toRenderer({ status: "downloading", percent: Math.round(p.percent) }));
+  autoUpdater.on("update-downloaded", (info) => {
+    updateReady = info.version;
+    toRenderer({ status: "ready", version: info.version });
+    notify("Update ready", `ChillStation ${info.version} is ready — click Restart to update.`);
+  });
+  autoUpdater.on("error", () => { /* never interrupt playback over a failed check */ });
+
+  const check = () => autoUpdater.checkForUpdates().catch(() => undefined);
+  void check();
+  setInterval(check, 6 * 60 * 60 * 1000); // and every six hours while it runs
+}
+
+// The user clicked "Restart to update": install now and relaunch into the new version.
+ipcMain.handle("install-update", () => {
+  if (!updatesAvailable() || !updateReady) return false;
+  try {
+    const { autoUpdater } = require("electron-updater");
+    quitting = true; // so close-to-tray doesn't swallow the quit
+    setImmediate(() => autoUpdater.quitAndInstall(false, true));
+    return true;
+  } catch {
+    return false;
   }
 });

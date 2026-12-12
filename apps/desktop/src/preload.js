@@ -26,4 +26,6 @@ contextBridge.exposeInMainWorld("chillNative", {
   setSettings: (patch) => ipcRenderer.invoke("set-settings", patch),
   exportPlaylist: (name, files) => ipcRenderer.invoke("export-playlist", { name, files }),
   checkForUpdates: () => ipcRenderer.invoke("check-updates"),
+  onUpdate: (cb) => on("update", cb),
+  installUpdate: () => ipcRenderer.invoke("install-update"),
 });

@@ -158,3 +158,25 @@
 .mixArt > .icon { width: 42px; height: 42px; color: var(--lamp); }
 .mixArt > .cardPlay { pointer-events: none; }
 .card:hover .mixArt > .cardPlay { opacity: 1; transform: none; }
+
+/* ------------------------------------------------------------ in-app update prompt */
+.updateBar {
+  position: fixed; left: 50%; bottom: calc(var(--dock-h, 92px) + 16px); transform: translateX(-50%);
+  z-index: 60; display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px 12px 18px; max-width: min(560px, calc(100vw - 32px));
+  border-radius: 16px; color: var(--moon);
+  background: color-mix(in srgb, var(--dusk-2) 92%, var(--lamp));
+  border: 1px solid color-mix(in srgb, var(--lamp) 40%, transparent);
+  box-shadow: 0 20px 48px -16px rgba(0, 0, 0, .7);
+  animation: updateRise .4s var(--ease-out) both;
+}
+.updateBar.isDownloading { color: var(--fog); }
+.updateSpark { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px;
+  color: var(--lamp); background: color-mix(in srgb, var(--lamp) 18%, transparent); }
+.updateSpark .icon { width: 20px; height: 20px; }
+.updateText { display: grid; line-height: 1.3; min-width: 0; }
+.updateText strong { color: var(--moon); }
+.updateText span { color: var(--fog); font-size: var(--step--1); }
+.updateBar .btn { flex: none; white-space: nowrap; }
+@keyframes updateRise { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .updateBar { animation: none; } }

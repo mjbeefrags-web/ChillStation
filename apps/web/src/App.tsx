@@ -8,6 +8,7 @@ import { IconSprite } from "./components/Icon";
 import { SidePanel } from "./components/SidePanel";
 import { Sidebar, TabBar, Topbar } from "./components/Shell";
 import { Dialogs, Loading, Menu, Toasts, toast } from "./components/ui";
+import { UpdatePrompt } from "./components/UpdatePrompt";
 import { playTracks, setNavigator } from "./lib/actions";
 import { Aura } from "./components/Aura";
 import { startVibes } from "./player/vibe";
@@ -115,6 +116,7 @@ function Station() {
           <div>Drop to add to your library<small>MP3, M4A, FLAC, OGG, WAV or OPUS</small></div>
         </div>
       )}
+      <UpdatePrompt />
       <Menu />
       <Toasts />
       <Dialogs />

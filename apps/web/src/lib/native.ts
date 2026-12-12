@@ -5,6 +5,12 @@ export type NativeCommand =
   | "volume-up" | "volume-down" | "search" | "navigate:downloads" | "navigate:settings"
   | `download-link:${string}` | `play-track:${string}` | `navigate:${string}` | "mini";
 
+export interface UpdateEvent {
+  status: "available" | "downloading" | "ready";
+  version?: string;
+  percent?: number;
+}
+
 export interface PlaybackState {
   title: string;
   artist: string;
@@ -43,6 +49,8 @@ export interface ChillNative {
     Promise<{ copied: number; folder: string } | null>;
   openPath(path: string): void;
   checkForUpdates(): Promise<string>;
+  onUpdate(cb: (event: UpdateEvent) => void): () => void;
+  installUpdate(): Promise<boolean>;
   onPlaybackState(cb: (state: PlaybackState) => void): () => void;
   sendCommand(cmd: NativeCommand): void;
 }

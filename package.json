@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck -w apps/web && npm run typecheck -w apps/site",
     "gen:api": "npm run gen:api -w apps/web",
     "desktop": "npm run start -w apps/desktop",
-    "dist:win": "npm run dist -w apps/desktop"
+    "dist:win": "npm run dist -w apps/desktop",
+    "release": "node scripts/ship-release.mjs"
   },
   "engines": {
     "node": ">=20"
