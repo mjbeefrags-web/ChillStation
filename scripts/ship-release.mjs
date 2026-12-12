@@ -31,7 +31,8 @@ const JSON_FILES = ["package.json", "apps/web/package.json", "apps/site/package.
 const INIT_PY = "backend/chillstation/__init__.py";
 
 function run(cmd, opts = {}) {
-  return execSync(cmd, { cwd: root, stdio: "pipe", encoding: "utf8", ...opts }).trim();
+  const out = execSync(cmd, { cwd: root, stdio: "pipe", encoding: "utf8", ...opts });
+  return typeof out === "string" ? out.trim() : ""; // stdio:"inherit" returns null
 }
 
 function fail(message) {
@@ -87,11 +88,15 @@ if (dryRun) {
 }
 
 // 4. Commit, tag, and push the branch + tag. The tag push triggers the release build.
+//    The tag is annotated and pushed explicitly: a lightweight tag is skipped by
+//    `--follow-tags`, which would silently build nothing.
 run("git add -A");
 run(`git commit -m "Release ${tag}"`);
-run(`git tag ${tag}`);
-console.log(`\nPushing ${branch} and ${tag}…`);
-run(`git push origin ${branch} --follow-tags`, { stdio: "inherit" });
+run(`git tag -a ${tag} -m "ChillStation ${tag}"`);
+console.log(`\nPushing ${branch}…`);
+run(`git push origin ${branch}`, { stdio: "inherit" });
+console.log(`Pushing ${tag}…`);
+run(`git push origin ${tag}`, { stdio: "inherit" });
 
 console.log(`\n✓ Shipped ${tag}.`);
 console.log("  → Release build: https://github.com/mjbeefrags-web/ChillStation/actions/workflows/release.yml");
