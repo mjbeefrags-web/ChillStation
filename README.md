@@ -23,7 +23,7 @@ Motion to calm it or turn it off.)
 ### Desktop app
 Download the build for your computer from the [latest release](https://github.com/mjbeefrags-web/ChillStation/releases/latest):
 **ChillStation-Setup.exe** (Windows 10/11 x64), **ChillStation.dmg** (macOS 12+,
-Apple silicon) or **ChillStation.AppImage** / **ChillStation.deb** (Linux x64).
+Apple silicon) or **ChillStation.AppImage** (Linux x64).
 Run it and you're done. The desktop app adds a tray icon, an always-on-top mini
 player, global media hotkeys, taskbar controls, "open a music file with
 ChillStation", jump-list tasks and automatic updates. It runs its own local

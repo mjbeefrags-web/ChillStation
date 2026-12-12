@@ -11,7 +11,6 @@ const DOWNLOADS: Record<string, string> = {
   win: INSTALLER,
   mac: asset("ChillStation.dmg"),
   linux: asset("ChillStation.AppImage"),
-  deb: asset("ChillStation.deb"),
 };
 
 // When a ChillStation server serves this site, its web app is right here at /app/.

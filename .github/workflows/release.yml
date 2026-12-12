@@ -1,12 +1,12 @@
-# Tag a version to ship it:  git tag v2.0.2 && git push origin v2.0.2
+# Tag a version to ship it:  git tag v2.0.3 && git push origin v2.0.3
 #
 # Every desktop platform builds in its own job and uploads its files. One publish
 # job then creates ONE GitHub release with every asset, so the website's download
 # links and the app's auto-updater always point at a complete release.
 #
 # Assets: ChillStation-Setup.exe + latest.yml (Windows), ChillStation.dmg (macOS
-# arm64), ChillStation.AppImage + ChillStation.deb (Linux x64). The Docker image
-# is published separately to ghcr.io/<owner>/chillstation.
+# arm64), ChillStation.AppImage (Linux x64). The Docker image is published
+# separately to ghcr.io/<owner>/chillstation.
 name: Release
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -55,7 +55,6 @@ jobs:
             artifact: linux
             files: |
               apps/desktop/release/*.AppImage
-              apps/desktop/release/*.deb
               apps/desktop/release/*.yml
     steps:
       - uses: actions/checkout@v4
@@ -134,7 +133,7 @@ jobs:
             **Downloads**
             - Windows 10/11, x64: `ChillStation-Setup.exe`
             - macOS 12+, Apple silicon: `ChillStation.dmg`
-            - Linux x64: `ChillStation.AppImage` or `ChillStation.deb`
+            - Linux x64: `ChillStation.AppImage`
             - Docker: `docker compose up -d`
 
             The desktop builds are unsigned. Windows may show a SmartScreen warning,
