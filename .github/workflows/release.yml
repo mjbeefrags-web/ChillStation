@@ -41,21 +41,21 @@ jobs:
             files: |
               apps/desktop/release/*.exe
               apps/desktop/release/*.blockmap
-              apps/desktop/release/*.yml
+              apps/desktop/release/latest*.yml
           - os: macos-latest
             name: macOS
             target: mac
             artifact: macos
             files: |
               apps/desktop/release/*.dmg
-              apps/desktop/release/*.yml
+              apps/desktop/release/latest*.yml
           - os: ubuntu-latest
             name: Linux
             target: linux
             artifact: linux
             files: |
               apps/desktop/release/*.AppImage
-              apps/desktop/release/*.yml
+              apps/desktop/release/latest*.yml
     steps:
       - uses: actions/checkout@v4
 
