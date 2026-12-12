@@ -1,4 +1,4 @@
-# Tag a version to ship it:  git tag v2.0.1 && git push origin v2.0.1
+# Tag a version to ship it:  git tag v2.0.2 && git push origin v2.0.2
 #
 # Every desktop platform builds in its own job and uploads its files. One publish
 # job then creates ONE GitHub release with every asset, so the website's download

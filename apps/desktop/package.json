@@ -1,7 +1,7 @@
 {
   "name": "@chillstation/desktop",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "ChillStation for Windows",
   "author": "ChillStation",
   "main": "src/main.js",
@@ -94,6 +94,7 @@
       "title": "ChillStation"
     },
     "linux": {
+      "executableName": "chillstation",
       "target": [
         {
           "target": "AppImage",

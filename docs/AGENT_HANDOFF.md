@@ -67,7 +67,7 @@ Tag a version. The release workflow builds all three desktop apps, uploads their
 files, and creates **one** GitHub release:
 
 ```bash
-git tag v2.0.1 && git push origin v2.0.1
+git tag v2.0.2 && git push origin v2.0.2
 ```
 
 Assets: `ChillStation-Setup.exe` + `latest.yml`, `ChillStation.dmg`,
@@ -172,8 +172,8 @@ and a startup cleanup of abandoned temp folders. Write findings to `SECURITY.md`
 ## 7. Git and release state
 
 - Default branch: `chillstation-rebuild`.
-- Release `v2.0.1` is the first complete release (all desktop platforms).
+- Release `v2.0.2` is the first complete release (all desktop platforms).
 - Older `v2.0.0` releases were partial and are kept only as history; `latest`
-  now points at `v2.0.1`.
+  now points at `v2.0.2`.
 - Do not add media, databases, `.env` files or build output to git; see
   `.gitignore`.
