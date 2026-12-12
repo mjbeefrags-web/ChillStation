@@ -6,9 +6,9 @@
 ChillStation is a self-hosted music library, downloader and player. Search for any
 song (Spotify / Apple Music / Deezer catalog), press download, and it finds the
 audio on YouTube, saves it, and files it into the right album or a playlist you
-pick. Your library lives on **your** machine. The app itself is a few hundred
-kilobytes — no songs ship with it; a fresh install downloads three starter albums
-on first launch so there's something playing straight away.
+pick. Your library lives on **your** machine. No songs ship with the app; a fresh
+install can download three starter albums on first launch so there's something
+playing straight away.
 
 ![Home](docs/screenshots/after-home.png)
 
@@ -20,12 +20,15 @@ Motion to calm it or turn it off.)
 
 ## Get it
 
-### Windows app
-Download **ChillStation-Setup.exe** from the [latest release](https://github.com/mjbeefrags-web/ChillStation/releases/latest),
-run it, and you're done. The Windows version adds a tray icon, an always-on-top
-mini player, global media hotkeys, taskbar controls, "open a music file with
-ChillStation", jump-list tasks, and automatic updates. It runs its own local
-server — nothing else to install.
+### Desktop app
+Download the build for your computer from the [latest release](https://github.com/mjbeefrags-web/ChillStation/releases/latest):
+**ChillStation-Setup.exe** (Windows 10/11 x64), **ChillStation.dmg** (macOS 12+,
+Apple silicon) or **ChillStation.AppImage** / **ChillStation.deb** (Linux x64).
+Run it and you're done. The desktop app adds a tray icon, an always-on-top mini
+player, global media hotkeys, taskbar controls, "open a music file with
+ChillStation", jump-list tasks and automatic updates. It runs its own local
+server — nothing else to install. The builds are unsigned, so Windows and macOS
+show a first-launch warning.
 
 ### Self-host with Docker
 ```bash
@@ -89,4 +92,4 @@ operator has the rights to do otherwise.
 
 ## License
 
-MIT.
+[MIT](LICENSE).

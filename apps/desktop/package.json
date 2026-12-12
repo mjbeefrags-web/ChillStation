@@ -1,7 +1,7 @@
 {
   "name": "@chillstation/desktop",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "ChillStation for Windows",
   "author": "ChillStation",
   "main": "src/main.js",
@@ -82,7 +82,7 @@
         {
           "target": "dmg",
           "arch": [
-            "universal"
+            "arm64"
           ]
         }
       ],

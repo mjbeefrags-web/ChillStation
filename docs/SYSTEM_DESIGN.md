@@ -198,5 +198,5 @@ All under `/api/v1`. Full schema at `/api/docs`.
 - **Multiple user accounts.** One library per server. Devices are the unit of
   access. Accounts are the next step if friends share one server.
 - **Redis/Postgres.** Supported by the interfaces, not needed for a personal library.
-- **macOS and Linux desktop builds.** electron-builder can produce them; they
-  need their own signing and testing before we promise them.
+- **Signed desktop builds.** macOS (Apple silicon) and Linux (x64) installers are
+  built and attached to each release, but all platforms are unsigned for now.

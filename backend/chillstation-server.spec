@@ -1,6 +1,7 @@
 # PyInstaller build of the ChillStation server for the Windows app.
 #   cd backend && pyinstaller --noconfirm chillstation-server.spec
 # Produces dist/chillstation-server/ (one folder: faster start than one-file, no temp unpacking).
+import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
@@ -38,9 +39,11 @@ a = Analysis(  # noqa: F821
     noarchive=False,
 )
 pyz = PYZ(a.pure)  # noqa: F821
+# The .ico is for Windows. macOS and Linux take their icon from the app bundle.
+icon = str(ROOT / "apps" / "desktop" / "assets" / "icon.ico") if sys.platform == "win32" else None
 exe = EXE(  # noqa: F821
     # console=True: uvicorn logs to stdout; the app starts it with windowsHide so no window shows.
     pyz, a.scripts, [], exclude_binaries=True, name="chillstation-server",
-    console=True, icon=str(ROOT / "apps" / "desktop" / "assets" / "icon.ico"),
+    console=True, icon=icon,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="chillstation-server")  # noqa: F821

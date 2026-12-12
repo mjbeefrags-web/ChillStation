@@ -66,15 +66,16 @@ one-hour pairing link in its logs — open it once to unlock the browser.
 
 ---
 
-## 4. Release the Windows installer
+## 4. Release the desktop apps
 
 Tag a version and `.github/workflows/release.yml` builds and publishes it:
 ```bash
-git tag v2.0.0 && git push origin v2.0.0
+git tag v2.0.1 && git push origin v2.0.1
 ```
-It bundles ffmpeg + the PyInstaller server, builds `ChillStation-Setup.exe`, attaches
-it to the GitHub release (which the app's auto-updater reads), and pushes a
-multi-arch Docker image to `ghcr.io/<owner>/chillstation`.
+It bundles ffmpeg + the PyInstaller server, builds the Windows, macOS (Apple
+silicon) and Linux (x64) apps, and creates **one** GitHub release with every
+asset the website and the auto-updater read. It also pushes a multi-arch Docker
+image to `ghcr.io/<owner>/chillstation`. The builds are unsigned.
 
 ---
 
