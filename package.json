@@ -1,7 +1,7 @@
 {
   "name": "chillstation",
   "private": true,
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "Music nurtures the soul. Never pay for music again.",
   "workspaces": [
     "apps/web",
