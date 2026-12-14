@@ -9,6 +9,7 @@ import { confirm, Loading, toast } from "../components/ui";
 import { plural } from "../lib/format";
 import { native, type DesktopSettings } from "../lib/native";
 import { offlineSupported, removeOffline, useOffline } from "../lib/offline";
+import { enhancerEnabled, setEnhancer } from "../player/engine";
 
 export function SettingsPage() {
   const { data: system } = useSystem();
@@ -27,6 +28,7 @@ export function SettingsPage() {
       {local && <FoldersSection />}
       {!native && <InstallSection />}
       <MotionSection />
+      <SoundSection />
       {offlineSupported && <OfflineSection />}
       <ShortcutsSection />
       <section className="section">
@@ -313,6 +315,22 @@ function MotionSection() {
             ))}
           </div>}>
           {options.find((o) => o.value === motion)?.body}
+        </Setting>
+      </div>
+    </section>
+  );
+}
+
+function SoundSection() {
+  const [on, setOn] = useState(enhancerEnabled());
+  return (
+    <section className="section">
+      <h2>Sound</h2>
+      <div className="settingList">
+        <Setting title="Rich playback" control={
+          <Switch checked={on} label="Rich playback" onChange={(v) => { setEnhancer(v); setOn(v); }} />}>
+          A gentle hi-fi voicing on the way out: trims inaudible sub-rumble, adds a little warmth, presence and air,
+          and a soft limiter so nothing clips and quiet and loud songs sit closer in volume. Takes effect on the next song.
         </Setting>
       </div>
     </section>

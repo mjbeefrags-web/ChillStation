@@ -64,6 +64,34 @@ export async function toggleLikeCurrent(): Promise<void> {
 interface Graph { context: AudioContext; analyser: AnalyserNode; beat: AnalyserNode; left: AnalyserNode; right: AnalyserNode; gain: GainNode }
 let analyser: Graph | null = null;
 
+// ------------------------------------------------------------------ rich playback (enhancer)
+// A gentle hi-fi voicing applied on the way out: trim inaudible sub-rumble, add a little
+// low-end warmth, a touch of presence and air for clarity, and a soft limiter so nothing
+// clips and quiet and loud songs sit closer together. Off = every band flat, limiter bypassed.
+const ENHANCER_KEY = "chill.enhancer";
+let enhancerOn = (localStorage.getItem(ENHANCER_KEY) ?? "on") !== "off";
+let enhancer: { low: BiquadFilterNode; presence: BiquadFilterNode; air: BiquadFilterNode; comp: DynamicsCompressorNode } | null = null;
+
+function applyEnhancer() {
+  if (!enhancer) return;
+  const on = enhancerOn;
+  enhancer.low.gain.value = on ? 1.8 : 0;
+  enhancer.presence.gain.value = on ? 1.6 : 0;
+  enhancer.air.gain.value = on ? 1.3 : 0;
+  // transparent when off: unity ratio, threshold out of the way
+  enhancer.comp.threshold.value = on ? -15 : 0;
+  enhancer.comp.ratio.value = on ? 2.4 : 1;
+  enhancer.comp.knee.value = on ? 26 : 0;
+}
+
+export const enhancerEnabled = () => enhancerOn;
+
+export function setEnhancer(on: boolean): void {
+  enhancerOn = on;
+  localStorage.setItem(ENHANCER_KEY, on ? "on" : "off");
+  applyEnhancer();
+}
+
 /**
  * Route the audio through Web Audio for the visualiser and the vibe engine.
  * Volume moves to a gain node after the analysers, so they hear the song at full level whatever the volume.
@@ -84,12 +112,23 @@ export function getAnalyser(): Graph {
   const right = context.createAnalyser();
   left.fftSize = right.fftSize = 256;
   const gain = context.createGain();
+  // analyser taps read the raw song (pre-enhancer), so the visualiser follows the real mix
   source.connect(main);
   source.connect(beat);
   source.connect(split);
   split.connect(left, 0);
   split.connect(right, 1);
-  source.connect(gain);
+
+  // audible path: source → sub-rumble filter → warmth → presence → air → soft limiter → volume → out
+  const sub = context.createBiquadFilter(); sub.type = "highpass"; sub.frequency.value = 24; sub.Q.value = 0.7;
+  const low = context.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 120;
+  const presence = context.createBiquadFilter(); presence.type = "peaking"; presence.frequency.value = 3800; presence.Q.value = 0.9;
+  const air = context.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 11000;
+  const comp = context.createDynamicsCompressor(); comp.attack.value = 0.006; comp.release.value = 0.22;
+  enhancer = { low, presence, air, comp };
+  applyEnhancer();
+  source.connect(sub); sub.connect(low); low.connect(presence); presence.connect(air); air.connect(comp);
+  comp.connect(gain);
   gain.connect(context.destination);
   const current = audio.volume;
   analyser = { context, analyser: main, beat, left, right, gain };

@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useHome } from "../api/hooks";
 import { Icon } from "../components/Icon";
 import { AlbumCard, LikedCard, PlaylistCard, Tiles, TrackList } from "../components/tracks";
+import { Carousel } from "../components/Carousel";
 import { Empty, Loading, Notice } from "../components/ui";
 import { playTracks } from "../lib/actions";
 import { greeting, plural } from "../lib/format";
@@ -49,10 +50,10 @@ export function HomePage() {
         <section className="shelf">
           <div className="shelfHead"><h2 className="shelfTitle">Your playlists</h2>
             <Link className="shelfLink" to="/library">Show all</Link></div>
-          <div className="cards">
+          <Carousel className="cards" label="Your playlists">
             {data.liked_count > 0 && <LikedCard count={data.liked_count} />}
-            {data.playlists.slice(0, 7).map((p) => <PlaylistCard key={p.id} playlist={p} />)}
-          </div>
+            {data.playlists.slice(0, 14).map((p) => <PlaylistCard key={p.id} playlist={p} />)}
+          </Carousel>
         </section>
       )}
 
@@ -60,14 +61,14 @@ export function HomePage() {
         <section className="shelf">
           <div className="shelfHead"><h2 className="shelfTitle">Albums</h2>
             <Link className="shelfLink" to="/library?view=albums">Show all</Link></div>
-          <div className="cards">
-            {data.albums.slice(0, 12).map((a) => (
+          <Carousel className="cards" label="Albums">
+            {data.albums.slice(0, 20).map((a) => (
               <AlbumCard key={a.id} album={a} onPlay={async () => {
                 const album = await api.album(a.id);
                 playTracks(album.tracks, 0, { label: album.title, url: `/album/${album.id}`, shuffle: false });
               }} />
             ))}
-          </div>
+          </Carousel>
         </section>
       )}
 

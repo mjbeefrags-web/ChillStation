@@ -15,7 +15,7 @@ type View = "art" | "lyrics" | "visualizer";
 export default function Stage() {
   const current = usePlayer((s) => s.current);
   const label = usePlayer((s) => s.contextLabel);
-  const [view, setView] = useState<View>(() => (localStorage.getItem("chill.stage") as View) || "art");
+  const [view, setView] = useState<View>(() => (localStorage.getItem("chill.stage") as View) || "visualizer");
   const [closing, setClosing] = useState(false);
   const close = () => { setClosing(true); setTimeout(() => usePlayer.getState().setStage(false), 260); };
 
@@ -29,6 +29,11 @@ export default function Stage() {
   return (
     <div className={`stage ${closing ? "isClosing" : ""} ${view === "visualizer" ? "hasVisualizer" : ""}`}
       role="dialog" aria-modal="true" aria-label="Now playing" ref={alive}>
+      {view === "visualizer" && (
+        <div className="stageViz" aria-hidden="true">
+          <Suspense fallback={null}><Visualizer art={current.art} /></Suspense>
+        </div>
+      )}
       <div className="stageBackdrop" aria-hidden="true">{current.art && <img src={current.art} alt="" />}</div>
       <div className="stageHead">
         <button className="iconBtn round" type="button" aria-label="Close full-screen player" onClick={close} autoFocus>
@@ -45,9 +50,7 @@ export default function Stage() {
         </div>
       </div>
       <div className="stageBody">
-        {view === "lyrics" ? <Lyrics big /> : view === "visualizer" ? (
-          <Suspense fallback={null}><Visualizer art={current.art} /></Suspense>
-        ) : (
+        {view === "lyrics" ? <Lyrics big /> : view === "visualizer" ? null : (
           <div className="stageArtWrap"><div className="stageArt"><Art src={current.art} name={current.title} /></div></div>
         )}
       </div>
