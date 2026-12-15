@@ -1,8 +1,8 @@
 import { type MouseEvent } from "react";
 import { Link } from "react-router";
 import { api, type Album, type Playlist } from "../api/client";
-import { playTracks } from "../lib/actions";
-import { toast } from "./ui";
+import { albumMenu, playlistMenu, playTracks } from "../lib/actions";
+import { openMenu, toast } from "./ui";
 import { Icon } from "./Icon";
 import { Art } from "./tracks";
 
@@ -45,7 +45,13 @@ export function QuickPicks({ data }: { data: { liked_count: number; albums: Albu
   return (
     <section className="quickPicks" aria-label="Quick picks">
       {picks.map((p) => (
-        <Link key={p.key} className="quickTile" to={p.url}>
+        <Link key={p.key} className="quickTile" to={p.url}
+          onContextMenu={(e) => {
+            if (p.kind === "liked") return;
+            e.preventDefault();
+            if (p.kind === "album") { const a = data.albums.find((x) => x.id === p.id); if (a) openMenu(albumMenu(a), { x: e.clientX, y: e.clientY }); }
+            else { const pl = data.playlists.find((x) => x.id === p.id); if (pl) openMenu(playlistMenu(pl), { x: e.clientX, y: e.clientY }); }
+          }}>
           <span className={`quickArt ${p.kind === "liked" ? "likedArt" : ""} ${p.kind === "playlist" && !p.cover ? "playlistArt" : ""}`}>
             {p.kind === "liked" ? <Icon name="heart-fill" />
               : p.kind === "album" ? <Art src={p.art} name={p.title} />

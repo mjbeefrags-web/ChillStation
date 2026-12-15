@@ -129,3 +129,35 @@ export function albumMenu(album: Album): MenuItem[] {
     { label: "Go to album", icon: "album", onSelect: () => go(url) },
   ];
 }
+
+/** A playlist's songs, fetched once and cached. */
+export async function playlistTracks(id: number): Promise<Track[]> {
+  const detail = await queryClient.fetchQuery({ queryKey: keys.playlist(id), queryFn: () => api.playlist(id) });
+  return detail.tracks;
+}
+
+/** Right-click menu for a playlist, so you can play or queue it without opening it. */
+export function playlistMenu(playlist: Playlist): MenuItem[] {
+  const label = playlist.name;
+  const url = `/playlist/${playlist.id}`;
+  const run = (fn: (tracks: Track[]) => void) => async () => {
+    try {
+      const tracks = await playlistTracks(playlist.id);
+      if (!tracks.length) return toast("This playlist has no songs yet");
+      fn(tracks);
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
+  const player = () => usePlayer.getState();
+  return [
+    { label: "Play", icon: "play", onSelect: () => void run((t) => playTracks(t, 0, { label, url }))() },
+    { label: "Shuffle", icon: "shuffle", onSelect: () => void run((t) => playTracks(t, 0, { label, url, shuffle: true }))() },
+    { label: "Play next", icon: "play-next",
+      onSelect: () => void run((t) => { player().playNext(t.map(fromTrack)); toast("Playing next"); })() },
+    { label: "Add to queue", icon: "queue",
+      onSelect: () => void run((t) => { player().addToQueue(t.map(fromTrack)); toast("Added to queue"); })() },
+    { label: "", separator: true },
+    { label: "Go to playlist", icon: "playlist", onSelect: () => go(url) },
+  ];
+}

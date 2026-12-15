@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useDownloads, useLibrary, useSystem } from "../api/hooks";
-import { newPlaylist } from "../lib/actions";
+import { albumMenu, newPlaylist, playlistMenu } from "../lib/actions";
+import { openMenu } from "./ui";
 import { plural } from "../lib/format";
 import { isDesktop } from "../lib/native";
 import { Icon } from "./Icon";
@@ -57,14 +58,16 @@ export function Sidebar() {
             <span className="libSub">{plural(data?.liked_count ?? 0, "song")}</span></span>
         </NavLink>
         {data?.playlists.map((p) => (
-          <NavLink key={`p${p.id}`} className="libItem" to={`/playlist/${p.id}`}>
+          <NavLink key={`p${p.id}`} className="libItem" to={`/playlist/${p.id}`}
+            onContextMenu={(e) => { e.preventDefault(); openMenu(playlistMenu(p), { x: e.clientX, y: e.clientY }); }}>
             <Mosaic covers={p.covers.slice(0, 1)} className="libArt playlistArt" />
             <span className="libMeta"><span className="libName">{p.name}</span>
               <span className="libSub">Playlist, {plural(p.track_count, "song")}</span></span>
           </NavLink>
         ))}
         {data?.albums.map((a) => (
-          <NavLink key={`a${a.id}`} className="libItem" to={`/album/${a.id}`}>
+          <NavLink key={`a${a.id}`} className="libItem" to={`/album/${a.id}`}
+            onContextMenu={(e) => { e.preventDefault(); openMenu(albumMenu(a), { x: e.clientX, y: e.clientY }); }}>
             <span className="libArt"><Art src={a.art} name={a.title} /></span>
             <span className="libMeta"><span className="libName">{a.title}</span>
               <span className="libSub">{a.artist || "Album"}</span></span>
