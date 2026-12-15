@@ -308,6 +308,35 @@ button:disabled { cursor: default; opacity: .4; }
 .tile.isCurrent.isPlaying .tilePlay .play { display: none; }
 .tile.isCurrent.isPlaying .tilePlay .eq { display: flex; color: var(--lamp-ink); }
 
+/* quick picks: one-tap shortcut grid at the top of home */
+.quickPicks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+@media (min-width: 760px) { .quickPicks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1160px) { .quickPicks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.quickTile {
+  position: relative; display: flex; align-items: center; gap: 14px;
+  height: 66px; padding-right: 58px; border-radius: 10px; overflow: hidden;
+  background: color-mix(in srgb, var(--dusk-2) 62%, transparent);
+  box-shadow: 0 8px 20px -16px rgba(0, 0, 0, .9);
+  transition: background-color .15s;
+}
+.quickTile:hover { background: color-mix(in srgb, var(--tint) 20%, var(--haze)); }
+.quickArt { width: 66px; height: 66px; flex: none; display: grid; place-items: center; background: var(--dusk-2); color: var(--fog); }
+.quickArt img { width: 100%; height: 100%; object-fit: cover; }
+.quickArt .icon { width: 26px; height: 26px; }
+.quickArt.likedArt .icon { color: #fff; }
+.quickTitle { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quickTile:hover .quickTitle { color: var(--lamp-hi); }
+.quickPlay {
+  position: absolute; right: 12px; width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--lamp); color: var(--lamp-ink);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .7);
+  opacity: 0; transform: translateY(8px) scale(.9);
+  transition: opacity .15s, transform .22s var(--ease-out);
+}
+.quickPlay .icon { width: 20px; height: 20px; }
+.quickTile:hover .quickPlay, .quickPlay:focus-visible { opacity: 1; transform: none; }
+@media (hover: none) { .quickPlay { opacity: 1; transform: none; } }
+
 /* cards: albums & playlists */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 22px 18px; }
 .cards.compact { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-top: 22px; }

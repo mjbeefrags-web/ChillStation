@@ -3,6 +3,7 @@ import { useHome } from "../api/hooks";
 import { Icon } from "../components/Icon";
 import { AlbumCard, LikedCard, PlaylistCard, Tiles, TrackList } from "../components/tracks";
 import { Carousel } from "../components/Carousel";
+import { QuickPicks } from "../components/QuickPicks";
 import { Empty, Loading, Notice } from "../components/ui";
 import { playTracks } from "../lib/actions";
 import { greeting, plural } from "../lib/format";
@@ -38,6 +39,8 @@ export function HomePage() {
           </div>
         </section>
       )}
+
+      {!nothing && <QuickPicks data={data} />}
 
       {data.recent.length > 0 && (
         <section className="shelf">
