@@ -24,6 +24,7 @@ export function SettingsPage() {
         <p className="lede">Your music lives on this station. Connect your phone, add folders you already have, and set how
           {native ? " the Windows app" : " ChillStation"} behaves.</p>
       </header>
+      {native && <UpdatesSection />}
       {native && <WindowsSection />}
       {local && <PairSection reachable={system.listening_on_lan} />}
       {local && <DevicesSection />}
@@ -83,7 +84,6 @@ const WINDOWS: { key: keyof DesktopSettings; title: string; body: string }[] = [
 
 function WindowsSection() {
   const { data: settings, refetch } = useQuery({ queryKey: ["desktop-settings"], queryFn: () => native!.getSettings() });
-  const [update, setUpdate] = useState("");
   const set = async (patch: Partial<DesktopSettings>) => {
     await native!.setSettings(patch);
     void refetch();
@@ -101,9 +101,27 @@ function WindowsSection() {
         <Setting title="Mini player" control={<button className="btn ghost" type="button" onClick={() => native!.openMiniPlayer()}><Icon name="mini" />Open</button>}>
           A small always-on-top player for when you're working.
         </Setting>
-        <Setting title="Updates" control={
-          <button className="btn ghost" type="button" onClick={async () => setUpdate(await native!.checkForUpdates())}>Check now</button>}>
-          {update || `Version ${native!.version}. Updates download from GitHub and install when you quit.`}
+      </div>
+    </section>
+  );
+}
+
+function UpdatesSection() {
+  const [message, setMessage] = useState("");
+  const [checking, setChecking] = useState(false);
+  const check = async () => {
+    setChecking(true);
+    try { setMessage(await native!.checkForUpdates()); } finally { setChecking(false); }
+  };
+  return (
+    <section className="section">
+      <h2>Updates</h2>
+      <div className="settingList">
+        <Setting title={`ChillStation ${native!.version}`} control={
+          <button className="btn ghost" type="button" disabled={checking} onClick={() => void check()}>
+            <Icon name="retry" />{checking ? "Checking…" : "Check for updates"}
+          </button>}>
+          {message || "New versions download in the background. You'll get a Restart to update button when one is ready. Also in the tray menu."}
         </Setting>
       </div>
     </section>

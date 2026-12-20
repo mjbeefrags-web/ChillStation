@@ -227,6 +227,10 @@ function trayMenu() {
     { label: "Search…", click: () => { send("search"); showWindow(); } },
     { label: "Downloads", click: () => { send("navigate:downloads"); showWindow(); } },
     { type: "separator" },
+    { label: updateReady ? `Restart to update to ${updateReady}` : "Check for updates…", click: () => {
+      if (updateReady) installUpdate(); else void checkUpdatesFromTray();
+    } },
+    { label: `Version ${app.getVersion()}`, enabled: false },
     { label: "Quit ChillStation", click: () => { quitting = true; app.quit(); } },
   ]);
 }
@@ -344,7 +348,10 @@ ipcMain.handle("pick-folder", async () => {
   const result = await dialog.showOpenDialog(win, { title: "Add a music folder", properties: ["openDirectory"] });
   return result.canceled ? null : result.filePaths[0];
 });
-ipcMain.handle("check-updates", async () => {
+ipcMain.handle("check-updates", () => checkUpdatesNow());
+
+/** A check the user asked for (Settings button or tray): returns a sentence to show. */
+async function checkUpdatesNow() {
   if (!app.isPackaged || !fs.existsSync(path.join(process.resourcesPath, "app-update.yml"))) {
     return "Updates are checked in the installed app, not in this build.";
   }
@@ -359,7 +366,12 @@ ipcMain.handle("check-updates", async () => {
   } catch (err) {
     return `Couldn't check for updates: ${err.message}`;
   }
-});
+}
+
+async function checkUpdatesFromTray() {
+  const message = await checkUpdatesNow();
+  await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: "info", title: "ChillStation updates", message, buttons: ["OK"] });
+}
 
 /** Copy a playlist's songs to a folder (a USB stick, say) with an .m3u8 that plays them in order. */
 ipcMain.handle("export-playlist", async (_e, { name, files }) => {
@@ -463,6 +475,7 @@ function setupUpdates() {
   autoUpdater.on("update-downloaded", (info) => {
     updateReady = info.version;
     toRenderer({ status: "ready", version: info.version });
+    tray?.setContextMenu(trayMenu()); // the tray offers "Restart to update" now
     notify("Update ready", `ChillStation ${info.version} is ready — click Restart to update.`);
   });
   autoUpdater.on("error", () => { /* never interrupt playback over a failed check */ });
@@ -481,7 +494,9 @@ function setupUpdates() {
 }
 
 // The user clicked "Restart to update": install now and relaunch into the new version.
-ipcMain.handle("install-update", () => {
+ipcMain.handle("install-update", () => installUpdate());
+
+function installUpdate() {
   if (!updatesAvailable() || !updateReady) return false;
   try {
     const { autoUpdater } = require("electron-updater");
@@ -491,4 +506,4 @@ ipcMain.handle("install-update", () => {
   } catch {
     return false;
   }
-});
+}
