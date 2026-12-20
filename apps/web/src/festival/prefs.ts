@@ -19,6 +19,7 @@ interface Prefs {
   quality: FestivalQuality;
   world: string; // "album" = colours from the cover, or a name from WORLDS
   photosafe: boolean;
+  lyrics: boolean; // the floating lyric hologram in the Festival view
 }
 
 interface FestivalState extends Prefs {
@@ -33,7 +34,7 @@ const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduce
 export const isPhone = typeof matchMedia !== "undefined" && (matchMedia("(max-width: 767px)").matches || matchMedia("(pointer: coarse)").matches);
 
 function load(): Prefs {
-  const base: Prefs = { mode: reduced ? "off" : "ambient", quality: "auto", world: "album", photosafe: true };
+  const base: Prefs = { mode: reduced ? "off" : "ambient", quality: "auto", world: "album", photosafe: true, lyrics: true };
   try {
     return { ...base, ...(JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<Prefs>) };
   } catch {
@@ -46,8 +47,8 @@ export const useFestival = create<FestivalState>((set, get) => ({
   full: false,
   set(p) {
     set(p);
-    const { mode, quality, world, photosafe } = get();
-    localStorage.setItem(KEY, JSON.stringify({ mode, quality, world, photosafe }));
+    const { mode, quality, world, photosafe, lyrics } = get();
+    localStorage.setItem(KEY, JSON.stringify({ mode, quality, world, photosafe, lyrics }));
   },
   setFull(full) { set({ full }); },
 }));

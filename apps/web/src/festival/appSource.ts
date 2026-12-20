@@ -3,10 +3,11 @@
  * Live listening gives energy and kicks; the song's show script (analysed once, shared by every
  * device on the station) gives exact beats, bars, sections and drops known in advance.
  */
+import { api } from "../api/client";
 import { analyserIfReady, audio } from "../player/engine";
 import { type Playable, upcoming, usePlayer } from "../player/store";
 import { LiveAnalysis } from "./liveSong";
-import { ScriptDriver } from "./scriptDriver";
+import { type LyricLine, ScriptDriver } from "./scriptDriver";
 import { showScriptFor } from "./showScript";
 import type { ShowSource, ShowState } from "./types";
 
@@ -34,7 +35,13 @@ export class AppSource implements ShowSource {
     this.forKey = t?.key ?? null;
     if (!t) return;
     void showScriptFor(t).then((script) => {
-      if (script && this.forKey === t.key) this.driver = new ScriptDriver(script);
+      if (script && this.forKey === t.key) {
+        const driver = new ScriptDriver(script);
+        this.driver = driver;
+        if (typeof t.id === "number") {
+          api.lyrics(t.id).then((l) => { if (this.driver === driver && l.synced) driver.setLyrics(parseLrc(l.synced)); }).catch(() => {});
+        }
+      }
       const st = usePlayer.getState();
       const next = st.upNext[0] ?? upcoming(st)[0]?.track;
       if (next) void showScriptFor(next);
@@ -59,9 +66,24 @@ export class AppSource implements ShowSource {
       this.driver.apply(s, Math.max(0, audio.currentTime - latency), dt, this.live.listening);
     } else {
       s.scripted = false;
+      s.accent = false;
+      s.lyric = null;
+      s.vocal = s.mid;
     }
     return s;
   }
 
   dispose(): void { this.unsub(); }
+}
+
+/** [mm:ss.xx] lines → timed lines. Bracketed parts like "(Yeah!)" mark ad-libs. */
+export function parseLrc(lrc: string): LyricLine[] {
+  const out: LyricLine[] = [];
+  for (const raw of lrc.split(/\r?\n/)) {
+    const tags = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (!tags.length) continue;
+    const text = raw.replace(/\[[^\]]*\]/g, "").trim();
+    for (const m of tags) out.push({ t: Number(m[1]) * 60 + Number(m[2]), text, adlib: /\([^)]+\)/.test(text) });
+  }
+  return out.sort((a, b) => a.t - b.t);
 }

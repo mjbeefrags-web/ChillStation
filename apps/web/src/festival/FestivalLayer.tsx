@@ -56,6 +56,7 @@ function FestivalCanvas() {
       if (disposed) return;
       const prefs = useFestival.getState();
       const fest = new Festival(canvas, { quality: resolveQuality(prefs.quality), photosafe: prefs.photosafe, ambient: !prefs.full });
+      fest.lyrics = prefs.lyrics;
       const source = new AppSource();
       setActiveFestival(fest);
 
@@ -73,6 +74,7 @@ function FestivalCanvas() {
       const unPrefs = useFestival.subscribe((s, prev) => {
         if (s.world !== prev.world) applyWorld();
         if (s.photosafe !== prev.photosafe) fest.photosafe = s.photosafe;
+        if (s.lyrics !== prev.lyrics) fest.lyrics = s.lyrics;
         if (s.full !== prev.full) fest.setAmbient(!s.full);
       });
       const onResize = () => fest.resize();

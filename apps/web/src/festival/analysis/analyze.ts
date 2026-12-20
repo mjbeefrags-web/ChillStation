@@ -4,10 +4,11 @@
  *   beats + downbeats  (onset envelope → tempo by autocorrelation → dynamic-programming beat tracker)
  *   sections           (bar-level self-similarity novelty + loudness jumps, snapped to phrases)
  *   drops              (a loud, bass-heavy section arriving after a quieter one)
- *   envelopes          (energy / bass / treble at 20 fps, for devices that can't listen live)
+ *   envelopes          (energy / bass / treble / vocal at 20 fps, for devices that can't listen live)
+ *   accents            (sudden vocal shouts between the drum hits: ad-libs, for one-shot cues)
  */
 
-export const SHOW_VERSION = 1;
+export const SHOW_VERSION = 2;
 
 export type SectionLabel = "intro" | "verse" | "chorus" | "build" | "drop" | "break" | "outro";
 
@@ -21,7 +22,9 @@ export interface ShowScript {
   downbeats: number[];  // seconds (bar starts)
   sections: ScriptSection[];
   drops: { t: number; strength: number }[];
-  env: { fps: number; energy: number[]; bass: number[]; treble: number[] }; // 0..255
+  env: { fps: number; energy: number[]; bass: number[]; treble: number[]; vocal: number[] }; // 0..255
+  /** Times of vocal accents (ad-libs and shouts that stand out from the beat). */
+  accents: number[];
 }
 
 const SR = 22050;
@@ -69,6 +72,8 @@ interface Frames {
   rms: Float64Array;     // dB
   low: Float64Array;     // dB, 30–150 Hz
   high: Float64Array;    // dB, 3–10 kHz
+  voc: Float64Array;     // dB, 300 Hz–3.4 kHz (where voices live)
+  vocFlux: Float64Array; // spectral flux in 500 Hz–3 kHz
   chroma: Float32Array;  // 12 per frame
 }
 
@@ -81,6 +86,7 @@ function frames(pcm: Float32Array): Frames {
   const lowA = Math.round(30 / hz), lowB = Math.round(150 / hz);
   const highA = Math.round(3000 / hz), highB = Math.round(10000 / hz);
   const topBin = Math.round(8000 / hz);
+  const vocA = Math.round(300 / hz), vocB = Math.round(3400 / hz), vfA = Math.round(500 / hz), vfB = Math.round(3000 / hz);
   // pitch class for bins in 100 Hz–2 kHz
   const pc = new Int8Array(bins).fill(-1);
   for (let k = Math.round(100 / hz); k < Math.round(2000 / hz); k++) {
@@ -90,6 +96,7 @@ function frames(pcm: Float32Array): Frames {
   const out: Frames = {
     count, onset: new Float64Array(count), lowFlux: new Float64Array(count), rms: new Float64Array(count),
     low: new Float64Array(count), high: new Float64Array(count), chroma: new Float32Array(count * 12),
+    voc: new Float64Array(count), vocFlux: new Float64Array(count),
   };
   const re = new Float64Array(N), im = new Float64Array(N);
   let prev = new Float64Array(bins), cur = new Float64Array(bins);
@@ -104,18 +111,20 @@ function frames(pcm: Float32Array): Frames {
       im[i] = 0;
     }
     fft(re, im);
-    let flux = 0, lflux = 0, lowE = 0, highE = 0;
+    let flux = 0, lflux = 0, lowE = 0, highE = 0, vocE = 0, vflux = 0;
     for (let k = 1; k < bins; k++) {
       const mag = Math.hypot(re[k], im[k]);
       const c = Math.log1p(100 * mag);
       cur[k] = c;
       const d = c - prev[k];
       if (d > 0 && k < topBin) flux += d;
+      if (d > 0 && k >= vfA && k <= vfB) vflux += d;
       // kicks: linear energy rise in the sub band (a kick dwarfs an off-beat bass note here; log scaling would hide that)
       if (k >= lowA && k <= lowB) { curLow[k] = mag; const dl = mag - prevLow[k]; if (dl > 0) lflux += dl; }
       const p = mag * mag;
       if (k >= lowA && k <= lowB) lowE += p;
       else if (k >= highA && k <= highB) highE += p;
+      if (k >= vocA && k <= vocB) vocE += p;
       if (pc[k] >= 0) out.chroma[f * 12 + pc[k]] += mag;
     }
     out.onset[f] = flux;
@@ -123,6 +132,8 @@ function frames(pcm: Float32Array): Frames {
     out.rms[f] = 10 * Math.log10(sq / N + 1e-10);
     out.low[f] = 10 * Math.log10(lowE + 1e-10);
     out.high[f] = 10 * Math.log10(highE + 1e-10);
+    out.voc[f] = 10 * Math.log10(vocE + 1e-10);
+    out.vocFlux[f] = vflux;
     [prev, cur] = [cur, prev];
     [prevLow, curLow] = [curLow, prevLow];
   }
@@ -424,6 +435,39 @@ function label(bs: Bar[], starts: number[], duration: number): { sections: Scrip
   return { sections, drops };
 }
 
+// ------------------------------------------------------------------ vocal accents
+
+/**
+ * Ad-libs and shouts: moments where the voice band jumps far above its recent level while
+ * the drums are quiet (off the beat grid). No stems needed; good enough to fire one-shot cues.
+ */
+function accents(fr: Frames, beatFrames: number[]): number[] {
+  const x = fr.vocFlux, n = fr.count;
+  // how much more the voice band moved than everything else did (drum hits move everything)
+  const ratio = new Float64Array(n);
+  for (let i = 0; i < n; i++) ratio[i] = x[i] / (fr.onset[i] - x[i] + 1);
+  const avg = movingAvg(ratio, FPS * 2);
+  let sd = 0;
+  for (let i = 0; i < n; i++) sd += (ratio[i] - avg[i]) ** 2;
+  sd = Math.sqrt(sd / (n || 1)) || 1;
+  const nearBeat = new Uint8Array(n);
+  for (const b of beatFrames) for (let d = -3; d <= 3; d++) { const j = Math.round(b) + d; if (j >= 0 && j < n) nearBeat[j] = 1; }
+  const loud = percentile(fr.voc, 40);
+  const cand: { i: number; v: number }[] = [];
+  for (let i = 1; i < n - 1; i++) {
+    const v = (ratio[i] - avg[i]) / sd;
+    if (v > 3 && ratio[i] >= ratio[i - 1] && ratio[i] >= ratio[i + 1] && !nearBeat[i] && fr.voc[i] > loud) cand.push({ i, v });
+  }
+  cand.sort((a, b) => b.v - a.v);
+  const chosen: number[] = [];
+  const minGap = FPS * 1.5, maxCount = Math.ceil(n / (FPS * 4));
+  for (const c of cand) {
+    if (chosen.length >= maxCount) break;
+    if (chosen.every((j) => Math.abs(j - c.i) >= minGap)) chosen.push(c.i);
+  }
+  return chosen.sort((a, b) => a - b);
+}
+
 // ------------------------------------------------------------------ main
 
 /** Analyse mono PCM at 22 050 Hz (resample before calling). */
@@ -451,13 +495,13 @@ export function analyze(pcm: Float32Array): ShowScript {
 
   // 20 fps envelopes for script-driven shows (phones without live audio access)
   const step = Math.round(FPS / 20);
-  const nE = normalizer(fr.rms, 5, 99), nB = normalizer(fr.low, 5, 99), nT = normalizer(fr.high, 5, 99);
-  const energy: number[] = [], bass: number[] = [], treble: number[] = [];
+  const nE = normalizer(fr.rms, 5, 99), nB = normalizer(fr.low, 5, 99), nT = normalizer(fr.high, 5, 99), nV = normalizer(fr.voc, 20, 99);
+  const energy: number[] = [], bass: number[] = [], treble: number[] = [], vocal: number[] = [];
   for (let f = 0; f < fr.count; f += step) {
-    let e = 0, b = 0, t = 0;
+    let e = 0, b = 0, t = 0, v = 0;
     const end = Math.min(fr.count, f + step);
-    for (let g = f; g < end; g++) { e = Math.max(e, nE(fr.rms[g])); b = Math.max(b, nB(fr.low[g])); t = Math.max(t, nT(fr.high[g])); }
-    energy.push(Math.round(e * 255)); bass.push(Math.round(b * 255)); treble.push(Math.round(t * 255));
+    for (let g = f; g < end; g++) { e = Math.max(e, nE(fr.rms[g])); b = Math.max(b, nB(fr.low[g])); t = Math.max(t, nT(fr.high[g])); v = Math.max(v, nV(fr.voc[g])); }
+    energy.push(Math.round(e * 255)); bass.push(Math.round(b * 255)); treble.push(Math.round(t * 255)); vocal.push(Math.round(v * 255));
   }
   const r3 = (v: number) => Math.round(v * 1000) / 1000;
   return {
@@ -468,7 +512,8 @@ export function analyze(pcm: Float32Array): ShowScript {
     downbeats: downFrames.map((f) => r3(f / FPS + N / 2 / SR)),
     sections: sections.map((s) => ({ ...s, start: r3(s.start + N / 2 / SR), end: r3(s.end + N / 2 / SR) })),
     drops: drops.map((d) => ({ t: r3(d.t + N / 2 / SR), strength: Math.round(d.strength * 100) / 100 })),
-    env: { fps: FPS / step, energy, bass, treble },
+    env: { fps: FPS / step, energy, bass, treble, vocal },
+    accents: accents(fr, beatFrames).map((f) => r3(f / FPS + N / 2 / SR)),
   };
 }
 

@@ -359,7 +359,7 @@ function SoundSection() {
 }
 
 function FestivalSection() {
-  const { mode, quality, world, photosafe, set } = useFestival();
+  const { mode, quality, world, photosafe, lyrics, set } = useFestival();
   const qualities: { value: FestivalQuality; label: string }[] = [
     { value: "auto", label: "Auto" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" },
     { value: "high", label: "High" }, { value: "ultra", label: "Ultra" },
@@ -397,6 +397,9 @@ function FestivalSection() {
             if (v || window.confirm("Turning Photosafe off allows fast strobe flashes, which can trigger seizures in people with photosensitive epilepsy. Turn it off?")) set({ photosafe: v });
           }} />}>
           Keeps strobes to at most 3 flashes a second. Leave it on unless you're sure.
+        </Setting>
+        <Setting title="Lyric hologram" control={<Switch checked={lyrics} label="Lyric hologram" onChange={(v) => set({ lyrics: v })} />}>
+          Floats the line being sung over the stage in the Festival view, when the song has synced lyrics.
         </Setting>
       </div>
     </section>

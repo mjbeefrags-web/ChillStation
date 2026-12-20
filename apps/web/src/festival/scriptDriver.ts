@@ -13,14 +13,21 @@ const BUILD_SECONDS = 25;
 
 interface Window { start: number; startBar: number; drop: number; dropBar: number }
 
+/** A synced lyric line. adlib = it carries a (bracketed) ad-lib. */
+export interface LyricLine { t: number; text: string; adlib: boolean }
+
 export class ScriptDriver {
   private windows: Window[] = [];
   private lastBeat = -1;
   private lastBar = -1;
   private lastKey = "";
   private kick = 0;
+  private accents: number[];
+  private lastT = -1;
+  private lines: LyricLine[] = [];
 
   constructor(readonly script: ShowScript) {
+    this.accents = [...(script.accents ?? [])];
     const db = script.downbeats;
     const dropSections = script.sections.filter((s) => s.label === "drop");
     for (const d of script.drops) {
@@ -35,12 +42,42 @@ export class ScriptDriver {
     }
   }
 
+  /** Synced lyrics: the hologram shows the current line; bracketed ad-libs become cues too. */
+  setLyrics(lines: LyricLine[]): void {
+    this.lines = lines;
+    const extra: number[] = [];
+    lines.forEach((l, i) => {
+      if (!l.adlib) return;
+      const next = lines[i + 1]?.t ?? l.t + 3;
+      extra.push(l.t + Math.min(2.5, (next - l.t) * 0.65)); // ad-libs answer the line, near its end
+    });
+    this.accents = [...(this.script.accents ?? []), ...extra].sort((a, b) => a - b);
+  }
+
   /** Fill timing + structure into `s` (energy/kick already set by live listening when `live`). */
   apply(s: ShowState, t: number, dt: number, live: boolean): void {
     const { beats, downbeats } = this.script;
     s.scripted = true;
     s.t = t;
-    s.onBeat = s.onBar = s.sectionStart = false;
+    s.onBeat = s.onBar = s.sectionStart = s.accent = false;
+    // Ad-lib accents crossed since last frame (not after a seek)
+    if (s.playing && this.lastT >= 0 && t > this.lastT && t - this.lastT < 0.5) {
+      const i = floorIndex(this.accents, t);
+      s.accent = i >= 0 && this.accents[i] > this.lastT;
+    }
+    this.lastT = t;
+    // Current lyric line (hidden in long gaps)
+    const li = floorIndex(this.lines.map((l) => l.t), t);
+    const line = li >= 0 ? this.lines[li] : null;
+    const lineEnd = this.lines[li + 1]?.t ?? (line ? line.t + 6 : 0);
+    s.lyric = line && line.text && t - line.t < 8 && t < lineEnd ? line.text : null;
+    {
+      const env = this.script.env;
+      const arr = env.vocal ?? [];
+      const x = t * env.fps, i = Math.floor(x);
+      const target = s.playing ? ((arr[i] ?? 0) + ((arr[i + 1] ?? arr[i] ?? 0) - (arr[i] ?? 0)) * (x - i)) / 255 : 0;
+      s.vocal += (target - s.vocal) * (1 - Math.exp(-dt / 0.1));
+    }
     if (!beats.length) return;
 
     // Beats: exact positions from the script, extrapolated past the ends.

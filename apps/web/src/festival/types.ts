@@ -22,10 +22,15 @@ export interface ShowState {
   mid: number; // 0..1
   treble: number; // 0..1
   kick: number; // 0..1, jumps to 1 on a kick and decays
+  vocal: number; // 0..1 how much voice is in the mix (from the show script)
+  /** The lyric line being sung now (synced lyrics), for the hologram. */
+  lyric: string | null;
   // One-frame events
   onBeat: boolean;
   onBar: boolean;
   sectionStart: boolean;
+  /** An ad-lib or shout just landed (show script + lyrics). */
+  accent: boolean;
 }
 
 /** Anything that can drive the show: the demo synth, or a song analysed live. */
@@ -38,7 +43,7 @@ export function emptyState(): ShowState {
   return {
     t: 0, dt: 0, playing: false, bpm: 126, beat: 0, beatPhase: 0, bar: 0, barPhase: 0,
     section: "intro", sectionBar: 0, sectionBars: 4, toDrop: null, scripted: false,
-    energy: 0, bass: 0, mid: 0, treble: 0, kick: 0, onBeat: false, onBar: false, sectionStart: false,
+    energy: 0, bass: 0, mid: 0, treble: 0, kick: 0, vocal: 0, lyric: null, onBeat: false, onBar: false, sectionStart: false, accent: false,
   };
 }
 

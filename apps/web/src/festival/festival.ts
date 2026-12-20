@@ -13,7 +13,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { buildStage, Confetti, Crowd, floorWash, Haze, Lasers, LedWall, MovingHeads, Sky, softTexture, Strobes, type Palette } from "./fixtures";
-import { FlameJets, lensPass, WetDeck } from "./look";
+import { FlameJets, lensPass, LyricHolo, WetDeck } from "./look";
 import { co2, Fireworks, gerb, Particles, pyro } from "./particles";
 import type { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { Section, ShowState } from "./types";
@@ -84,6 +84,12 @@ export class Festival {
   private flames!: FlameJets;
   private lens: ShaderPass | null = null;
   private kickNudge = 0;
+  private holo!: LyricHolo;
+  /** 0..1 flash of attention on an ad-lib: beams snap to centre stage, LED stutters. */
+  private accent = 0;
+  private lastAccent = -9;
+  /** Show the lyric hologram (Full view only; never behind the app). */
+  lyrics = true;
   private look = new THREE.Vector3();
   private fwd = new THREE.Vector3();
   private tex = softTexture();
@@ -163,6 +169,8 @@ export class Festival {
     }
     this.flames = new FlameJets(this.stage);
     s.add(this.flames.group);
+    this.holo = new LyricHolo(this.stage);
+    s.add(this.holo.mesh);
     this.led = new LedWall(this.stage, this.pal);
     s.add(this.led.mesh, ...this.led.side);
     this.heads = new MovingHeads(this.tier.heads, this.stage);
@@ -355,6 +363,14 @@ export class Festival {
     // Crowd
     // The crowd: hands climb through the build, everyone gets down for the last bar, then jumps on the drop.
     this.crowd.handsUp = sec === "drop" ? 0.85 : sec === "chorus" ? 0.55 : sec === "build" ? (lastBar ? 0 : progress * 0.75) : sec === "break" ? 0.12 : sec === "verse" ? 0.15 : 0.05;
+    // Ad-libs: a one-shot answer from the rig (at most one every 1.2 s)
+    if (s.accent && this.time - this.lastAccent > 1.2) {
+      this.lastAccent = this.time;
+      this.accent = 1;
+      if (sec === "drop" || sec === "chorus") this.flames.fire(0.55, [2, 3]);
+      else if (this.canFlash(this.time)) this.strobe = Math.max(this.strobe, 0.35);
+      this.lastCue = "🗣️ Ad-lib hit";
+    }
     this.crowd.crouch += ((lastBar ? 1 : 0) - this.crowd.crouch) * (1 - Math.exp(-s.dt / (lastBar ? 0.5 : 0.08)));
     if (s.onBeat && s.kick > 0.5) this.kickNudge = Math.min(1, s.kick);
     this.crowd.lightsOn += ((sec === "break" ? 1 : 0) - this.crowd.lightsOn) * (1 - Math.exp(-s.dt / 1.2));
@@ -400,7 +416,9 @@ export class Festival {
     u.uTime.value = t;
     u.uEnergy.value = e;
     u.uKick.value = k;
-    u.uBright.value = M;
+    this.accent *= Math.pow(0.5, dt / 0.15);
+    // the screen rides the voice a little, and stutters on ad-libs
+    u.uBright.value = M * (0.9 + s.vocal * 0.2) * (1 + this.accent * 0.5 * (Math.sin(t * 60) > 0 ? 1 : -0.4));
     u.uBar.value = s.sectionBar;
     const art = this.hasArt ? 4 : 2;
     u.uMode.value = sec === "build" && progress > 0.5 ? 3 : sec === "drop" ? [0, 1, art, 2][this.pattern] : art;
@@ -428,6 +446,10 @@ export class Festival {
       } else {
         pan = Math.sin(t * 0.4 + i * 0.7) * 0.5; tilt = 1.4; inten = 0.3;
       }
+      // ad-lib: every beam snaps toward the centre of the stage for a moment
+      pan *= 1 - this.accent * 0.85;
+      tilt += (1.15 - tilt) * this.accent * 0.8;
+      inten += this.accent * 0.5;
       h.yoke.rotation.order = "YXZ";
       h.yoke.rotation.set(-tilt, pan, 0);
       const col = pal[(i + this.colorStep) % 3];
@@ -439,7 +461,8 @@ export class Festival {
 
     // Lasers
     const L = this.laserLevel * M;
-    this.lasers.mat.opacity = Math.min(1, L * (sec === "drop" ? 0.65 + 0.35 * k : 0.6));
+    // treble makes the lasers shimmer
+    this.lasers.mat.opacity = Math.min(1, L * (sec === "drop" ? 0.6 + 0.3 * k : 0.55) * (0.85 + 0.3 * s.treble * (0.5 + 0.5 * Math.sin(t * 40))));
     this.lasers.mat.color.copy(this.colorStep % 2 ? this.pal.c : new THREE.Color(0x39ff88));
     const ln = this.lasers.beams.length;
     this.lasers.beams.forEach((b, i) => {
@@ -469,6 +492,7 @@ export class Festival {
     // Wet stage: glossier under the drop, flames light it up too
     this.wet?.update(t, (0.45 + e * 0.25 + (sec === "drop" ? 0.15 : 0)) * Math.min(1.1, M + this.flames.heat * 0.5));
     this.flames.update(t, dt);
+    this.holo.update(t, dt, s.lyric, this.pal.c, this.lyrics && !this.ambient && M > 0.2);
 
     // Crowd, particles, confetti
     this.crowd.update(t, s.beatPhase, e, k, sec === "drop" ? 1 : 0);
@@ -533,6 +557,7 @@ export class Festival {
   dispose(): void {
     this.particles.dispose();
     this.wet?.dispose();
+    this.holo.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.scene.traverse((o) => {
