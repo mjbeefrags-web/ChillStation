@@ -35,6 +35,12 @@ export const useWhatsNew = create<{ open: boolean; show(): void; hide(): void }>
   hide: () => { localStorage.setItem(SEEN_KEY, WHATS_NEW.version); set({ open: false }); },
 }));
 
+function atLeast(version: string, min: string): boolean {
+  const a = version.split(".").map(Number), b = min.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return true;
+}
+
 /** Pick a female voice if the system has one (Windows: Aria/Jenny/Zira; macOS: Samantha). */
 function pickVoice(): SpeechSynthesisVoice | null {
   const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
@@ -54,7 +60,8 @@ export function WhatsNew() {
   useEffect(() => {
     if (!system?.version) return;
     const seen = localStorage.getItem(SEEN_KEY);
-    if (system.version === WHATS_NEW.version && seen !== WHATS_NEW.version) {
+    // Any version at or past the tour's (2.1.1 still shows the 2.1.0 tour to someone who skipped 2.1.0).
+    if (atLeast(system.version, WHATS_NEW.version) && seen !== WHATS_NEW.version) {
       const t = setTimeout(() => useWhatsNew.getState().show(), 1500);
       return () => clearTimeout(t);
     }
