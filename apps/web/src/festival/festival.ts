@@ -16,6 +16,7 @@ import { buildStage, Confetti, Crowd, floorWash, Haze, Lasers, LedWall, MovingHe
 import { FlameJets, lensPass, LyricHolo, WetDeck } from "./look";
 import { co2, Fireworks, gerb, Particles, pyro } from "./particles";
 import { Performer, SURREAL_WORLDS, Worlds } from "./surreal";
+import { Swarm } from "./swarm";
 import type { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { Section, ShowState } from "./types";
 
@@ -32,11 +33,12 @@ export const WORLDS: Record<string, [string, string, string]> = {
 };
 
 // wet: reflection texture width for the glossy stage floor (0 = matte floor)
-const TIERS: Record<Quality, { crowd: number; heads: number; particles: number; confetti: number; bloom: boolean; dpr: number; haze: number; wet: number; lens: boolean }> = {
-  ultra: { crowd: 5000, heads: 28, particles: 16000, confetti: 2000, bloom: true, dpr: 2, haze: 14, wet: 1024, lens: true },
-  high: { crowd: 3200, heads: 22, particles: 12000, confetti: 1400, bloom: true, dpr: 1.5, haze: 10, wet: 768, lens: true },
-  medium: { crowd: 1800, heads: 16, particles: 8000, confetti: 900, bloom: true, dpr: 1, haze: 8, wet: 512, lens: true },
-  low: { crowd: 700, heads: 10, particles: 4000, confetti: 500, bloom: false, dpr: 0.75, haze: 4, wet: 0, lens: false },
+// swarm: side of the GPU particle texture (side² motes of light; 0 = off)
+const TIERS: Record<Quality, { crowd: number; heads: number; particles: number; confetti: number; bloom: boolean; dpr: number; haze: number; wet: number; lens: boolean; swarm: number }> = {
+  ultra: { crowd: 5000, heads: 28, particles: 16000, confetti: 2000, bloom: true, dpr: 2, haze: 14, wet: 1024, lens: true, swarm: 256 },
+  high: { crowd: 3200, heads: 22, particles: 12000, confetti: 1400, bloom: true, dpr: 1.5, haze: 10, wet: 768, lens: true, swarm: 160 },
+  medium: { crowd: 1800, heads: 16, particles: 8000, confetti: 900, bloom: true, dpr: 1, haze: 8, wet: 512, lens: true, swarm: 96 },
+  low: { crowd: 700, heads: 10, particles: 4000, confetti: 500, bloom: false, dpr: 0.75, haze: 4, wet: 0, lens: false, swarm: 0 },
 };
 
 interface ShotDef { pos: THREE.Vector3; look: THREE.Vector3; fov: number; drift: THREE.Vector3 }
@@ -87,6 +89,7 @@ export class Festival {
   private kickNudge = 0;
   private holo!: LyricHolo;
   private performer!: Performer;
+  private swarm: Swarm | null = null;
   private worlds!: Worlds;
   private groundMat!: THREE.MeshStandardMaterial;
   private dropCount = 0;
@@ -187,6 +190,10 @@ export class Festival {
     s.add(this.performer.root);
     this.worlds = new Worlds();
     s.add(this.worlds.group);
+    if (this.tier.swarm && this.renderer.capabilities.isWebGL2) {
+      this.swarm = new Swarm(this.renderer, this.tier.swarm);
+      s.add(this.swarm.points);
+    }
     this.led = new LedWall(this.stage, this.pal);
     s.add(this.led.mesh, ...this.led.side);
     this.heads = new MovingHeads(this.tier.heads, this.stage);
@@ -271,6 +278,7 @@ export class Festival {
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
     this.particles.setViewport(h * this.dpr);
+    this.swarm?.setViewport(h * this.dpr);
   }
 
   /** Fire an effect by hand (FX pads), or from the director. */
@@ -313,6 +321,7 @@ export class Festival {
     this.master = 1.25;
     this.bullet = 0;
     this.dropCount++;
+    this.swarm?.explode();
     // every drop opens a portal to the next surreal world
     if (this.surreal) this.worlds.go(SURREAL_WORLDS[(this.dropCount - 1) % SURREAL_WORLDS.length]);
     this.cue("pyro");
@@ -526,6 +535,13 @@ export class Festival {
     this.worlds.update(t, dt, { scene: this.scene, sky: this.sky.mat, ground: this.groundMat, camera: this.camera, particles: this.particles, color: this.pal.c, kick: k });
     (this.sky.stars.material as THREE.PointsMaterial).opacity = 0.7 + (this.worlds.current === "orbit" ? this.worlds.mix * 0.3 : 0);
 
+    // GPU swarm: drifting motes; a vortex above the stage through the build; burst on the drop
+    this.swarm?.update(t, dt * (1 - this.bullet * 0.95), {
+      vortex: sec === "build" ? Math.max(progress * progress, this.tension) : 0,
+      energy: e, a: this.pal.a, b: this.pal.b,
+      alpha: (0.3 + e * 0.45 + (sec === "build" ? progress * 0.3 : 0)) * Math.min(1, M + 0.2) * (this.ambient ? 0.55 : 1),
+    });
+
     // Crowd, particles, confetti (slowed to a crawl in bullet-time)
     const slow = 1 - this.bullet * 0.92;
     const fdt = dt * slow;
@@ -601,6 +617,7 @@ export class Festival {
     this.wet?.dispose();
     this.holo.dispose();
     this.worlds.dispose();
+    this.swarm?.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.scene.traverse((o) => {
