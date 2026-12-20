@@ -66,11 +66,11 @@ const FRAG = /* glsl */ `
     // colour bands rather than flooding one hue; louder music adds more bands.
     vec3 base = mix(uA, uB, 0.16);
     float phase = fract(m * 0.85 + t * 0.2) * (2.2 + life * 1.8);
-    float seg = fract(phase);
+    float frac = fract(phase);
     vec3 col;
-    if (phase < 1.0) col = mix(base, uB, seg);
-    else if (phase < 2.0) col = mix(uB, uC, seg);
-    else col = mix(uC, base, seg);
+    if (phase < 1.0) col = mix(base, uB, frac);
+    else if (phase < 2.0) col = mix(uB, uC, frac);
+    else col = mix(uC, base, frac);
 
     // lift with energy (never below a visible floor), flare on each kick
     col *= 0.95 + life * 0.85;

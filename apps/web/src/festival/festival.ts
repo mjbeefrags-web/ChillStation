@@ -323,7 +323,7 @@ export class Festival {
     this.dropCount++;
     this.swarm?.explode();
     // every drop opens a portal to the next surreal world
-    if (this.surreal) this.worlds.go(SURREAL_WORLDS[(this.dropCount - 1) % SURREAL_WORLDS.length]);
+    if (this.surreal) { this.worlds.go(SURREAL_WORLDS[(this.dropCount - 1) % SURREAL_WORLDS.length]); this.worlds.nova(); }
     this.cue("pyro");
     this.cue("confetti");
     this.cue("fireworks");
@@ -532,8 +532,8 @@ export class Festival {
     // Surreal layer: the giant performer is there for drops and choruses; worlds blend in and out
     const perf = this.surreal && (sec === "drop" || sec === "chorus" || (sec === "build" && progress > 0.6)) ? 1 : 0;
     this.performer.update(t, dt, { want: perf, beatPhase: s.beatPhase, kick: k, energy: e, vocal: s.vocal, hands: this.crowd.handsUp, color: this.pal.c });
-    this.worlds.update(t, dt, { scene: this.scene, sky: this.sky.mat, ground: this.groundMat, camera: this.camera, particles: this.particles, color: this.pal.c, kick: k });
-    (this.sky.stars.material as THREE.PointsMaterial).opacity = 0.7 + (this.worlds.current === "orbit" ? this.worlds.mix * 0.3 : 0);
+    this.worlds.update(t, dt, { scene: this.scene, sky: this.sky.mat, ground: this.groundMat, camera: this.camera, particles: this.particles, color: this.pal.c, kick: k, energy: e });
+    this.sky.updateStars(t, e, k, this.worlds.current === "orbit" ? this.worlds.mix : 0, this.dpr);
 
     // GPU swarm: drifting motes; a vortex above the stage through the build; burst on the drop
     this.swarm?.update(t, dt * (1 - this.bullet * 0.95), {

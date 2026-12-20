@@ -145,6 +145,15 @@ export class Worlds {
   private portalMat: THREE.ShaderMaterial;
   private portalT = -1;
   private tmpColor = new THREE.Color();
+  // Orbit: a black hole (dark core, lensed photon ring, swirling accretion disc) + a supernova on the drop
+  private hole = new THREE.Group();
+  private accretion: THREE.Mesh;
+  private accretionMat: THREE.ShaderMaterial;
+  private photon: THREE.Mesh;
+  private holeCore: THREE.Mesh;
+  private supernova: THREE.Mesh;
+  private novaMat: THREE.ShaderMaterial;
+  private novaT = -1;
 
   constructor() {
     // Orbit: a ringed planet rising behind the stage
@@ -206,8 +215,54 @@ export class Worlds {
     this.portal = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.portalMat);
     this.portal.visible = false;
     this.portal.frustumCulled = false;
-    this.group.add(this.planet, this.pillars, this.caustics, this.portal);
+    // Black hole: an empty dark core, a bright lensed photon ring, a tilted accretion disc swirling inward.
+    const IN = 16, OUT = 46;
+    this.accretionMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uMix: { value: 0 }, uEnergy: { value: 0 }, uA: { value: new THREE.Color(0xffb46a) }, uB: { value: new THREE.Color(0x7a4dff) } },
+      vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: `uniform float uTime, uMix, uEnergy; uniform vec3 uA, uB; varying vec3 vP;
+        void main(){ float rr = (length(vP.xy) - ${IN.toFixed(1)}) / ${(OUT - IN).toFixed(1)};
+          float ang = atan(vP.y, vP.x);
+          float band = smoothstep(0.0, 0.22, rr) * smoothstep(1.0, 0.5, rr);        // bright inner edge, fades out
+          float swirl = 0.5 + 0.5 * sin(ang * 3.0 - uTime * 2.2 + (1.0 - rr) * 16.0); // matter spiralling in
+          float dop = 0.5 + 0.5 * cos(ang + 0.6);                                     // Doppler: one side brighter
+          float a = band * (0.3 + 0.7 * swirl) * dop * uMix * (0.8 + uEnergy * 0.9);
+          vec3 c = mix(uB, uA, swirl * dop);
+          gl_FragColor = vec4(c * a * 1.6, a); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+    });
+    this.accretion = new THREE.Mesh(new THREE.RingGeometry(IN, OUT, 128, 1), this.accretionMat);
+    this.accretion.rotation.set(-1.15, 0, 0.5); // tilted toward the camera
+    this.photon = new THREE.Mesh(new THREE.RingGeometry(14.5, 16.2, 128), new THREE.MeshBasicMaterial({
+      color: 0xfff0d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    }));
+    this.holeCore = new THREE.Mesh(new THREE.CircleGeometry(15, 96), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: true }));
+    this.holeCore.renderOrder = -1; // draw first, write depth: the stars behind are occluded, so the hole reads black
+    this.hole.add(this.holeCore, this.accretion, this.photon);
+    this.hole.position.set(70, 78, -230);
+    this.hole.visible = false;
+    // Supernova: a shell of light that detonates in space on the drop.
+    this.novaMat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uColor: { value: new THREE.Color(0xbfd4ff) } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: `uniform float uT; uniform vec3 uColor; varying vec2 vUv;
+        void main(){ vec2 p = vUv * 2.0 - 1.0; float r = length(p); float ang = atan(p.y, p.x);
+          float edge = 0.12 + uT * 0.88;
+          float shell = smoothstep(edge, edge - 0.16, r) * smoothstep(edge - 0.4, edge, r);
+          float rays = 0.6 + 0.4 * sin(ang * 44.0);
+          float core = smoothstep(0.45, 0.0, r) * (1.0 - smoothstep(0.0, 0.3, uT));
+          float alpha = (shell * rays + core) * (1.0 - uT);
+          gl_FragColor = vec4(uColor * alpha * 2.2, alpha); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+    });
+    this.supernova = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.novaMat);
+    this.supernova.visible = false;
+    this.supernova.frustumCulled = false;
+    this.group.add(this.planet, this.pillars, this.caustics, this.portal, this.hole, this.supernova);
   }
+
+  /** Detonate a supernova — only lands when we're in the Orbit (space) world. */
+  nova(): void { if (this.current === "orbit") this.novaT = 0; }
 
   /** Go to a world through the portal (or home to the festival). */
   go(world: WorldName): void {
@@ -218,7 +273,7 @@ export class Worlds {
   }
 
   /** Blend fog, sky and set pieces toward the current world; extra particles for some. */
-  update(t: number, dt: number, o: { scene: THREE.Scene; sky: THREE.ShaderMaterial; ground: THREE.MeshStandardMaterial; camera: THREE.Camera; particles: Particles; color: THREE.Color; kick: number }): void {
+  update(t: number, dt: number, o: { scene: THREE.Scene; sky: THREE.ShaderMaterial; ground: THREE.MeshStandardMaterial; camera: THREE.Camera; particles: Particles; color: THREE.Color; kick: number; energy: number }): void {
     this.mix += (this.target - this.mix) * (1 - Math.exp(-dt / (this.target ? 0.35 : 1.4)));
     if (this.mix < 0.002 && !this.target) this.current = "festival";
     const w = LOOKS[this.current], base = LOOKS.festival, k = this.mix;
@@ -239,6 +294,14 @@ export class Worlds {
     (this.planet.material as THREE.ShaderMaterial).uniforms.uMix.value = orbit;
     (this.planet.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
     (this.planetRing.material as THREE.MeshBasicMaterial).opacity = orbit * 0.35;
+    // Black hole: present through the Orbit world, its disc brightens with the music.
+    this.hole.visible = orbit > 0.01;
+    if (this.hole.visible) {
+      const au = this.accretionMat.uniforms;
+      au.uTime.value = t; au.uMix.value = orbit; au.uEnergy.value = o.energy;
+      (this.photon.material as THREE.MeshBasicMaterial).opacity = orbit * (0.5 + o.kick * 0.5);
+      (this.holeCore.material as THREE.MeshBasicMaterial).opacity = orbit;
+    }
     const cat = on("cathedral");
     this.pillars.visible = cat > 0.01;
     this.pillarMat.opacity = cat * (0.12 + o.kick * 0.1);
@@ -267,6 +330,18 @@ export class Worlds {
       this.portalMat.uniforms.uT.value = p;
       (this.portalMat.uniforms.uColor.value as THREE.Color).copy(o.color).lerp(this.tmpColor.setRGB(1, 1, 1), 0.4);
       if (p >= 1) this.portalT = -1;
+    }
+    // supernova: expands from beside the black hole and fades over ~1.5 s
+    if (this.novaT >= 0) {
+      this.novaT += dt / 1.5;
+      const p = Math.min(1, this.novaT);
+      this.supernova.visible = p < 1 && orbit > 0.01;
+      this.novaMat.uniforms.uT.value = p;
+      this.supernova.position.copy(this.hole.position);
+      this.supernova.lookAt(o.camera.position);
+      this.supernova.scale.setScalar(40 + p * 190);
+      (this.novaMat.uniforms.uColor.value as THREE.Color).copy(o.color).lerp(this.tmpColor.setRGB(0.8, 0.88, 1), 0.5);
+      if (p >= 1) { this.novaT = -1; this.supernova.visible = false; }
     }
   }
 

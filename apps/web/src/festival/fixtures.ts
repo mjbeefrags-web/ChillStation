@@ -380,10 +380,47 @@ export function softTexture(): THREE.Texture {
   return t;
 }
 
+// A living starfield: every star is purple/blue/white/magenta, twinkles at its own rate,
+// and lifts "up and down" with the music — the floor rises with energy and every star
+// pops on the kick. All on the GPU, so thousands of stars cost almost nothing.
+const STAR_VERT = /* glsl */ `
+  uniform float uTime, uEnergy, uKick, uPixel;
+  attribute vec3 aColor; attribute float aPhase; attribute float aSize; attribute float aSpeed;
+  varying vec3 vColor; varying float vA;
+  void main() {
+    vColor = aColor;
+    float tw = 0.5 + 0.5 * sin(uTime * aSpeed + aPhase * 6.2831);   // each star's own slow twinkle
+    // very sensitive to the beat: energy lifts the whole sky, the kick snaps every star bright
+    float beat = uEnergy * 0.55 + uKick * (0.6 + 0.4 * sin(aPhase * 12.0));
+    vA = clamp(0.22 + tw * 0.7 + beat, 0.0, 1.7);
+    gl_PointSize = aSize * uPixel * (0.75 + tw * 0.5 + uKick * 0.9);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const STAR_FRAG = /* glsl */ `
+  varying vec3 vColor; varying float vA;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    float core = smoothstep(0.5, 0.0, d);
+    float glow = pow(core, 2.4);
+    gl_FragColor = vec4(vColor * vA * (glow + core * 0.25), glow * min(1.0, vA));
+  }`;
+
+const STAR_COLORS: [number, number, number][] = [
+  [0.70, 0.55, 1.0],  // purple (most common)
+  [0.70, 0.55, 1.0],
+  [0.55, 0.75, 1.0],  // blue
+  [1.0, 1.0, 1.0],    // white
+  [1.0, 1.0, 1.0],
+  [1.0, 0.45, 0.9],   // magenta
+  [1.0, 0.82, 0.6],   // warm amber (rare)
+];
+
 export class Sky {
   readonly mesh: THREE.Mesh;
   readonly stars: THREE.Points;
   readonly mat: THREE.ShaderMaterial;
+  private starMat: THREE.ShaderMaterial;
   constructor(pal: Palette) {
     this.mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, toneMapped: false,
@@ -400,14 +437,41 @@ export class Sky {
           gl_FragColor = vec4(col, 1.0); }`,
     });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), this.mat);
-    const n = 1500, p = new Float32Array(n * 3);
+    const n = 2800;
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    const phase = new Float32Array(n), size = new Float32Array(n), speed = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 0.9 + 0.1, Math.random() * 2 - 1).normalize().multiplyScalar(380);
-      p.set([v.x, v.y, v.z], i * 3);
+      const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 0.92 + 0.08, Math.random() * 2 - 1).normalize().multiplyScalar(380);
+      pos.set([v.x, v.y, v.z], i * 3);
+      const c = STAR_COLORS[(Math.random() * STAR_COLORS.length) | 0];
+      col.set(c, i * 3);
+      phase[i] = Math.random();
+      // a handful of bright beacons, most small
+      size[i] = Math.random() < 0.08 ? 2.2 + Math.random() * 1.8 : 0.9 + Math.random() * 1.1;
+      speed[i] = 0.6 + Math.random() * 2.6;
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(p, 3));
-    this.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, transparent: true, opacity: 0.7, toneMapped: false }));
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    g.setAttribute("aPhase", new THREE.BufferAttribute(phase, 1));
+    g.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    g.setAttribute("aSpeed", new THREE.BufferAttribute(speed, 1));
+    this.starMat = new THREE.ShaderMaterial({
+      vertexShader: STAR_VERT, fragmentShader: STAR_FRAG,
+      uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 }, uKick: { value: 0 }, uPixel: { value: 1 } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    });
+    this.stars = new THREE.Points(g, this.starMat);
+    this.stars.frustumCulled = false;
+  }
+
+  /** Drive the twinkle from the music; a touch brighter in the Orbit (space) world. */
+  updateStars(t: number, energy: number, kick: number, orbitMix: number, pixel: number): void {
+    const u = this.starMat.uniforms;
+    u.uTime.value = t;
+    u.uEnergy.value = energy + orbitMix * 0.3;
+    u.uKick.value = kick;
+    u.uPixel.value = pixel;
   }
 }
 
