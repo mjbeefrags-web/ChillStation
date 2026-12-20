@@ -511,3 +511,17 @@ def test_discover_without_taste_is_empty_and_offline_safe(client, library, monke
     monkeypatch.setattr(catalog_service, "search", boom)
     # No taste → no terms to search → empty, and even a failing catalog must not 500.
     assert client.get("/api/v1/recommend/discover").json()["songs"] == []
+
+
+def test_show_scripts_round_trip(client, ctx, tmp_path):
+    wav = make_wav(tmp_path / "beat.wav", 2)
+    with open(wav, "rb") as f:
+        track = client.post("/api/v1/library/upload", files={"files": ("beat.wav", f, "audio/wav")}).json()[0]
+    tid = track["id"]
+    assert client.get(f"/api/v1/shows/{tid}").status_code == 404
+    script = {"v": 1, "bpm": 120, "beats": [0.5, 1.0], "downbeats": [0.5], "sections": [], "drops": []}
+    assert client.put(f"/api/v1/shows/{tid}", json=script).status_code == 204
+    got = client.get(f"/api/v1/shows/{tid}")
+    assert got.status_code == 200 and got.json()["bpm"] == 120
+    assert client.put(f"/api/v1/shows/{tid}", json={"nope": 1}).status_code == 422
+    assert client.put("/api/v1/shows/99999", json=script).status_code == 404

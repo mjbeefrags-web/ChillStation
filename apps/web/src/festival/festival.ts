@@ -98,6 +98,9 @@ export class Festival {
   private lastSection: Section | null = null;
   private slowFrames = 0;
   private progress = 0;
+  /** 0..1 build-up tension before a known drop: camera creeps in, haze thickens, strobes speed up. */
+  private tension = 0;
+  private lastHalf = -1;
   private dpr = 1;
   /** Text describing the last thing the director did, for the lab HUD. */
   lastCue = "";
@@ -286,18 +289,21 @@ export class Festival {
     if (s.sectionStart || sec !== this.lastSection) {
       if (sec === "drop") this.drop();
       if (sec === "break") this.lastCue = "🌙 Breakdown: lights down, phone lights up";
-      if (sec === "build") this.lastCue = "📈 Build-up: beams tighten, hands go up";
+      if (sec === "build") this.lastCue = s.scripted && s.toDrop !== null ? `📈 Build-up: drop in ${Math.ceil(s.toDrop)} bars` : "📈 Build-up: beams tighten, hands go up";
+      if (sec === "chorus") this.lastCue = "🙌 Chorus: lasers up, hands up";
       this.cutShot(s, sec === "drop");
       this.lastSection = sec;
     }
     // Blackout for the last two beats before a drop, CO2 on the very last beat.
     const lastBar = sec === "build" && s.sectionBar === s.sectionBars - 1;
-    this.masterTarget = sec === "break" ? 0.55 : sec === "intro" ? 0.6 : 1;
+    this.masterTarget = sec === "break" ? 0.55 : sec === "intro" || sec === "outro" ? 0.6 : sec === "verse" ? 0.8 : 1;
     if (lastBar && s.beat % 4 >= 2) this.masterTarget = 0.04;
     if (lastBar && s.onBeat && s.beat % 4 === 3) this.cue("co2");
     // Every bar: new colour step; every 4 bars in the drop: new beam pattern + pyro + fireworks.
     if (s.onBar) {
       this.colorStep++;
+      if (sec === "chorus" && s.sectionBar % 4 === 0) this.pattern = (this.pattern + 1) % 4;
+      if (sec === "chorus" && s.sectionBar % 8 === 4) this.cue("fireworks");
       if (sec === "drop") {
         if (s.sectionBar % 4 === 0) this.pattern = (this.pattern + 1) % 4;
         if (s.sectionBar % 4 === 0 && s.sectionBar > 0) this.cue("pyro");
@@ -310,11 +316,22 @@ export class Festival {
     // Strobes on the kick in the drop; a fast roll in the last bar of the build (limited in photosafe).
     if (sec === "drop" && s.onBeat && this.canFlash(this.time)) this.strobe = 1;
     if (lastBar && s.beat % 4 < 2 && s.kick > 0.95 && this.canFlash(this.time)) this.strobe = 0.8;
+    // Known drop ahead (show script): the roll speeds up — beats 4 bars out, eighths in the last 2 bars.
+    const toDrop = sec === "build" && s.scripted ? s.toDrop : null;
+    this.tension += ((toDrop !== null ? Math.max(0, 1 - toDrop / 16) : 0) - this.tension) * (1 - Math.exp(-s.dt / 0.4));
+    if (toDrop !== null && toDrop > 1) {
+      const half = Math.floor((s.beat + s.beatPhase) * 2);
+      const eighth = half !== this.lastHalf;
+      this.lastHalf = half;
+      if (toDrop <= 4 && s.onBeat && this.canFlash(this.time)) this.strobe = 0.5;
+      else if (toDrop <= 2 && eighth && this.canFlash(this.time)) this.strobe = 0.45;
+    }
     // Lasers: in the drop, and creeping in during the second half of a build.
-    const laserTarget = sec === "drop" ? 1 : sec === "build" ? Math.max(0, progress - 0.5) * 1.2 : 0;
+    const laserTarget = sec === "drop" ? 1 : sec === "chorus" ? 0.55 : sec === "build" ? Math.max(0, progress - 0.5) * 1.2 : 0;
     this.laserLevel += (Math.max(laserTarget, this.laserForce > 0 ? 1 : 0) - this.laserLevel) * (1 - Math.exp(-s.dt / 0.15));
     // Crowd
-    this.crowd.handsUp = sec === "drop" ? 0.85 : sec === "build" ? progress * 0.75 : sec === "break" ? 0.12 : 0.05;
+    // The crowd: hands climb through the build, everyone gets down for the last bar, then jumps on the drop.
+    this.crowd.handsUp = sec === "drop" ? 0.85 : sec === "chorus" ? 0.55 : sec === "build" ? (lastBar ? 0 : progress * 0.75) : sec === "break" ? 0.12 : sec === "verse" ? 0.15 : 0.05;
     this.crowd.lightsOn += ((sec === "break" ? 1 : 0) - this.crowd.lightsOn) * (1 - Math.exp(-s.dt / 1.2));
     this.progress = progress;
   }
@@ -413,7 +430,7 @@ export class Festival {
     wm.color.copy(pal[this.colorStep % 3]);
     wm.opacity = (0.12 + e * 0.25 + k * 0.25 * (sec === "drop" ? 1 : 0.3)) * M;
     this.haze.mat.color.copy(pal[(this.colorStep + 1) % 3]);
-    this.haze.mat.opacity = (0.02 + e * 0.025 + this.strobe * 0.04) * Math.max(0.3, Math.min(1, M));
+    this.haze.mat.opacity = (0.02 + e * 0.025 + this.strobe * 0.04 + this.tension * 0.03) * Math.max(0.3, Math.min(1, M));
     this.haze.update(t);
     this.sky.mat.uniforms.uGlow.value = e * M + (sec === "drop" ? 0.4 : 0);
 
@@ -441,7 +458,7 @@ export class Festival {
     this.shake = sec === "drop" && !this.ambient ? k * 0.12 : 0;
     this.camera.position.x += (Math.random() - 0.5) * this.shake;
     this.camera.position.y += (Math.random() - 0.5) * this.shake;
-    this.camera.fov = sh.fov - this.punch * (this.ambient ? 3 : 10);
+    this.camera.fov = sh.fov - this.punch * (this.ambient ? 3 : 10) - this.tension * (this.ambient ? 3 : 9);
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(sh.look);
 

@@ -256,6 +256,7 @@ export class DemoTrack implements ShowSource {
     s.sectionBar = sec.into;
     s.sectionBars = sec.len;
     s.toDrop = sec.section === "build" ? sec.len - sec.into - s.barPhase : null;
+    s.scripted = true; // the demo knows its own plan
     const ease = (a: number, b: number, k: number) => a + (b - a) * (1 - Math.exp(-dt / k));
     s.energy = ease(s.energy, live.energy, 0.12);
     s.bass = ease(s.bass, live.bass, 0.05);

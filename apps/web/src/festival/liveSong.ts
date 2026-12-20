@@ -40,6 +40,9 @@ export class LiveAnalysis {
     this.slow = this.fast = 0.3;
   }
 
+  /** Hearing real audio (not the gentle fallback)? */
+  get listening(): boolean { return this.bands !== null; }
+
   setAnalyser(analyser: AnalyserNode | null): void {
     this.bands = analyser ? new Bands(analyser) : null;
   }

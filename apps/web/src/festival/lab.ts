@@ -90,7 +90,7 @@ function hud(s: ReturnType<typeof emptyState>) {
   lastHud = now;
   const sec = $("sec");
   sec.className = `sec ${s.section}`;
-  sec.textContent = s.section === "build" && s.toDrop !== null ? `Build · drop in ${Math.ceil(s.toDrop)}` : s.section;
+  sec.textContent = (s.section === "build" && s.toDrop !== null ? `Build · drop in ${Math.ceil(s.toDrop)}` : s.section) + (s.scripted ? " · scripted" : "");
   $("pos").textContent = `${source?.label ?? "idle"} · bar ${s.bar} · ${s.bpm} BPM`;
   $("meters").textContent = `energy ${s.energy.toFixed(2)} · bass ${s.bass.toFixed(2)} · kick ${"█".repeat(Math.round(s.kick * 8)).padEnd(8, "·")}`;
   $("cue").textContent = festival.lastCue;

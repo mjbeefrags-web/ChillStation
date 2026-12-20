@@ -9,8 +9,19 @@ import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
 import { useVibe } from "../player/vibe";
 import { resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
+import type { ShowState } from "./types";
 
 const canWebGL = typeof document !== "undefined" && webglAvailable();
+
+// For troubleshooting from the console: what the show thinks the music is doing right now.
+let lastState: ShowState | null = null;
+if (typeof window !== "undefined") {
+  (window as unknown as { chillShow: () => unknown }).chillShow = () => lastState && {
+    t: +lastState.t.toFixed(2), bpm: lastState.bpm, bar: lastState.bar, section: lastState.section,
+    sectionBar: lastState.sectionBar, sectionBars: lastState.sectionBars, toDrop: lastState.toDrop, scripted: lastState.scripted,
+    energy: +lastState.energy.toFixed(2), kick: +lastState.kick.toFixed(2),
+  };
+}
 
 export function FestivalLayer() {
   const mode = useFestival((s) => s.mode);
@@ -81,7 +92,9 @@ function FestivalCanvas() {
         if (now - last < 1000 / fps - 2) return;
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
-        fest.update(source.update(dt));
+        const state = source.update(dt);
+        fest.update(state);
+        lastState = state;
       };
       raf = requestAnimationFrame(frame);
       setReady(true);

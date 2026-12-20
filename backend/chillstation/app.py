@@ -24,6 +24,7 @@ from .api import (
     playlists,
     recommend,
     shelves,
+    shows,
     suggestions,
     system,
 )
@@ -106,7 +107,7 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
     api = APIRouter(prefix="/api/v1")
     api.include_router(system.public)
     api.include_router(system.router)
-    for module in (library, media, playlists, downloads, catalog, suggestions, insights, imports, shelves, recommend):
+    for module in (library, media, playlists, downloads, catalog, suggestions, insights, imports, shelves, recommend, shows):
         api.include_router(module.router)
     app.include_router(api)
 

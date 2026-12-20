@@ -1,5 +1,5 @@
 /** Shared types for the festival engine. */
-export type Section = "intro" | "build" | "drop" | "break";
+export type Section = "intro" | "verse" | "chorus" | "build" | "drop" | "break" | "outro";
 
 /** Everything the show knows about the music this frame. */
 export interface ShowState {
@@ -15,6 +15,8 @@ export interface ShowState {
   sectionBar: number; // bars into this section
   sectionBars: number; // length of this section in bars (best guess when live)
   toDrop: number | null; // bars until the next drop, when known
+  /** true when beats, bars and drops come from a show script (exact), false when guessed live */
+  scripted: boolean;
   energy: number; // 0..1 overall loudness
   bass: number; // 0..1
   mid: number; // 0..1
@@ -35,7 +37,7 @@ export interface ShowSource {
 export function emptyState(): ShowState {
   return {
     t: 0, dt: 0, playing: false, bpm: 126, beat: 0, beatPhase: 0, bar: 0, barPhase: 0,
-    section: "intro", sectionBar: 0, sectionBars: 4, toDrop: null,
+    section: "intro", sectionBar: 0, sectionBars: 4, toDrop: null, scripted: false,
     energy: 0, bass: 0, mid: 0, treble: 0, kick: 0, onBeat: false, onBar: false, sectionStart: false,
   };
 }
