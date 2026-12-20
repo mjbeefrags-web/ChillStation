@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "react-router";
-import { api, type Kind } from "../api/client";
+import { api, type Kind, type PopularPick } from "../api/client";
 import { keys, useShelf, useSystem } from "../api/hooks";
 import { queryClient } from "../api/hooks";
 import { AlbumCard, TrackList } from "../components/tracks";
@@ -52,6 +53,7 @@ export function ShelfPage() {
   }
 
   const empty = !data.albums.length && !data.recent.length;
+  const owned = new Set(data.albums.map((a) => a.title.toLowerCase()));
 
   return (
     <div className={`page shelf shelf-${kind}`}>
@@ -67,6 +69,8 @@ export function ShelfPage() {
           </button>
         )}
       </header>
+
+      {canDownload && (kind === "podcast" || kind === "audiobook") && <Popular kind={kind} owned={owned} />}
 
       {empty ? (
         <div className="shelfEmpty">
@@ -95,6 +99,51 @@ export function ShelfPage() {
       )}
     </div>
   );
+}
+
+/** The most popular shows and books, added one tap at a time. */
+function Popular({ kind, owned }: { kind: string; owned: Set<string> }) {
+  const { data } = useQuery({ queryKey: ["popular", kind], queryFn: () => api.popular(kind), staleTime: Infinity });
+  const [added, setAdded] = useState<Set<number>>(new Set());
+  if (!data?.length) return null;
+  async function add(p: PopularPick) {
+    setAdded((s) => new Set(s).add(p.index));
+    try {
+      await api.addPopular(kind, p.index);
+      toast(kind === "podcast" ? `Finding the latest ${p.title} episode…` : `Finding ${p.title}…`);
+    } catch (e) {
+      setAdded((s) => { const n = new Set(s); n.delete(p.index); return n; });
+      toast(e instanceof Error ? e.message : "Couldn't add that", "error");
+    }
+  }
+  return (
+    <section className="popular">
+      <h2 className="shelfSub">{kind === "podcast" ? "Popular podcasts" : "Popular classics"}</h2>
+      {kind === "audiobook" && <p className="popularNote">Free public-domain readings from LibriVox volunteers.</p>}
+      <div className="popularGrid">
+        {data.map((p) => {
+          const have = owned.has(p.title.toLowerCase()) || added.has(p.index);
+          return (
+            <div key={p.index} className="popularCard" style={{ ["--hue" as string]: (p.index * 47) % 360 }}>
+              <span className="popularArt" aria-hidden>{initials(p.title)}</span>
+              <div className="popularText">
+                <strong>{p.title}</strong>
+                <span>{p.by}</span>
+              </div>
+              <button type="button" className="btn ghost small" disabled={have} onClick={() => add(p)}
+                aria-label={have ? `${p.title} added` : `Add ${p.title}`}>
+                <Icon name={have ? "check" : "plus"} />{have ? "Added" : "Add"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function initials(s: string): string {
+  return s.replace(/^(the|a) /i, "").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 }
 
 export const SHELF_KINDS: Kind[] = ["podcast", "audiobook", "esoteric"];

@@ -61,7 +61,11 @@ export function resolveQuality(q: FestivalQuality): Quality {
 }
 
 let active: Festival | null = null;
-export function setActiveFestival(f: Festival | null): void { active = f; }
+export function setActiveFestival(f: Festival | null): void {
+  active = f;
+  // console handle for checking camera shots: chillShot("pit")
+  (window as unknown as { chillShot: (s: string) => void }).chillShot = (s) => active?.setShot(s as never);
+}
 /** Fire an effect on the running show (FX pads). */
 export function fireCue(cue: Cue): void { active?.cue(cue); }
 

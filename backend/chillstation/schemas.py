@@ -394,6 +394,13 @@ class ShelfSeedOut(BaseModel):
     queued: int
 
 
+class PopularItem(BaseModel):
+    index: int
+    title: str   # show or book
+    by: str      # one-line blurb
+    search: str
+
+
 # ------------------------------------------------------------------ recommendations
 
 class Mix(BaseModel):

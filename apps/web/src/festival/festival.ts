@@ -5,7 +5,7 @@
  *        director: turns build-ups, drops, bars and kicks into cues
  *        fixtures: beams, lasers, strobes, LED wall, crowd, pyro, fireworks, confetti
  *        camera:   cuts between shots, punches in on the drop
- *        post:     bloom
+ *        post:     bloom, lens (fringe, vignette, grain)
  */
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -13,11 +13,13 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { buildStage, Confetti, Crowd, floorWash, Haze, Lasers, LedWall, MovingHeads, Sky, softTexture, Strobes, type Palette } from "./fixtures";
+import { FlameJets, lensPass, WetDeck } from "./look";
 import { co2, Fireworks, gerb, Particles, pyro } from "./particles";
+import type { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { Section, ShowState } from "./types";
 
 export type Quality = "ultra" | "high" | "medium" | "low";
-export type Shot = "auto" | "foh" | "crowd" | "drone" | "side" | "wide";
+export type Shot = "auto" | "foh" | "crowd" | "pit" | "drone" | "side" | "wide";
 export type Cue = "pyro" | "fireworks" | "confetti" | "lasers" | "blackout" | "co2" | "drop";
 
 export const WORLDS: Record<string, [string, string, string]> = {
@@ -28,22 +30,25 @@ export const WORLDS: Record<string, [string, string, string]> = {
   Sunset: ["#ff5e62", "#ff9966", "#ffd86b"],
 };
 
-const TIERS: Record<Quality, { crowd: number; heads: number; particles: number; confetti: number; bloom: boolean; dpr: number; haze: number }> = {
-  ultra: { crowd: 5000, heads: 28, particles: 16000, confetti: 2000, bloom: true, dpr: 2, haze: 14 },
-  high: { crowd: 3200, heads: 22, particles: 12000, confetti: 1400, bloom: true, dpr: 1.5, haze: 10 },
-  medium: { crowd: 1800, heads: 16, particles: 8000, confetti: 900, bloom: true, dpr: 1, haze: 8 },
-  low: { crowd: 700, heads: 10, particles: 4000, confetti: 500, bloom: false, dpr: 0.75, haze: 4 },
+// wet: reflection texture width for the glossy stage floor (0 = matte floor)
+const TIERS: Record<Quality, { crowd: number; heads: number; particles: number; confetti: number; bloom: boolean; dpr: number; haze: number; wet: number; lens: boolean }> = {
+  ultra: { crowd: 5000, heads: 28, particles: 16000, confetti: 2000, bloom: true, dpr: 2, haze: 14, wet: 1024, lens: true },
+  high: { crowd: 3200, heads: 22, particles: 12000, confetti: 1400, bloom: true, dpr: 1.5, haze: 10, wet: 768, lens: true },
+  medium: { crowd: 1800, heads: 16, particles: 8000, confetti: 900, bloom: true, dpr: 1, haze: 8, wet: 512, lens: true },
+  low: { crowd: 700, heads: 10, particles: 4000, confetti: 500, bloom: false, dpr: 0.75, haze: 4, wet: 0, lens: false },
 };
 
 interface ShotDef { pos: THREE.Vector3; look: THREE.Vector3; fov: number; drift: THREE.Vector3 }
 const SHOTS: Record<Exclude<Shot, "auto">, ShotDef> = {
   foh: { pos: new THREE.Vector3(0, 7, 52), look: new THREE.Vector3(0, 11, 0), fov: 50, drift: new THREE.Vector3(0, 0, -0.35) },
   crowd: { pos: new THREE.Vector3(3, 2.3, 26), look: new THREE.Vector3(0, 12, 0), fov: 62, drift: new THREE.Vector3(-0.12, 0, -0.18) },
+  // in the pit: eye height among the crowd, heads and hands framing the stage
+  pit: { pos: new THREE.Vector3(1.5, 1.75, 21), look: new THREE.Vector3(0, 9.5, 0), fov: 72, drift: new THREE.Vector3(-0.05, 0, -0.1) },
   drone: { pos: new THREE.Vector3(0, 30, 70), look: new THREE.Vector3(0, 6, 10), fov: 48, drift: new THREE.Vector3(0, 0, 0) },
   side: { pos: new THREE.Vector3(34, 10, 18), look: new THREE.Vector3(-6, 9, 4), fov: 55, drift: new THREE.Vector3(-0.1, 0.04, 0.2) },
   wide: { pos: new THREE.Vector3(-10, 16, 95), look: new THREE.Vector3(0, 12, 0), fov: 42, drift: new THREE.Vector3(0.25, 0, 0) },
 };
-const AUTO_ORDER: Exclude<Shot, "auto">[] = ["foh", "crowd", "drone", "side", "wide", "crowd"];
+const AUTO_ORDER: Exclude<Shot, "auto">[] = ["foh", "pit", "drone", "side", "crowd", "wide", "pit"];
 /** Behind the app the camera stays back and calm, so the UI on top never feels seasick. */
 const AMBIENT_ORDER: Exclude<Shot, "auto">[] = ["foh", "wide", "drone", "foh"];
 
@@ -75,6 +80,12 @@ export class Festival {
   private haze!: Haze;
   private sky!: Sky;
   private wash!: THREE.Mesh;
+  private wet: WetDeck | null = null;
+  private flames!: FlameJets;
+  private lens: ShaderPass | null = null;
+  private kickNudge = 0;
+  private look = new THREE.Vector3();
+  private fwd = new THREE.Vector3();
   private tex = softTexture();
   photosafe: boolean;
   shot: Shot = "auto";
@@ -120,9 +131,13 @@ export class Festival {
     this.build();
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.5, 0.32);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.45, 0.5);
     this.bloom.enabled = this.tier.bloom;
     this.composer.addPass(this.bloom);
+    if (this.tier.lens) {
+      this.lens = lensPass();
+      this.composer.addPass(this.lens);
+    }
     this.composer.addPass(new OutputPass());
     this.resize();
   }
@@ -142,6 +157,12 @@ export class Festival {
     s.add(this.wash);
     this.stage = buildStage();
     s.add(this.stage.group);
+    if (this.tier.wet) {
+      this.wet = new WetDeck(this.stage, this.tier.wet);
+      s.add(this.wet.mesh);
+    }
+    this.flames = new FlameJets(this.stage);
+    s.add(this.flames.group);
     this.led = new LedWall(this.stage, this.pal);
     s.add(this.led.mesh, ...this.led.side);
     this.heads = new MovingHeads(this.tier.heads, this.stage);
@@ -234,7 +255,8 @@ export class Festival {
     const pal = [this.pal.a, this.pal.b, this.pal.c];
     switch (c) {
       case "pyro":
-        for (const x of [-0.42, -0.25, -0.08, 0.08, 0.25, 0.42]) pyro(this.particles, x * width, deckY, lipZ);
+        for (const x of [-0.42, -0.25, -0.08, 0.08, 0.25, 0.42]) pyro(this.particles, x * width, deckY, lipZ, 0.6);
+        this.flames.fire();
         this.lastCue = "🔥 Pyro row";
         break;
       case "co2":
@@ -311,7 +333,8 @@ export class Festival {
         if (s.sectionBar === 8) this.cue("confetti");
         if (s.sectionBar === s.sectionBars - 1) { this.cue("fireworks"); this.cue("fireworks"); this.lastCue = "🎆 Finale volley"; }
       }
-      if (s.onBar && s.sectionBar % (this.ambient ? 16 : 8) === 0 && s.sectionBar > 0 && !s.sectionStart) this.cutShot(s, false);
+      const every = this.ambient ? 16 : sec === "drop" || sec === "chorus" ? 4 : 8;
+      if (s.sectionBar % every === 0 && s.sectionBar > 0 && !s.sectionStart) this.cutShot(s, false);
     }
     // Strobes on the kick in the drop; a fast roll in the last bar of the build (limited in photosafe).
     if (sec === "drop" && s.onBeat && this.canFlash(this.time)) this.strobe = 1;
@@ -332,6 +355,8 @@ export class Festival {
     // Crowd
     // The crowd: hands climb through the build, everyone gets down for the last bar, then jumps on the drop.
     this.crowd.handsUp = sec === "drop" ? 0.85 : sec === "chorus" ? 0.55 : sec === "build" ? (lastBar ? 0 : progress * 0.75) : sec === "break" ? 0.12 : sec === "verse" ? 0.15 : 0.05;
+    this.crowd.crouch += ((lastBar ? 1 : 0) - this.crowd.crouch) * (1 - Math.exp(-s.dt / (lastBar ? 0.5 : 0.08)));
+    if (s.onBeat && s.kick > 0.5) this.kickNudge = Math.min(1, s.kick);
     this.crowd.lightsOn += ((sec === "break" ? 1 : 0) - this.crowd.lightsOn) * (1 - Math.exp(-s.dt / 1.2));
     this.progress = progress;
   }
@@ -407,7 +432,8 @@ export class Festival {
       h.yoke.rotation.set(-tilt, pan, 0);
       const col = pal[(i + this.colorStep) % 3];
       (h.mat.uniforms.uColor.value as THREE.Color).copy(col);
-      h.mat.uniforms.uIntensity.value = inten * Math.min(1.2, M) * 0.8;
+      h.mat.uniforms.uIntensity.value = inten * Math.min(1.2, M) * 0.95;
+      h.mat.uniforms.uTime.value = t;
       h.lensMat.color.copy(col).multiplyScalar(0.35 + Math.min(1, inten * M) * 0.75);
     }
 
@@ -428,9 +454,9 @@ export class Festival {
     this.strobes.mat.opacity = this.strobe;
     const wm = this.wash.material as THREE.MeshBasicMaterial;
     wm.color.copy(pal[this.colorStep % 3]);
-    wm.opacity = (0.12 + e * 0.25 + k * 0.25 * (sec === "drop" ? 1 : 0.3)) * M;
+    wm.opacity = (0.1 + e * 0.15 + k * 0.15 * (sec === "drop" ? 1 : 0.3)) * Math.min(1, M);
     this.haze.mat.color.copy(pal[(this.colorStep + 1) % 3]);
-    this.haze.mat.opacity = (0.02 + e * 0.025 + this.strobe * 0.04 + this.tension * 0.03) * Math.max(0.3, Math.min(1, M));
+    this.haze.mat.opacity = (0.014 + e * 0.012 + this.strobe * 0.025 + this.tension * 0.025) * Math.max(0.3, Math.min(1, M));
     this.haze.update(t);
     this.sky.mat.uniforms.uGlow.value = e * M + (sec === "drop" ? 0.4 : 0);
 
@@ -439,6 +465,10 @@ export class Festival {
       this.gerbTime -= dt;
       for (const x of [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45]) gerb(this.particles, x * this.stage.width, this.stage.deckY, this.stage.lipZ + 0.5);
     }
+
+    // Wet stage: glossier under the drop, flames light it up too
+    this.wet?.update(t, (0.45 + e * 0.25 + (sec === "drop" ? 0.15 : 0)) * Math.min(1.1, M + this.flames.heat * 0.5));
+    this.flames.update(t, dt);
 
     // Crowd, particles, confetti
     this.crowd.update(t, s.beatPhase, e, k, sec === "drop" ? 1 : 0);
@@ -459,10 +489,30 @@ export class Festival {
     this.camera.position.x += (Math.random() - 0.5) * this.shake;
     this.camera.position.y += (Math.random() - 0.5) * this.shake;
     this.camera.fov = sh.fov - this.punch * (this.ambient ? 3 : 10) - this.tension * (this.ambient ? 3 : 9);
+    // On the beat, gently: lean in a little on each kick and ease back. In the pit, your head bobs with the crowd.
+    this.kickNudge *= Math.pow(0.5, dt / 0.12);
+    this.look.copy(sh.look);
+    this.fwd.subVectors(this.look, this.camera.position).normalize();
+    const nudge = (this.ambient ? 0.08 : sec === "drop" ? 0.5 : 0.25) * this.kickNudge;
+    this.camera.position.addScaledVector(this.fwd, nudge);
+    if (sh === SHOTS.pit) {
+      const bob = Math.pow(Math.max(0, Math.sin(s.beatPhase * Math.PI)), 2) * (0.04 + e * 0.1) * (sec === "drop" ? 2 : 1);
+      this.camera.position.y += bob - this.crowd.crouch * 0.6;
+    }
     this.camera.updateProjectionMatrix();
-    this.camera.lookAt(sh.look);
+    this.camera.lookAt(this.look);
 
-    this.bloom.strength = 0.6 + e * 0.3 + (sec === "drop" ? k * 0.25 : 0) + this.strobe * 0.2;
+    // keep colour in the drop: bloom glows, it does not white out
+    this.bloom.strength = 0.45 + e * 0.2 + (sec === "drop" ? k * 0.15 : 0) + this.strobe * 0.15;
+    if (this.lens) {
+      const lu = this.lens.uniforms;
+      lu.uTime.value = t;
+      lu.uAberr.value = this.ambient ? 0 : (sec === "drop" ? 0.012 + k * 0.03 : 0.006) + this.punch * 0.04;
+      lu.uVignette.value = this.ambient ? 0.5 : 0.85 + this.tension * 0.3;
+      lu.uGrain.value = this.ambient ? 0.015 : 0.03;
+      lu.uFlash.value = this.punch > 0.9 ? (this.punch - 0.9) * 2 : 0;
+      lu.uWarm.value = this.flames.heat * 0.12 * M;
+    }
     this.composer.render(dt);
     this.adapt(dt);
   }
@@ -482,6 +532,7 @@ export class Festival {
 
   dispose(): void {
     this.particles.dispose();
+    this.wet?.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.scene.traverse((o) => {

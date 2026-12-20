@@ -197,3 +197,15 @@
   .card { transition: transform .22s var(--ease-out); }
   .card:hover { transform: translateY(-3px); }
 }
+
+/* Popular podcasts / audiobooks */
+.popular { margin-bottom: 28px; }
+.popularNote { margin: -8px 0 14px; color: var(--fog); font-size: .9rem; }
+.popularGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.popularCard { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: color-mix(in oklab, var(--panel, #15141c) 80%, transparent); border: 1px solid var(--haze); }
+.popularArt { flex: none; width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; font: 800 1rem/1 var(--font-display); color: #fff;
+  background: linear-gradient(135deg, hsl(var(--hue) 70% 45%), hsl(calc(var(--hue) + 50) 80% 30%)); }
+.popularText { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.popularText strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.popularText span { color: var(--fog); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn.small { padding: 6px 12px; font-size: .85rem; }

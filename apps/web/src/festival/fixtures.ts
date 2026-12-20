@@ -117,10 +117,11 @@ export class LedWall {
 // ------------------------------------------------------------------ moving-head beams
 
 const BEAM_VERT = /* glsl */ `
-  varying float vAlong; varying float vEdge; varying float vNear;
+  varying float vAlong; varying float vEdge; varying float vNear; varying vec3 vW;
   void main() {
     vAlong = -position.y;                       // 0 at the lamp, 1 at the far end
     vec4 wp = modelMatrix * vec4(position, 1.0);
+    vW = wp.xyz;
     vec3 n = normalize(mat3(modelMatrix) * normal);
     vec3 v = normalize(cameraPosition - wp.xyz);
     vEdge = abs(dot(n, v));
@@ -128,10 +129,21 @@ const BEAM_VERT = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 const BEAM_FRAG = /* glsl */ `
-  uniform vec3 uColor; uniform float uIntensity;
-  varying float vAlong; varying float vEdge; varying float vNear;
+  uniform vec3 uColor; uniform float uIntensity, uTime;
+  varying float vAlong; varying float vEdge; varying float vNear; varying vec3 vW;
+  float h3(vec3 p) { return fract(sin(dot(p, vec3(17.1, 113.7, 59.3))) * 43758.5); }
+  float n3(vec3 p) {
+    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
   void main() {
-    float a = pow(vEdge, 2.0) * pow(1.0 - vAlong, 2.0) * uIntensity * vNear;
+    // haze drifting through the light: the beam reads as a solid shaft in smoke
+    vec3 q = vW * 0.18 + vec3(uTime * 0.12, uTime * 0.05, -uTime * 0.08);
+    float smoke = 0.45 + 0.75 * (0.6 * n3(q) + 0.4 * n3(q * 2.3));
+    float core = pow(vEdge, 2.6);
+    float fall = pow(1.0 - vAlong, 1.6) * (1.0 + 2.5 * pow(1.0 - vAlong, 12.0)); // hot spot at the lamp
+    float a = core * fall * smoke * uIntensity * vNear;
     gl_FragColor = vec4(uColor * a, a);
   }`;
 
@@ -153,7 +165,7 @@ export class MovingHeads {
       yoke.position.set(x, front ? stage.trussY - 6.3 : stage.trussY - 0.9, front ? 3 : 0.6);
       const mat = new THREE.ShaderMaterial({
         vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
-        uniforms: { uColor: { value: new THREE.Color() }, uIntensity: { value: 0.5 } },
+        uniforms: { uColor: { value: new THREE.Color() }, uIntensity: { value: 0.5 }, uTime: { value: 0 } },
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
       });
       const beam = new THREE.Mesh(geo, mat);
@@ -218,6 +230,10 @@ export class Crowd {
   private s = new THREE.Vector3();
   handsUp = 0; // 0..1 how much of the crowd has hands up
   lightsOn = 0;
+  /** 0..1 everyone gets down low (the last bar before a drop). */
+  crouch = 0;
+  private armM = new THREE.Matrix4();
+  private tmp = new THREE.Matrix4();
 
   constructor(readonly count: number) {
     const body = new THREE.CapsuleGeometry(0.32, 0.9, 3, 8);
@@ -239,7 +255,9 @@ export class Crowd {
       // denser near the stage, fanning out behind
       const z = 9 + Math.pow(Math.random(), 1.4) * 70;
       const halfW = 18 + z * 0.55;
-      const x = (Math.random() * 2 - 1) * halfW;
+      let x = (Math.random() * 2 - 1) * halfW;
+      // keep a little pocket free where the pit camera stands (1.5, 21), so we see past heads, not into them
+      if (Math.abs(x - 1.5) < 1.1 && z > 19.6 && z < 22.6) x += x < 1.5 ? -1.2 : 1.2;
       const h = 0.88 + Math.random() * 0.24;
       this.base.set([x, 0, z, Math.random() * Math.PI * 2, h, Math.random(), Math.random() * 0.15], i * 7);
       lp.set([x + 0.2, 2.6 * h, z], i * 3);
@@ -260,16 +278,26 @@ export class Crowd {
       const x = this.base[o], z = this.base[o + 2], ph = this.base[o + 3], h = this.base[o + 4], hands = this.base[o + 5], lag = this.base[o + 6];
       const p = (beatPhase - lag + 1) % 1;
       const bob = Math.pow(Math.max(0, Math.sin(p * Math.PI)), 2) * (0.08 + energy * 0.22);
-      const hop = jump * kick * (0.35 + hands * 0.4);
-      this.v.set(x, bob + hop, z);
-      this.e.set(0, Math.sin(t * 0.7 + ph) * 0.3, Math.sin(t * 2 + ph) * 0.05 * energy);
+      // jumps: a wave rolling back from the stage, so the field ripples instead of moving as one
+      const wave = (beatPhase - z * 0.004 - lag * 0.5 + 2) % 1;
+      const hop = jump * (0.5 + kick * 0.5) * Math.pow(Math.max(0, Math.sin(wave * Math.PI)), 1.5) * (0.35 + hands * 0.45);
+      const low = this.crouch * (0.55 + hands * 0.25);
+      this.v.set(x, bob * (1 - this.crouch) + hop, z);
+      this.e.set(low * 0.5, Math.sin(t * 0.7 + ph) * 0.3, Math.sin(t * 2 + ph) * 0.05 * energy);
       this.q.setFromEuler(this.e);
-      this.s.set(h, h, h);
+      this.s.set(h, h * (1 - low * 0.45), h);
       this.m.compose(this.v, this.q, this.s);
       this.bodies.setMatrixAt(i, this.m);
       const up = hands < this.handsUp ? 1 : 0;
       this.s.set(h, h * up + 0.0001, h);
       this.m.compose(this.v, this.q, this.s);
+      if (up && energy > 0.2) {
+        // fist pumps: arms rock forward on the beat, pivoting at the shoulders
+        const pump = Math.sin(((beatPhase - lag + 1) % 1) * Math.PI * 2) * 0.35 * energy;
+        const sh = 1.4; // shoulder height in the model, before scaling
+        this.armM.makeTranslation(0, sh, 0).multiply(this.tmp.makeRotationX(pump)).multiply(this.tmp.makeTranslation(0, -sh, 0));
+        this.m.multiply(this.armM);
+      }
       this.arms.setMatrixAt(i, this.m);
     }
     this.bodies.instanceMatrix.needsUpdate = true;

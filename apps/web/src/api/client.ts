@@ -31,6 +31,7 @@ export type Portrait = S["PortraitOut"];
 export type ImportPreview = S["ImportPreview"];
 export type ImportQueued = S["ImportQueued"];
 export type Shelf = S["ShelfOut"];
+export interface PopularPick { index: number; title: string; by: string; search: string }
 export type Recommend = S["RecommendOut"];
 export type Mix = S["Mix"];
 export type Discover = S["DiscoverOut"];
@@ -140,6 +141,8 @@ export const api = {
 
   shelf: (kind: string) => get<Shelf>(`/shelves/${kind}`),
   seedShelf: (kind: string) => send<{ queued: number }>("POST", `/shelves/${kind}/seed`),
+  popular: (kind: string) => get<PopularPick[]>(`/shelves/${kind}/popular`),
+  addPopular: (kind: string, index: number) => send<{ queued: number }>("POST", `/shelves/${kind}/popular/${index}`),
 
   recommend: () => get<Recommend>("/recommend"),
   recommendNext: (seed?: number | null, limit = 25) =>
