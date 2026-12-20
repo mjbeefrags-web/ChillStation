@@ -7,6 +7,7 @@ import { audio, seek, setVolume, toggle, toggleMute } from "../player/engine";
 import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
 import { VibeChip } from "./Aura";
+import { openFestival } from "../festival/prefs";
 import { Icon } from "./Icon";
 import { Art } from "./tracks";
 import { openMenu, type MenuItem } from "./ui";
@@ -117,6 +118,8 @@ export function Dock() {
       <div className="dockRight">
         {current?.preview && <span className="previewTag">Preview</span>}
         <VibeChip />
+        <button className="iconBtn festBtn" type="button" aria-label="Festival: watch the show full screen" title="Festival (F)"
+          disabled={!current} onClick={() => openFestival(() => setStage(true))}><Icon name="sparkles" /></button>
         <SleepBadge />
         <button className="iconBtn toggle" type="button" aria-pressed={panel === "lyrics"} aria-label="Lyrics"
           disabled={!current?.id} onClick={() => togglePanel("lyrics")}><Icon name="lyrics" /></button>

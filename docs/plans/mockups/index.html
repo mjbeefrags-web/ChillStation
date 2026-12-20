@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChillStation v3 · Pick a UI direction</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  body { overflow: auto; }
+  #fest { opacity: .55; }
+  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 60px 32px 80px; }
+  .eyebrow { font: 700 12px "JetBrains Mono"; letter-spacing: .2em; color: #ffb45e; }
+  h1 { font: 800 64px/1 "Bricolage Grotesque"; letter-spacing: -.035em; margin: 12px 0 10px; }
+  .lead { color: #b9b2c9; max-width: 640px; font-size: 17px; margin: 0 0 40px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .opt { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 22px; min-height: 250px;
+    background: rgba(16,12,26,.6); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(20px); transition: transform .2s, border-color .2s; }
+  .opt:hover { transform: translateY(-4px); border-color: var(--c); box-shadow: 0 20px 60px -20px var(--c); }
+  .opt .l { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font: 800 22px "Bricolage Grotesque"; background: var(--c); color: #0b0910; }
+  .opt h2 { margin: 6px 0 0; font: 800 28px/1.05 "Bricolage Grotesque"; letter-spacing: -.02em; }
+  .opt p { margin: 0; color: #b9b2c9; }
+  .opt .meta { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; font: 600 11px "JetBrains Mono"; }
+  .opt .meta span { padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,.08); }
+  .rec { position: absolute; top: 20px; right: 20px; font: 700 11px "Figtree"; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: #ffb45e; color: #2a1806; }
+  .tip { margin-top: 36px; color: #9a94ab; font-size: 14px; }
+  kbd { font: 600 11px "JetBrains Mono"; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,.1); }
+</style>
+</head>
+<body>
+<canvas id="fest"></canvas>
+<div class="wrap">
+  <span class="eyebrow">CHILLSTATION V3 · UI DIRECTIONS</span>
+  <h1>Pick the look.</h1>
+  <p class="lead">Five clickable mockups. Each has the same simulated show behind it at 124 BPM: a build-up, a drop with pyro and confetti, then a break. Open each one, then tell me which one to build, or which parts to mix.</p>
+  <div class="grid">
+    <a class="opt" href="a-backstage-glass.html" style="--c:#a07bff"><span class="rec">Recommended</span><span class="l">A</span><h2>Backstage Glass</h2>
+      <p>Glass panels float over the festival, so the show is always visible. "Enter the festival" (<kbd>F</kbd>) hides the whole UI.</p>
+      <div class="meta"><span>FESTIVAL: ALWAYS VISIBLE</span><span>EFFORT M</span></div></a>
+    <a class="opt" href="b-main-stage-poster.html" style="--c:#ff4f2e"><span class="l">B</span><h2>Main Stage Poster</h2>
+      <p>Bold, poster-style pages: your top artists become tonight's lineup, and tracks look like ticket stubs. Built for screenshots and sharing.</p>
+      <div class="meta"><span>FESTIVAL: GRAINY, BEHIND</span><span>EFFORT L</span></div></a>
+    <a class="opt" href="c-night-drive-minimal.html" style="--c:#13c8b5"><span class="l">C</span><h2>Night Drive Minimal</h2>
+      <p>Quiet and premium, with big art and very little chrome. The festival stays blurred until you open full screen.</p>
+      <div class="meta"><span>FESTIVAL: FULL SCREEN ONLY</span><span>EFFORT S–M</span></div></a>
+    <a class="opt" href="d-dj-booth.html" style="--c:#39ffb0"><span class="l">D</span><h2>DJ Booth</h2>
+      <p>You stand in the booth: two decks, BPM and key, the Auto-DJ crossfader, and FX pads that fire pyro and lasers.</p>
+      <div class="meta"><span>BEST AS A MODE</span><span>EFFORT L+</span></div></a>
+    <a class="opt" href="e-wristband-mobile.html" style="--c:#ff8a3d"><span class="l">E</span><h2>Wristband Mobile</h2>
+      <p>Phone first: bottom tabs, a swipe-up player with the show behind the cover, and a Festival tab.</p>
+      <div class="meta"><span>PHONE LAYOUT</span><span>EFFORT M</span></div></a>
+  </div>
+  <p class="tip">These are mockups made with fake albums and generated covers. The real festival will be a 3D WebGL scene (plan doc 02). This 2D canvas only shows how the UI and the show sit together.</p>
+</div>
+<script src="shared.js"></script>
+<script src="festival.js"></script>
+<script>Fest.start({ canvas: document.getElementById("fest"), dim: .2, lite: true });</script>
+</body>
+</html>

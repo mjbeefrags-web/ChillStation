@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Motion, useVibe } from "../player/vibe";
+import { type FestivalQuality, useFestival, WORLD_NAMES } from "../festival/prefs";
 import QRCode from "qrcode";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { api, type Pairing } from "../api/client";
 import { invalidateLibrary, keys, queryClient, useDevices, useSystem } from "../api/hooks";
 import { Icon } from "../components/Icon";
+import { useWhatsNew } from "../components/WhatsNew";
 import { confirm, Loading, toast } from "../components/ui";
 import { plural } from "../lib/format";
 import { native, type DesktopSettings } from "../lib/native";
@@ -28,13 +30,14 @@ export function SettingsPage() {
       {local && <FoldersSection />}
       {!native && <InstallSection />}
       <MotionSection />
+      <FestivalSection />
       <SoundSection />
       {offlineSupported && <OfflineSection />}
       <ShortcutsSection />
       <section className="section">
         <h2>About</h2>
         <dl className="kv">
-          <dt>Version</dt><dd>{system.version}</dd>
+          <dt>Version</dt><dd>{system.version} <button className="pillLink" type="button" onClick={() => useWhatsNew.getState().show()}><Icon name="sparkles" />What's new</button></dd>
           <dt>Running as</dt><dd>{system.mode === "desktop" ? "Windows app" : "Server"}</dd>
           <dt>This device</dt><dd>{system.access === "device" ? "Connected device" : "The station itself"}</dd>
           {system.media_dir && <><dt>Songs are saved in</dt><dd>{system.media_dir}</dd></>}
@@ -331,6 +334,51 @@ function SoundSection() {
           <Switch checked={on} label="Rich playback" onChange={(v) => { setEnhancer(v); setOn(v); }} />}>
           A gentle hi-fi voicing on the way out: trims inaudible sub-rumble, adds a little warmth, presence and air,
           and a soft limiter so nothing clips and quiet and loud songs sit closer in volume. Takes effect on the next song.
+        </Setting>
+      </div>
+    </section>
+  );
+}
+
+function FestivalSection() {
+  const { mode, quality, world, photosafe, set } = useFestival();
+  const qualities: { value: FestivalQuality; label: string }[] = [
+    { value: "auto", label: "Auto" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" },
+    { value: "high", label: "High" }, { value: "ultra", label: "Ultra" },
+  ];
+  return (
+    <section className="section">
+      <h2>Festival</h2>
+      <div className="settingList">
+        <Setting title="Festival behind the app" control={
+          <Switch checked={mode === "ambient"} label="Festival behind the app" onChange={(v) => set({ mode: v ? "ambient" : "off" })} />}>
+          A live 3D stage plays behind everything: lights, lasers, pyro and a crowd that move with your song.
+          Open the full-screen player and pick Festival to watch the whole show.
+        </Setting>
+        <Setting title="Stage colours" control={
+          <label className="select">
+            <select value={world} aria-label="Stage colours" onChange={(e) => set({ world: e.target.value })}>
+              <option value="album">From the album cover</option>
+              {WORLD_NAMES.map((w) => <option key={w} value={w}>{w}</option>)}
+            </select>
+            <Icon name="chev-down" />
+          </label>}>
+          The lights take their colours from what's playing, or stay on one look.
+        </Setting>
+        <Setting title="Quality" control={
+          <div className="segmented" role="radiogroup" aria-label="Festival quality">
+            {qualities.map((q) => (
+              <button key={q.value} type="button" role="radio" aria-checked={quality === q.value}
+                onClick={() => set({ quality: q.value })}>{q.label}</button>
+            ))}
+          </div>}>
+          Auto picks for this device. Lower it if the app feels slow.
+        </Setting>
+        <Setting title="Photosafe" control={
+          <Switch checked={photosafe} label="Photosafe" onChange={(v) => {
+            if (v || window.confirm("Turning Photosafe off allows fast strobe flashes, which can trigger seizures in people with photosensitive epilepsy. Turn it off?")) set({ photosafe: v });
+          }} />}>
+          Keeps strobes to at most 3 flashes a second. Leave it on unless you're sure.
         </Setting>
       </div>
     </section>

@@ -9,8 +9,9 @@ import { SidePanel } from "./components/SidePanel";
 import { Sidebar, TabBar, Topbar } from "./components/Shell";
 import { Dialogs, Loading, Menu, Toasts, toast } from "./components/ui";
 import { UpdatePrompt } from "./components/UpdatePrompt";
+import { WhatsNew } from "./components/WhatsNew";
 import { playTracks, setNavigator } from "./lib/actions";
-import { Aura } from "./components/Aura";
+import { FestivalLayer } from "./festival/FestivalLayer";
 import { startVibes } from "./player/vibe";
 import { native } from "./lib/native";
 import { useNetwork } from "./lib/offline";
@@ -79,7 +80,7 @@ function Station() {
     <>
       <IconSprite />
       <a className="skipLink" href="#main">Skip to content</a>
-      <Aura />
+      <FestivalLayer />
       <div className="shell">
         <Sidebar />
         <main id="main" ref={mainRef} className={`main ${scrolled ? "isScrolled" : ""}`} tabIndex={-1}
@@ -118,6 +119,7 @@ function Station() {
         </div>
       )}
       <UpdatePrompt />
+      <WhatsNew />
       <Menu />
       <Toasts />
       <Dialogs />
@@ -180,7 +182,7 @@ function useKeyboard() {
         case "r": s.cycleRepeat(); break;
         case "q": s.togglePanel("queue"); break;
         case "y": s.togglePanel("lyrics"); break;
-        case "f": s.current && s.setStage(!s.stage); break;
+        case "f": if (s.current) { if (!s.stage) localStorage.setItem("chill.stage", "festival"); s.setStage(!s.stage); } break;
         case "Escape": if (s.stage) s.setStage(false); else if (s.panel) s.setPanel(null); break;
         case "/": e.preventDefault(); document.querySelector<HTMLInputElement>("#search")?.focus(); break;
       }

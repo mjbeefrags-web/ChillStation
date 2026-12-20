@@ -9,6 +9,7 @@ import "./styles/app.css";
 import "./styles/extra.css";
 import "./styles/alive.css";
 import "./styles/features.css";
+import "./styles/festival.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

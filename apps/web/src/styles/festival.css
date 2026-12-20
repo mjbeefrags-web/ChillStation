@@ -1,0 +1,179 @@
+/* ==========================================================================
+   The festival behind the app (festival/FestivalLayer.tsx).
+   Ambient: the show plays under a scrim so text stays readable (≥ 4.5:1).
+   Full:    the full-screen player's Festival view; the app fades away.
+   ========================================================================== */
+.festivalLayer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--night); }
+.festivalLayer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s var(--ease-io); }
+.festivalLayer.isReady canvas { opacity: 1; }
+.festivalScrim {
+  position: absolute; inset: 0; transition: opacity .7s var(--ease-io);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--night) 88%, transparent) 0, color-mix(in srgb, var(--night) 66%, transparent) 30%, color-mix(in srgb, var(--night) 46%, transparent) 70%, color-mix(in srgb, var(--night) 40%, transparent) 100%),
+    linear-gradient(0deg, color-mix(in srgb, var(--night) 80%, transparent), transparent 35%);
+}
+/* The sidebar and topbar read as glass over the show. */
+:root[data-festival] .sidebar { background: color-mix(in srgb, var(--night) 62%, transparent); backdrop-filter: blur(18px) saturate(1.2); }
+:root[data-festival] .dock { backdrop-filter: blur(22px) saturate(1.3); }
+
+/* Full: the app steps aside, the Stage dialog floats over the show. */
+:root[data-festival="full"] .festivalScrim { opacity: 0; }
+:root[data-festival="full"] .shell,
+:root[data-festival="full"] .dock,
+:root[data-festival="full"] .tabbar { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+.stage.isFestival { background: transparent; grid-template-rows: auto 1fr auto auto auto; }
+.stage.isFestival .stageBackdrop { display: none; }
+.stage.isFestival::before {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 46%; z-index: -1; pointer-events: none;
+  background: linear-gradient(0deg, rgba(5, 4, 10, .86), rgba(5, 4, 10, .5) 55%, transparent);
+}
+.stage.isFestival::after {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 120px; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 4, 10, .6), transparent);
+}
+.stage.isFestival .stageTitles h2 { text-shadow: 0 2px 24px rgba(0, 0, 0, .8); }
+
+/* FX pads in the Festival view */
+.fxPads { display: flex; gap: 8px; align-self: end; justify-self: center; flex-wrap: wrap; justify-content: center; }
+.fxPad {
+  height: 40px; padding: 0 14px; border-radius: 999px; font: 700 13px/1 var(--font-ui); color: var(--moon);
+  background: rgba(10, 8, 16, .5); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(10px);
+  display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s, border-color .15s, transform .1s;
+}
+.fxPad:hover { background: rgba(255, 255, 255, .12); border-color: var(--pad, var(--lamp)); }
+.fxPad:active { transform: scale(.95); }
+.fxHint { color: var(--fog); font-size: var(--step--1); text-align: center; }
+@media (max-width: 767px) { .fxPad { height: 36px; padding: 0 11px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .festivalLayer canvas { transition: none; } }
+
+/* ==========================================================================
+   What's new: Nova's motion-graphics tour (components/WhatsNew.tsx)
+   ========================================================================== */
+.whatsNew {
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px;
+  background: rgba(4, 3, 10, .72); backdrop-filter: blur(10px);
+  animation: wnFade .35s var(--ease-out);
+}
+@keyframes wnFade { from { opacity: 0; } }
+.wnCard {
+  position: relative; width: min(880px, 100%); border-radius: 24px; overflow: hidden;
+  background: linear-gradient(160deg, #1a1430, #0b0916 60%); border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 50px 120px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(122, 77, 255, .15);
+  display: grid; grid-template-rows: 300px auto auto;
+  animation: wnPop .5s var(--ease-out);
+}
+@keyframes wnPop { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+.wnScene { position: relative; overflow: hidden; animation: wnSceneIn .6s var(--ease-out); }
+@keyframes wnSceneIn { from { opacity: 0; transform: scale(1.06); } }
+.wnHost { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: end; padding: 0 28px; margin-top: -84px; position: relative; z-index: 3; }
+.wnBubble { padding: 18px 20px; border-radius: 18px 18px 18px 4px; background: rgba(12, 10, 24, .88); border: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(12px); min-height: 136px; }
+.wnKicker { font: 700 11px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--lamp); }
+.wnBubble h2 { margin: 8px 0 6px; font: 750 var(--step-3)/1.05 var(--font-display); font-variation-settings: "wdth" 85; animation: wnUp .5s var(--ease-out); }
+@keyframes wnUp { from { opacity: 0; transform: translateY(10px); } }
+.wnCaption { margin: 0; color: var(--fog); font-size: var(--step-0); line-height: 1.5; }
+.wnCaption span { transition: color .2s; }
+.wnCaption span.said { color: var(--moon); }
+.wnBar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 28px 22px; }
+.wnDots { display: flex; gap: 6px; }
+.wnDots button { width: 8px; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .22); transition: width .3s var(--ease-out), background-color .3s; }
+.wnDots button[aria-current="true"] { width: 26px; background: var(--lamp); }
+.wnActions { display: flex; gap: 8px; align-items: center; }
+.wnStart { position: absolute; inset: 0 0 auto 0; height: 300px; display: grid; place-content: center; justify-items: center; gap: 10px; background: rgba(6, 4, 14, .45); backdrop-filter: blur(3px); z-index: 2; }
+
+/* Nova */
+.nova { width: 150px; height: 170px; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .6)); }
+.novaBody { transform-origin: 80px 180px; animation: novaSway 5s ease-in-out infinite; }
+.novaHead { transform-origin: 80px 120px; animation: novaNod 3.4s ease-in-out infinite; }
+.nova.isTalking .novaHead { animation-duration: 1.1s; }
+@keyframes novaSway { 50% { transform: rotate(1.5deg); } }
+@keyframes novaNod { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(2deg) translateY(1px); } }
+.novaEyes { transform-origin: 80px 80px; animation: novaBlink 4.2s infinite; }
+@keyframes novaBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.novaMouth { opacity: 0; transition: opacity .15s; }
+.nova.isTalking .novaMouth { opacity: 1; animation: novaTalk .26s ease-in-out infinite alternate; }
+.nova.isTalking .novaSmile { opacity: 0; }
+@keyframes novaTalk { from { ry: 1.5; } to { ry: 5; } }
+.novaHalo { animation: novaHalo 2.4s ease-in-out infinite; transform-origin: 80px 86px; }
+@keyframes novaHalo { 50% { transform: scale(1.08); opacity: .7; } }
+.novaEarring { animation: novaGlint 1.8s ease-in-out infinite; }
+@keyframes novaGlint { 50% { fill: #fff3b0; } }
+
+/* Scenes */
+.wnHello { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 80% at 50% 30%, #3a1f6e, #0b0916); }
+.wnHello span {
+  position: absolute; left: 50%; top: 45%; width: 4px; height: 140px; border-radius: 4px; transform-origin: 50% 0;
+  background: linear-gradient(var(--lamp), transparent);
+  transform: rotate(calc(var(--n) * 20deg)); opacity: .5; animation: wnRay 3s ease-in-out infinite; animation-delay: calc(var(--n) * -.17s);
+}
+@keyframes wnRay { 50% { opacity: .1; height: 190px; } }
+.wnHello strong { position: relative; margin-top: -60px; font: 800 120px/1 var(--font-display); letter-spacing: -.04em; background: linear-gradient(120deg, #ffb45e, #ff5fa2, #7a4dff); -webkit-background-clip: text; background-clip: text; color: transparent; animation: wnBeat .48s ease-in-out infinite alternate; }
+@keyframes wnBeat { to { transform: scale(1.05); } }
+
+.wnStage { position: absolute; inset: 0; background: #05040a; }
+.wnSky { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 20%, #2b1660, transparent 70%); }
+.wnBeam {
+  position: absolute; bottom: 30%; left: calc(18% + var(--n) * 13%); width: 70px; height: 340px; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--c, #7a4dff) 90%, transparent), transparent 85%);
+  clip-path: polygon(45% 100%, 55% 100%, 100% 0, 0 0); filter: blur(2px); mix-blend-mode: screen;
+  animation: wnSweep 2.2s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.37s);
+}
+.wnBeam:nth-child(odd) { --c: #ff5fa2; }
+.wnBeam:nth-child(3n) { --c: #39d5ff; }
+@keyframes wnSweep { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+.wnWall { position: absolute; left: 30%; right: 30%; bottom: 30%; height: 38%; display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; align-items: end; padding: 6px; background: #0c0a18; border: 2px solid #2a2545; }
+.wnWall span { background: linear-gradient(0deg, #ff5fa2, #ffb45e); height: 30%; animation: wnEq .5s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.09s); border-radius: 2px; }
+@keyframes wnEq { to { height: 95%; } }
+.wnDeck { position: absolute; left: 12%; right: 12%; bottom: 24%; height: 6%; background: linear-gradient(#2a2545, #0c0a18); }
+.wnCrowd { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; display: flex; justify-content: space-around; align-items: flex-end; }
+.wnCrowd span { width: 22px; height: 44px; border-radius: 11px 11px 0 0; background: #000; animation: wnJump .48s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.13s); position: relative; }
+.wnCrowd span::before { content: ""; position: absolute; left: 4px; top: -14px; width: 14px; height: 14px; border-radius: 50%; background: #000; }
+.wnCrowd span:nth-child(3n)::after { content: ""; position: absolute; left: 16px; top: -30px; width: 4px; height: 26px; background: #000; transform: rotate(18deg); border-radius: 2px; }
+@keyframes wnJump { to { transform: translateY(-8px); } }
+.wnFirework { position: absolute; top: calc(10% + var(--n) * 6%); left: calc(20% + var(--n) * 28%); width: 0; height: 0; }
+.wnFirework i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #ffd34e; box-shadow: 0 0 10px #ffb45e; transform: rotate(calc(var(--k) * 30deg)) translateY(0); opacity: 0; animation: wnBurst 1.8s ease-out infinite; animation-delay: calc(var(--n) * .55s); }
+.wnFirework:nth-child(odd) i { background: #ff7bd0; box-shadow: 0 0 10px #ff5fa2; }
+@keyframes wnBurst { 0% { opacity: 0; transform: rotate(calc(var(--k) * 30deg)) translateY(0); } 10% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--k) * 30deg)) translateY(-70px); } }
+.wnPads { position: absolute; right: 18px; top: 18px; display: flex; gap: 6px; }
+.wnPads b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 99px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2); font-size: 18px; animation: wnPad 2s ease-in-out infinite; }
+.wnPads b:nth-child(2) { animation-delay: .5s; } .wnPads b:nth-child(3) { animation-delay: 1s; } .wnPads b:nth-child(4) { animation-delay: 1.5s; }
+@keyframes wnPad { 0%, 70%, 100% { transform: scale(1); background: rgba(255, 255, 255, .1); } 80% { transform: scale(.9); background: rgba(255, 180, 94, .5); } }
+
+.wnAlbum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 40px; background: radial-gradient(70% 70% at 50% 40%, #2a1a40, #0b0916); padding-bottom: 60px; }
+.wnCover { width: 150px; height: 150px; border-radius: 12px; position: relative; overflow: hidden; background: linear-gradient(135deg, #ff7a2e, #c2185b 55%, #311b92); box-shadow: 0 20px 40px rgba(0, 0, 0, .6); animation: wnBob 3s ease-in-out infinite; }
+.wnCover span { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+.wnCover span:nth-child(1) { width: 60%; height: 60%; left: 20%; top: 20%; }
+.wnCover span:nth-child(2) { width: 20%; height: 20%; left: 40%; top: 40%; background: #0b0916; }
+.wnCover span:nth-child(3) { width: 140%; height: 30%; left: -20%; bottom: -10%; border-radius: 0; background: rgba(0, 0, 0, .3); }
+.wnCover.small { width: 100%; height: 100%; border-radius: 0; animation: none; }
+@keyframes wnBob { 50% { transform: translateY(-8px) rotate(-2deg); } }
+.wnArrow { width: 80px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, transparent, var(--lamp)); position: relative; animation: wnFlow 1.2s linear infinite; background-size: 200% 100%; }
+.wnArrow::after { content: ""; position: absolute; right: -4px; top: -6px; border: 8px solid transparent; border-left-color: var(--lamp); border-right: 0; }
+@keyframes wnFlow { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.wnLed { width: 240px; height: 140px; padding: 6px; background: #0c0a18; border: 3px solid #2a2545; position: relative; box-shadow: 0 0 60px rgba(255, 95, 162, .35); }
+.wnLed::after { content: ""; position: absolute; inset: 6px; background: radial-gradient(circle, transparent 1.2px, #0c0a18 1.6px) 0 0 / 6px 6px; }
+.wnLed .wnCover { animation: wnPump .48s ease-in-out infinite alternate; }
+@keyframes wnPump { to { filter: brightness(1.35) saturate(1.2); } }
+.wnSwatches { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+.wnSwatches i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3); animation: wnUp .5s var(--ease-out) backwards; }
+.wnSwatches i:nth-child(1) { background: #ff7a2e; animation-delay: .4s; }
+.wnSwatches i:nth-child(2) { background: #c2185b; animation-delay: .55s; }
+.wnSwatches i:nth-child(3) { background: #311b92; animation-delay: .7s; }
+
+.wnTune { position: absolute; inset: 0; display: grid; align-content: center; justify-content: center; gap: 10px; padding-bottom: 70px; background: radial-gradient(70% 70% at 50% 30%, #1f2a4a, #0b0916); }
+.wnRow { display: flex; justify-content: space-between; align-items: center; width: 320px; padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); font-weight: 650; animation: wnUp .5s var(--ease-out) backwards; animation-delay: calc(var(--n) * .15s); }
+.wnRow i { width: 38px; height: 22px; border-radius: 99px; background: var(--lamp); position: relative; }
+.wnRow i::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; animation: wnToggle 2.4s ease-in-out infinite; animation-delay: calc(var(--n) * .3s); }
+@keyframes wnToggle { 0%, 40%, 100% { right: 3px; } 60%, 80% { right: 19px; } }
+
+@media (max-width: 640px) {
+  .wnCard { grid-template-rows: 220px auto auto; }
+  .wnStart { height: 220px; }
+  .wnHost { grid-template-columns: 96px 1fr; padding: 0 14px; margin-top: -60px; gap: 10px; }
+  .nova { width: 96px; height: 110px; }
+  .wnBar { padding: 12px 14px 16px; }
+  .wnHello strong { font-size: 80px; }
+  .wnAlbum { gap: 14px; transform: scale(.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .whatsNew *, .whatsNew *::before, .whatsNew *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option D · DJ Booth — ChillStation mockup</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root { --metal: #17151d; --metal2: #221f2a; --led: #39ffb0; --amber: #ffb45e; --pink: #ff4fa3; }
+  #fest { height: 58vh; }
+  .window { position: fixed; inset: 0 0 42vh 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 0 14px #0d0c12, inset 0 0 80px 20px rgba(0,0,0,.8); border-radius: 0 0 26px 26px; }
+  .hud { position: fixed; z-index: 2; top: 52px; left: 30px; display: flex; gap: 10px; font: 700 12px "JetBrains Mono"; }
+  .hud span { padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.12); }
+  .hud .live { color: var(--led); }
+  .booth { position: fixed; left: 0; right: 0; bottom: 0; height: 42vh; z-index: 2; background: linear-gradient(#1d1a24, #0e0d13); border-top: 1px solid #2c2836;
+    display: grid; grid-template-columns: 1fr 300px 1fr; grid-template-rows: 1fr 64px; gap: 12px; padding: 14px 16px; }
+  .deck { background: var(--metal); border-radius: 16px; border: 1px solid #2a2633; padding: 14px; display: grid; grid-template-columns: 110px 1fr; gap: 14px; grid-template-rows: auto 1fr; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+  .deck .cover { border-radius: 50%; width: 110px; animation: spin 3s linear infinite; box-shadow: 0 0 0 6px #0b0a0f, 0 0 0 7px #333; }
+  .deck.b .cover { animation-duration: 3.2s; }
+  body.paused .deck .cover { animation-play-state: paused; }
+  @keyframes spin { to { rotate: 360deg; } }
+  .deck h3 { margin: 4px 0 2px; font: 700 20px "Figtree"; } .deck p { margin: 0; color: #9a94ab; font-size: 13px; }
+  .lcd { display: flex; gap: 8px; margin-top: 10px; font: 700 13px "JetBrains Mono"; }
+  .lcd span { background: #050608; color: var(--led); padding: 5px 8px; border-radius: 4px; text-shadow: 0 0 8px var(--led); }
+  .deck.b .lcd span { color: var(--amber); text-shadow: 0 0 8px var(--amber); }
+  .wf { grid-column: 1 / -1; position: relative; background: #08070b; border-radius: 8px; display: flex; align-items: center; gap: 1px; padding: 0 4px; overflow: hidden; }
+  .wf i { flex: 1; border-radius: 1px; background: #4a4458; } .wf i.p { background: var(--led); } .deck.b .wf i.p { background: var(--amber); }
+  .wf::after { content: ""; position: absolute; left: 38%; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .wf .cue { position: absolute; top: 4px; font: 700 9px "JetBrains Mono"; color: var(--pink); }
+  .mixer { background: var(--metal2); border-radius: 16px; border: 1px solid #2a2633; padding: 14px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
+  .knobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; font: 700 9px "JetBrains Mono"; color: #8c869c; }
+  .knob { width: 40px; height: 40px; margin: 0 auto 4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4b4658, #1a1820); border: 2px solid #0a090d; position: relative; }
+  .knob::after { content: ""; position: absolute; left: 50%; top: 4px; width: 3px; height: 12px; margin-left: -1.5px; background: #fff; border-radius: 2px; transform-origin: 50% 16px; transform: rotate(var(--a)); }
+  .meters { display: flex; justify-content: center; gap: 6px; align-items: flex-end; }
+  .meters i { width: 10px; border-radius: 2px; background: linear-gradient(to top, var(--led) 60%, var(--amber) 80%, #ff3b3b); height: calc(20% + var(--energy,0)*60% + var(--kick,0)*20%); transition: height .05s; }
+  .xf { position: relative; height: 26px; background: #0a090d; border-radius: 6px; }
+  .xf b { position: absolute; top: 2px; bottom: 2px; width: 34px; border-radius: 4px; background: linear-gradient(#e7e2f0, #8f8a9c); left: calc(var(--x, 20%) - 17px); transition: left .3s; }
+  .xf::before { content: "A   AUTO-DJ CROSSFADE   B"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 9px "JetBrains Mono"; color: #5c566b; letter-spacing: .1em; white-space: pre; }
+  .pads { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; }
+  .pads b { font: 700 11px "JetBrains Mono"; color: #8c869c; margin-right: 6px; }
+  .pad { flex: 1; height: 48px; border-radius: 10px; background: #0b0a10; border: 1px solid #2a2633; font: 700 12px "JetBrains Mono"; letter-spacing: .08em; color: #bdb7cc; transition: all .1s; }
+  .pad:hover { border-color: var(--c); color: #fff; box-shadow: 0 0 18px -4px var(--c), inset 0 0 14px -6px var(--c); }
+  .pad:active { background: var(--c); color: #000; }
+  .crate { flex: 1.6; height: 48px; border-radius: 10px; background: #0b0a10; border: 1px solid #2a2633; display: flex; align-items: center; padding: 0 16px; color: #8c869c; gap: 10px; }
+  .crate kbd { margin-left: auto; font: 700 10px "JetBrains Mono"; }
+</style>
+</head>
+<body>
+<canvas id="fest"></canvas>
+<div class="window"></div>
+<div class="hud"><span class="live">● LIVE · MAIN STAGE</span><span id="sec">BUILD</span><span>124 BPM</span><span>8A → 8A ✓ harmonic</span></div>
+<section class="booth">
+  <div class="deck a">
+    <div id="ca"></div>
+    <div><p>DECK A · PLAYING</p><h3>Midnight Signal</h3><p>Luma Vale</p><div class="lcd"><span>124.0</span><span>8A</span><span>−2:17</span></div></div>
+    <div class="wf" id="wa"><span class="cue" style="left:62%">▼ DROP</span></div>
+  </div>
+  <div class="mixer" data-live>
+    <div class="knobs"><div><div class="knob" style="--a:-40deg"></div>HI</div><div><div class="knob" style="--a:10deg"></div>MID</div><div><div class="knob" style="--a:60deg"></div>LOW</div><div><div class="knob" style="--a:-10deg"></div>FX</div></div>
+    <div class="meters"><i></i><i style="height:calc(15% + var(--energy,0)*55% + var(--kick,0)*25%)"></i><i></i><i style="height:calc(15% + var(--energy,0)*55% + var(--kick,0)*15%)"></i></div>
+    <div class="xf" id="xf"><b></b></div>
+  </div>
+  <div class="deck b">
+    <div id="cb"></div>
+    <div><p>DECK B · CUED · mixes in 16 bars</p><h3>Run the Lights</h3><p>DVNA</p><div class="lcd"><span>124.0 (−11.4%)</span><span>8A</span><span>3:12</span></div></div>
+    <div class="wf" id="wb"><span class="cue" style="left:8%">▼ MIX IN</span></div>
+  </div>
+  <div class="pads">
+    <b>FX</b>
+    <button class="pad" style="--c:#ff7a2e" onclick="fx('pyro')">🔥 PYRO</button>
+    <button class="pad" style="--c:#39ffb0">⟋ LASERS</button>
+    <button class="pad" style="--c:#ff4fa3">✦ CONFETTI</button>
+    <button class="pad" style="--c:#7a4dff">⬛ BLACKOUT</button>
+    <button class="pad" style="--c:#ffd34e">🙌 CROWD JUMP</button>
+    <button class="pad" style="--c:#fff" onclick="toggle()">⏯ PLAY</button>
+    <div class="crate">⌕ Crate: search library, playlists…<kbd>CTRL K</kbd></div>
+  </div>
+</section>
+<script src="shared.js"></script>
+<script src="festival.js"></script>
+<script>
+  Fest.start({ canvas: document.getElementById("fest"), dim: 0, palette: ["#39ffb0", "#7a4dff", "#ff4fa3"] });
+  mockBanner("D", "DJ Booth");
+  ca.innerHTML = cover(0); cb.innerHTML = cover(5);
+  const wf = (n, p) => Array.from({ length: 140 }, (_, i) => `<i class="${i < p ? "p" : ""}" style="height:${15 + Math.abs(Math.sin(i * .21) * 50 + Math.sin(i * 1.7) * 25 + (i > 85 ? 15 : 0))}%"></i>`).join("");
+  wa.insertAdjacentHTML("beforeend", wf(140, 53)); wb.insertAdjacentHTML("beforeend", wf(140, 0));
+  function toggle() { const on = Fest.toggle(); document.body.classList.toggle("paused", !on); }
+  function fx() { /* in the real app this fires a festival cue */ }
+  addEventListener("fest", (e) => { sec.textContent = e.detail.section.toUpperCase(); xf.style.setProperty("--x", (e.detail.section === "break" ? 70 : 20) + "%"); });
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
  * Three tones come out of the album art: --tint (the overall colour), --tint-2 (the strongest
  * other hue, for contrast in the aura) and --tint-3 (a deep shade, for the floor of the room).
  */
-type Palette = [string, string, string];
+export type Palette = [string, string, string];
 const cache = new Map<string, Palette>();
 const FALLBACK: Palette = ["#4b3f72", "#ffb45e", "#1e1b28"];
 
@@ -90,4 +90,10 @@ function setPalette([main, second, deep]: Palette) {
   style.setProperty("--tint", main);
   style.setProperty("--tint-2", second);
   style.setProperty("--tint-3", deep);
+  currentPalette = [main, second, deep];
+  dispatchEvent(new CustomEvent<Palette>("chill:palette", { detail: currentPalette }));
 }
+
+let currentPalette: Palette = FALLBACK;
+/** The colours of what's playing now (the festival lights its show with them). */
+export function palette(): Palette { return currentPalette; }
