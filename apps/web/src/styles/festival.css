@@ -177,3 +177,61 @@
 @media (prefers-reduced-motion: reduce) {
   .whatsNew *, .whatsNew *::before, .whatsNew *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---- What's new 2.2 scenes ---- */
+.wnSync { position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 30%, #241445, #0b0916); display: grid; place-items: center; padding-bottom: 80px; }
+.wnWave { display: flex; align-items: center; gap: 4px; height: 120px; }
+.wnWave span { width: 6px; border-radius: 3px; height: calc(var(--h) * 100%); background: linear-gradient(#ff5fa2, #7a4dff); opacity: .85; animation: wnWaveBob .48s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -37ms); }
+@keyframes wnWaveBob { from { transform: scaleY(.6); } }
+.wnTicks { position: absolute; top: calc(50% - 120px); display: flex; gap: 14px; }
+.wnTicks i { width: 3px; height: 14px; border-radius: 2px; background: #fff; opacity: .25; animation: wnTick 1.92s steps(1) infinite; animation-delay: calc(var(--n) * .12s); }
+@keyframes wnTick { 0%, 12% { opacity: 1; background: #ffb45e; } 13%, 100% { opacity: .25; } }
+.wnDropTag { position: absolute; top: calc(50% - 52px); left: calc(50% + 84px); padding: 4px 10px; border-radius: 99px; font: 800 13px/1 var(--font-display); letter-spacing: .12em; background: #ff3d6e; color: #fff; box-shadow: 0 0 24px #ff3d6e; animation: wnBeat .48s ease-in-out infinite alternate; }
+.wnCount { position: absolute; top: calc(50% + 50px); display: flex; gap: 18px; font: 800 30px/1 var(--font-display); }
+.wnCount b { opacity: .15; animation: wnCountIn 3.2s infinite; animation-delay: calc(var(--d, 0) * 1s); }
+.wnCount b:nth-child(1) { --d: 0; } .wnCount b:nth-child(2) { --d: .5; } .wnCount b:nth-child(3) { --d: 1; } .wnCount b:nth-child(4) { --d: 1.5; color: #ffb45e; }
+@keyframes wnCountIn { 0%, 10% { opacity: 1; transform: scale(1.3); } 30%, 100% { opacity: .15; transform: scale(1); } }
+.wnHead { position: absolute; top: calc(50% - 70px); bottom: calc(50% + 10px); width: 2px; background: #fff; box-shadow: 0 0 12px #fff; left: calc(50% - 150px); animation: wnPlay 3.2s linear infinite; }
+@keyframes wnPlay { to { left: calc(50% + 150px); } }
+
+.wnPit .wnWall { transform: scale(1.15); }
+.wnPitCrowd { position: absolute; inset: auto 0 90px 0; height: 50%; }
+.wnPitCrowd span { position: absolute; bottom: -30px; left: calc(var(--n) * 11.5% - 4%); width: 120px; height: 170px; border-radius: 60px 60px 0 0; background: #07060b; animation: wnPitJump .96s ease-in-out infinite; animation-delay: calc(var(--n) * -.11s); }
+.wnPitCrowd span::before { content: ""; position: absolute; left: 32px; top: -56px; width: 56px; height: 64px; border-radius: 50%; background: #07060b; }
+.wnPitCrowd span i { position: absolute; left: 70px; top: -150px; width: 18px; height: 120px; border-radius: 9px; background: #07060b; transform-origin: bottom; animation: wnPumpArm .48s ease-in-out infinite alternate; }
+.wnPitCrowd span:nth-child(even) i { left: 26px; }
+@keyframes wnPitJump { 50% { transform: translateY(-22px); } }
+@keyframes wnPumpArm { from { transform: rotate(-14deg); } to { transform: rotate(10deg); } }
+
+.wnPortal { position: absolute; inset: 0; background: radial-gradient(80% 90% at 50% 20%, #1b0d3a, #02020a); overflow: hidden; }
+.wnPlanet { position: absolute; left: 8%; top: 100%; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff7ab8, #7a4dff 55%, #251060); box-shadow: 0 0 80px #7a4dff; animation: wnRise 5s var(--ease-out) forwards; }
+@keyframes wnRise { to { top: 6%; } }
+.wnGiant { position: absolute; left: 62%; bottom: 70px; scale: .62; width: 160px; height: 260px; transform: translateX(-50%); animation: wnGiantUp 2.5s var(--ease-out) .5s backwards, wnBeat .48s ease-in-out 3s infinite alternate; filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 30px #9fe8ff); }
+@keyframes wnGiantUp { from { transform: translate(-50%, 120%); } }
+.wnGiant i { position: absolute; border: 3px solid rgba(255, 255, 255, .95); border-radius: 40px; }
+.wnGiant .h { left: 55px; top: 0; width: 50px; height: 58px; border-radius: 50%; }
+.wnGiant .b { left: 45px; top: 64px; width: 70px; height: 130px; }
+.wnGiant .al, .wnGiant .ar { top: 0; width: 22px; height: 110px; transform-origin: bottom center; }
+.wnGiant .al { left: 18px; transform: rotate(-24deg); } .wnGiant .ar { right: 18px; transform: rotate(24deg); animation: wnPunch .96s ease-in-out infinite; }
+@keyframes wnPunch { 50% { transform: rotate(10deg) translateY(-8px); } }
+.wnRing { position: absolute; left: 50%; top: 45%; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 30px #9fe8ff, inset 0 0 30px #9fe8ff; transform: translate(-50%, -50%) scale(.2); opacity: 0; animation: wnPortalRing 2.4s ease-in infinite; animation-delay: calc(var(--n) * .8s); }
+@keyframes wnPortalRing { 10% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(14); opacity: 0; } }
+.wnPortal .wnDeck { position: absolute; left: 10%; right: 10%; bottom: 40px; height: 22px; background: #0b0a12; box-shadow: 0 -2px 30px rgba(159, 232, 255, .3); }
+
+.wnLyrics { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 90px; background: radial-gradient(70% 80% at 50% 30%, #2a1030, #0b0916); }
+.wnHolo { display: grid; gap: 8px; text-align: center; font: 800 34px/1.1 var(--font-display); color: #c9f3ff; text-shadow: 0 0 14px #59d4ff, 2px 0 rgba(255, 60, 150, .6), -2px 0 rgba(80, 140, 255, .6); animation: wnFlick 2.2s steps(1) infinite; }
+.wnHolo span { background: repeating-linear-gradient(180deg, transparent 0 3px, rgba(0, 0, 0, .25) 3px 4px); -webkit-background-clip: text; background-clip: text; }
+.wnHolo em { font-style: normal; color: #ffb45e; text-shadow: 0 0 18px #ff7a1a; animation: wnBeat .3s ease-in-out infinite alternate; }
+@keyframes wnFlick { 0%, 100% { opacity: 1; } 47% { opacity: .55; transform: translateX(3px); } 48% { opacity: 1; transform: none; } }
+.wnFlames { position: absolute; bottom: 70px; display: flex; gap: 90px; }
+.wnFlames i { width: 26px; height: 110px; border-radius: 50% 50% 40% 40%; background: radial-gradient(ellipse at 50% 85%, #fff3b0, #ff9d00 35%, #ff3d1f 65%, transparent 72%); filter: blur(2px); transform-origin: bottom; animation: wnFlame 1.2s ease-out infinite; animation-delay: calc(var(--n) * .15s); }
+@keyframes wnFlame { 0% { transform: scaleY(.05); opacity: 0; } 15% { transform: scaleY(1.1); opacity: 1; } 60% { opacity: .8; } 100% { transform: scaleY(.6); opacity: 0; } }
+
+.wnShelf { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 84px); gap: 14px; place-content: center; padding-bottom: 80px; background: radial-gradient(70% 80% at 50% 30%, #13283a, #0b0916); }
+.wnShelf span { position: relative; height: 84px; border-radius: 16px; display: grid; place-items: center; font: 800 24px/1 var(--font-display); color: #fff; background: linear-gradient(135deg, hsl(calc(var(--n) * 47) 70% 45%), hsl(calc(var(--n) * 47 + 50) 80% 30%)); animation: wnPop .5s var(--ease-out) backwards; animation-delay: calc(var(--n) * .12s); }
+.wnShelf span i { position: absolute; right: -6px; bottom: -6px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 18px; background: #fff; color: #111; animation: wnAdded 2.6s infinite; animation-delay: calc(var(--n) * .25s); }
+@keyframes wnAdded { 0%, 60% { background: #fff; transform: scale(1); } 70% { transform: scale(1.3); background: #39ff88; } 100% { background: #39ff88; } }
+@media (prefers-reduced-motion: reduce) {
+  .wnSync *, .wnPit *, .wnPortal *, .wnLyrics *, .wnShelf * { animation: none !important; }
+  .wnPlanet { top: 6%; }
+}

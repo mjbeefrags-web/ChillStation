@@ -9,22 +9,26 @@ import { create } from "zustand";
 import { useSystem } from "../api/hooks";
 import { Icon } from "./Icon";
 
-interface Slide { title: string; say: string; art: "hello" | "stage" | "album" | "show" | "tune" }
+interface Slide { title: string; say: string; art: "hello" | "stage" | "album" | "show" | "tune" | "sync" | "pit" | "portal" | "lyrics" | "shelf"; rows?: string[] }
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "2.1.0",
+  version: "2.2.0",
   slides: [
-    { art: "hello", title: "Welcome to ChillStation 2.1",
-      say: "Hi, I'm Nova. ChillStation just got its biggest update yet. Let me show you around. It only takes a minute." },
-    { art: "stage", title: "A festival behind your music",
-      say: "Behind the whole app there's now a live 3D festival stage. Moving lights, lasers, pyro, fireworks and a crowd, all reacting to the song you're playing." },
-    { art: "album", title: "Your album, on stage",
-      say: "The stage lights itself in the colours of the album cover, and puts the cover up on the giant LED wall. Every record gets its own show." },
-    { art: "show", title: "Watch the whole show",
-      say: "Want the full experience? Open the full-screen player and pick Festival, or press F. Hit the pads to fire pyro, fireworks, confetti and lasers yourself." },
-    { art: "tune", title: "Make it yours",
-      say: "In Settings, under Festival, you can change the stage colours and the quality, or switch it off. Photosafe stays on to keep strobes gentle. Enjoy the show!" },
+    { art: "hello", title: "Welcome to ChillStation 2.2",
+      say: "Hey, it's Nova again. This one is big. The festival behind your music just learned to perform. Let me show you." },
+    { art: "sync", title: "The stage knows your song",
+      say: "Every song is now studied once, right on your device. The show knows every beat, every chorus, and exactly when the drop is coming, so the lights build up before it lands, not after." },
+    { art: "pit", title: "Step into the pit",
+      say: "There's a new camera right in the crowd. Hands up all around you, everyone crouching for the last bar, then jumping when it drops. The camera cuts on the beat, and leans in with the kick." },
+    { art: "portal", title: "Drops open portals",
+      say: "On a big drop, time freezes for a beat. Then a portal takes the whole festival to another world. Into orbit, under the sea, into an inferno. And a giant performer made of light rises behind the stage." },
+    { art: "lyrics", title: "Ad-libs and lyrics, live",
+      say: "When a song has synced lyrics, the line floats over the stage like a hologram. And when the artist shouts an ad-lib, the whole rig answers. Flames, beams, the works." },
+    { art: "shelf", title: "Podcasts and audiobooks",
+      say: "Podcasts and Audiobooks now have a Popular row. Joe Rogan, Call Her Daddy, Huberman and more, plus free classic audiobooks read by LibriVox volunteers. One tap adds them." },
+    { art: "tune", title: "Make it yours", rows: ["Surreal drops", "Lyric hologram", "Quality", "Photosafe"],
+      say: "It's all in Settings, under Festival. Switch off the surreal drops or the lyrics if you like, and Photosafe still keeps the strobes gentle. Okay. Turn it up!" },
   ],
 };
 
@@ -158,7 +162,7 @@ function Tour() {
   return (
     <div className="whatsNew" role="dialog" aria-modal="true" aria-label="What's new in ChillStation">
       <div className="wnCard">
-        <div className={`wnScene art-${slide.art}`} key={i} aria-hidden="true"><SceneArt art={slide.art} /></div>
+        <div className={`wnScene art-${slide.art}`} key={i} aria-hidden="true"><SceneArt art={slide.art} rows={slide.rows} /></div>
         <div className="wnHost">
           <Nova talking={talking} mouth={mouth} />
           <div className="wnBubble">
@@ -240,12 +244,12 @@ function Nova({ talking, mouth }: { talking: boolean; mouth: React.RefObject<SVG
 }
 
 /** Motion graphics for each slide (pure CSS animation). */
-function SceneArt({ art }: { art: Slide["art"] }) {
+function SceneArt({ art, rows }: { art: Slide["art"]; rows?: string[] }) {
   if (art === "hello") {
     return (
       <div className="wnHello">
         {Array.from({ length: 18 }, (_, n) => <span key={n} style={{ ["--n" as string]: n }} />)}
-        <strong>2.1</strong>
+        <strong>{WHATS_NEW.version.split(".").slice(0, 2).join(".")}</strong>
       </div>
     );
   }
@@ -276,9 +280,56 @@ function SceneArt({ art }: { art: Slide["art"] }) {
       </div>
     );
   }
+  if (art === "sync") {
+    return (
+      <div className="wnSync">
+        <div className="wnWave">{Array.from({ length: 48 }, (_, n) => <span key={n} style={{ ["--n" as string]: n, ["--h" as string]: n < 30 ? 0.25 + (n / 30) * 0.5 : 1 }} />)}</div>
+        <div className="wnTicks">{Array.from({ length: 16 }, (_, n) => <i key={n} style={{ ["--n" as string]: n }} />)}</div>
+        <div className="wnDropTag">DROP</div>
+        <div className="wnCount"><b>4</b><b>3</b><b>2</b><b>1</b></div>
+        <div className="wnHead" />
+      </div>
+    );
+  }
+  if (art === "pit") {
+    return (
+      <div className="wnStage wnPit">
+        <div className="wnSky" />
+        {Array.from({ length: 6 }, (_, n) => <span key={n} className="wnBeam" style={{ ["--n" as string]: n }} />)}
+        <div className="wnWall">{Array.from({ length: 16 }, (_, n) => <span key={n} style={{ ["--n" as string]: n }} />)}</div>
+        <div className="wnPitCrowd">{Array.from({ length: 9 }, (_, n) => <span key={n} style={{ ["--n" as string]: n }}><i /></span>)}</div>
+      </div>
+    );
+  }
+  if (art === "portal") {
+    return (
+      <div className="wnPortal">
+        <div className="wnPlanet" />
+        <div className="wnGiant"><i className="h" /><i className="b" /><i className="al" /><i className="ar" /></div>
+        {Array.from({ length: 3 }, (_, n) => <span key={n} className="wnRing" style={{ ["--n" as string]: n }} />)}
+        <div className="wnDeck" />
+      </div>
+    );
+  }
+  if (art === "lyrics") {
+    return (
+      <div className="wnLyrics">
+        <div className="wnHolo"><span>I'm the highest in the room</span><em>(It's lit!)</em></div>
+        <div className="wnFlames">{Array.from({ length: 4 }, (_, n) => <i key={n} style={{ ["--n" as string]: n }} />)}</div>
+      </div>
+    );
+  }
+  if (art === "shelf") {
+    const tiles = ["JR", "CH", "HL", "DO", "LF", "TP", "JA", "SH", "MA"];
+    return (
+      <div className="wnShelf">
+        {tiles.map((t, n) => <span key={t} style={{ ["--n" as string]: n }}>{t}<i>+</i></span>)}
+      </div>
+    );
+  }
   return (
     <div className="wnTune">
-      {["Festival", "Colours", "Quality", "Photosafe"].map((t, n) => (
+      {(rows ?? ["Festival", "Colours", "Quality", "Photosafe"]).map((t, n) => (
         <div key={t} className="wnRow" style={{ ["--n" as string]: n }}><span>{t}</span><i /></div>
       ))}
     </div>
