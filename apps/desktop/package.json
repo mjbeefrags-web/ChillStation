@@ -1,7 +1,7 @@
 {
   "name": "@chillstation/desktop",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "ChillStation for Windows",
   "author": "ChillStation",
   "main": "src/main.js",
