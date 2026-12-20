@@ -31,7 +31,7 @@ export type Portrait = S["PortraitOut"];
 export type ImportPreview = S["ImportPreview"];
 export type ImportQueued = S["ImportQueued"];
 export type Shelf = S["ShelfOut"];
-export interface PopularPick { index: number; title: string; by: string; search: string }
+export interface PopularPick { index: number; title: string; by: string; search: string; album: string }
 export type Recommend = S["RecommendOut"];
 export type Mix = S["Mix"];
 export type Discover = S["DiscoverOut"];

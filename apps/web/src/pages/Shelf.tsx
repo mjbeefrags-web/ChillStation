@@ -122,7 +122,7 @@ function Popular({ kind, owned }: { kind: string; owned: Set<string> }) {
       {kind === "audiobook" && <p className="popularNote">Free public-domain readings from LibriVox volunteers.</p>}
       <div className="popularGrid">
         {data.map((p) => {
-          const have = owned.has(p.title.toLowerCase()) || added.has(p.index);
+          const have = owned.has(p.album.toLowerCase()) || added.has(p.index);
           return (
             <div key={p.index} className="popularCard" style={{ ["--hue" as string]: (p.index * 47) % 360 }}>
               <span className="popularArt" aria-hidden>{initials(p.title)}</span>

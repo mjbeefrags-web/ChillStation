@@ -87,9 +87,20 @@ POPULAR: dict[str, list[tuple[str, str, str]]] = {
 }
 
 
+def _display(kind: str, search: str, artist: str, blurb: str) -> tuple[str, str]:
+    """(card title, card subtitle): the show for podcasts; the book and its author for audiobooks."""
+    if kind == "audiobook":
+        book = search.replace(" LibriVox full audiobook", "").replace(" full audiobook", "")
+        return book, f"{artist} · {blurb}"
+    return artist, blurb
+
+
 def popular_for(kind: str) -> list[dict]:
-    return [{"index": i, "title": artist, "by": blurb, "search": title}
-            for i, (title, artist, blurb) in enumerate(POPULAR.get(kind, []))]
+    out = []
+    for i, (search, artist, blurb) in enumerate(POPULAR.get(kind, [])):
+        title, by = _display(kind, search, artist, blurb)
+        out.append({"index": i, "title": title, "by": by, "search": search, "album": artist})
+    return out
 
 
 def popular_song(kind: str, index: int) -> dict | None:

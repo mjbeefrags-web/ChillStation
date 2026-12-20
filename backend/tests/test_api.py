@@ -525,3 +525,12 @@ def test_show_scripts_round_trip(client, ctx, tmp_path):
     assert got.status_code == 200 and got.json()["bpm"] == 120
     assert client.put(f"/api/v1/shows/{tid}", json={"nope": 1}).status_code == 422
     assert client.put("/api/v1/shows/99999", json=script).status_code == 404
+
+
+def test_popular_shelf_picks(client):
+    pods = client.get("/api/v1/shelves/podcast/popular").json()
+    assert any(p["title"] == "The Joe Rogan Experience" for p in pods)
+    books = client.get("/api/v1/shelves/audiobook/popular").json()
+    assert len(books) >= 10 and all("LibriVox" in b["search"] or "Gatsby" in b["search"] for b in books)
+    assert client.get("/api/v1/shelves/esoteric/popular").json() == []
+    assert client.post("/api/v1/shelves/podcast/popular/999").status_code in (403, 404)

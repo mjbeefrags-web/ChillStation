@@ -397,8 +397,9 @@ class ShelfSeedOut(BaseModel):
 class PopularItem(BaseModel):
     index: int
     title: str   # show or book
-    by: str      # one-line blurb
+    by: str      # one-line blurb (author first, for books)
     search: str
+    album: str   # what it files under once added (the show or the author)
 
 
 # ------------------------------------------------------------------ recommendations
