@@ -387,13 +387,17 @@ export class Sky {
   constructor(pal: Palette) {
     this.mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, toneMapped: false,
-      uniforms: { uA: { value: pal.a }, uB: { value: pal.b }, uGlow: { value: 0.3 } },
+      uniforms: { uA: { value: pal.a }, uB: { value: pal.b }, uGlow: { value: 0.3 }, uWorldA: { value: new THREE.Color() }, uWorldB: { value: new THREE.Color() }, uWorld: { value: 0 } },
       vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: `uniform vec3 uA, uB; uniform float uGlow; varying vec3 vP;
+      fragmentShader: `uniform vec3 uA, uB, uWorldA, uWorldB; uniform float uGlow, uWorld; varying vec3 vP;
         void main(){ float h = clamp(vP.y, 0.0, 1.0);
           vec3 top = vec3(0.01, 0.008, 0.02);
           vec3 horizon = mix(uA, uB, 0.5 + 0.5 * vP.x) * (0.1 + uGlow * 0.25);
-          gl_FragColor = vec4(mix(horizon, top, pow(h, 0.45)), 1.0); }`,
+          vec3 col = mix(horizon, top, pow(h, 0.45));
+          // surreal worlds repaint the sky (deep water, burning sky, nebula...)
+          vec3 world = mix(uWorldA, uWorldB, pow(h, 0.6)) * (0.35 + 0.15 * sin(vP.x * 6.0 + vP.y * 4.0));
+          col = mix(col, world, clamp(uWorld, 0.0, 1.0)) + world * max(0.0, uWorld - 1.0);
+          gl_FragColor = vec4(col, 1.0); }`,
     });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), this.mat);
     const n = 1500, p = new Float32Array(n * 3);

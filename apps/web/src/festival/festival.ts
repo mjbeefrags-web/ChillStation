@@ -15,6 +15,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { buildStage, Confetti, Crowd, floorWash, Haze, Lasers, LedWall, MovingHeads, Sky, softTexture, Strobes, type Palette } from "./fixtures";
 import { FlameJets, lensPass, LyricHolo, WetDeck } from "./look";
 import { co2, Fireworks, gerb, Particles, pyro } from "./particles";
+import { Performer, SURREAL_WORLDS, Worlds } from "./surreal";
 import type { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { Section, ShowState } from "./types";
 
@@ -85,6 +86,16 @@ export class Festival {
   private lens: ShaderPass | null = null;
   private kickNudge = 0;
   private holo!: LyricHolo;
+  private performer!: Performer;
+  private worlds!: Worlds;
+  private groundMat!: THREE.MeshStandardMaterial;
+  private dropCount = 0;
+  /** 0..1 bullet-time: the last beat before a drop freezes while the camera drifts round. */
+  private bullet = 0;
+  private bulletAngle = 0;
+  private frozenPhase = 0;
+  /** Surreal worlds + the giant performer (Settings). */
+  surreal = true;
   /** 0..1 flash of attention on an ad-lib: beams snap to centre stage, LED stutters. */
   private accent = 0;
   private lastAccent = -9;
@@ -156,7 +167,8 @@ export class Festival {
     s.add(back);
     this.sky = new Sky(this.pal);
     s.add(this.sky.mesh, this.sky.stars);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x07060b, roughness: 1 }));
+    this.groundMat = new THREE.MeshStandardMaterial({ color: 0x07060b, roughness: 1 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), this.groundMat);
     ground.rotation.x = -Math.PI / 2;
     s.add(ground);
     this.wash = floorWash(this.tex);
@@ -171,6 +183,10 @@ export class Festival {
     s.add(this.flames.group);
     this.holo = new LyricHolo(this.stage);
     s.add(this.holo.mesh);
+    this.performer = new Performer();
+    s.add(this.performer.root);
+    this.worlds = new Worlds();
+    s.add(this.worlds.group);
     this.led = new LedWall(this.stage, this.pal);
     s.add(this.led.mesh, ...this.led.side);
     this.heads = new MovingHeads(this.tier.heads, this.stage);
@@ -295,6 +311,10 @@ export class Festival {
 
   private drop(): void {
     this.master = 1.25;
+    this.bullet = 0;
+    this.dropCount++;
+    // every drop opens a portal to the next surreal world
+    if (this.surreal) this.worlds.go(SURREAL_WORLDS[(this.dropCount - 1) % SURREAL_WORLDS.length]);
     this.cue("pyro");
     this.cue("confetti");
     this.cue("fireworks");
@@ -318,6 +338,7 @@ export class Festival {
     const progress = s.sectionBars ? Math.min(1, (s.sectionBar + s.barPhase) / s.sectionBars) : 0;
     if (s.sectionStart || sec !== this.lastSection) {
       if (sec === "drop") this.drop();
+      if (sec !== "drop") this.worlds.go("festival"); // back home when the drop is over
       if (sec === "break") this.lastCue = "🌙 Breakdown: lights down, phone lights up";
       if (sec === "build") this.lastCue = s.scripted && s.toDrop !== null ? `📈 Build-up: drop in ${Math.ceil(s.toDrop)} bars` : "📈 Build-up: beams tighten, hands go up";
       if (sec === "chorus") this.lastCue = "🙌 Chorus: lasers up, hands up";
@@ -328,7 +349,11 @@ export class Festival {
     const lastBar = sec === "build" && s.sectionBar === s.sectionBars - 1;
     this.masterTarget = sec === "break" ? 0.55 : sec === "intro" || sec === "outro" ? 0.6 : sec === "verse" ? 0.8 : 1;
     if (lastBar && s.beat % 4 >= 2) this.masterTarget = 0.04;
-    if (lastBar && s.onBeat && s.beat % 4 === 3) this.cue("co2");
+    if (lastBar && s.onBeat && s.beat % 4 === 3) {
+      this.cue("co2");
+      // bullet-time on the very last beat: freeze, drift round, then the drop hits
+      if (s.scripted && !this.ambient && this.surreal) { this.bullet = 1; this.frozenPhase = s.beatPhase; this.lastCue = "⏱️ Bullet-time"; }
+    }
     // Every bar: new colour step; every 4 bars in the drop: new beam pattern + pyro + fireworks.
     if (s.onBar) {
       this.colorStep++;
@@ -365,6 +390,7 @@ export class Festival {
     this.crowd.handsUp = sec === "drop" ? 0.85 : sec === "chorus" ? 0.55 : sec === "build" ? (lastBar ? 0 : progress * 0.75) : sec === "break" ? 0.12 : sec === "verse" ? 0.15 : 0.05;
     // Ad-libs: a one-shot answer from the rig (at most one every 1.2 s)
     if (s.accent && this.time - this.lastAccent > 1.2) {
+      this.performer.accent();
       this.lastAccent = this.time;
       this.accent = 1;
       if (sec === "drop" || sec === "chorus") this.flames.fire(0.55, [2, 3]);
@@ -494,11 +520,19 @@ export class Festival {
     this.flames.update(t, dt);
     this.holo.update(t, dt, s.lyric, this.pal.c, this.lyrics && !this.ambient && M > 0.2);
 
-    // Crowd, particles, confetti
-    this.crowd.update(t, s.beatPhase, e, k, sec === "drop" ? 1 : 0);
-    this.fireworks.update(dt);
-    this.particles.update(dt);
-    this.confetti.update(dt, t);
+    // Surreal layer: the giant performer is there for drops and choruses; worlds blend in and out
+    const perf = this.surreal && (sec === "drop" || sec === "chorus" || (sec === "build" && progress > 0.6)) ? 1 : 0;
+    this.performer.update(t, dt, { want: perf, beatPhase: s.beatPhase, kick: k, energy: e, vocal: s.vocal, hands: this.crowd.handsUp, color: this.pal.c });
+    this.worlds.update(t, dt, { scene: this.scene, sky: this.sky.mat, ground: this.groundMat, camera: this.camera, particles: this.particles, color: this.pal.c, kick: k });
+    (this.sky.stars.material as THREE.PointsMaterial).opacity = 0.7 + (this.worlds.current === "orbit" ? this.worlds.mix * 0.3 : 0);
+
+    // Crowd, particles, confetti (slowed to a crawl in bullet-time)
+    const slow = 1 - this.bullet * 0.92;
+    const fdt = dt * slow;
+    this.crowd.update(t, this.bullet > 0.5 ? this.frozenPhase : s.beatPhase, e, k * slow, sec === "drop" ? 1 : 0);
+    this.fireworks.update(fdt);
+    this.particles.update(fdt);
+    this.confetti.update(fdt, t);
 
     // Camera: slow dolly within a shot, punch-in on the drop, shake on kicks
     const sh = this.current;
@@ -523,6 +557,14 @@ export class Festival {
       const bob = Math.pow(Math.max(0, Math.sin(s.beatPhase * Math.PI)), 2) * (0.04 + e * 0.1) * (sec === "drop" ? 2 : 1);
       this.camera.position.y += bob - this.crowd.crouch * 0.6;
     }
+    // bullet-time: orbit around the stage while everything hangs in the air
+    if (this.bullet > 0.01) {
+      this.bulletAngle += dt * 0.5 * this.bullet;
+      const off = this.camera.position.clone().sub(this.look);
+      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.bulletAngle);
+      this.camera.position.copy(this.look).add(off);
+    } else this.bulletAngle = 0;
+    if (this.bullet > 0 && sec !== "build") this.bullet = 0;
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(this.look);
 
@@ -558,6 +600,7 @@ export class Festival {
     this.particles.dispose();
     this.wet?.dispose();
     this.holo.dispose();
+    this.worlds.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.scene.traverse((o) => {
