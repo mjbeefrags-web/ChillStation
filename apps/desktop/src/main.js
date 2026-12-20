@@ -467,9 +467,17 @@ function setupUpdates() {
   });
   autoUpdater.on("error", () => { /* never interrupt playback over a failed check */ });
 
-  const check = () => autoUpdater.checkForUpdates().catch(() => undefined);
+  // Check at launch, every 30 minutes, and when the window comes back into focus
+  // (at most every 10 minutes), so a new release shows its button within the hour.
+  let lastCheck = 0;
+  const check = () => {
+    if (updateReady) return;
+    lastCheck = Date.now();
+    autoUpdater.checkForUpdates().catch(() => undefined);
+  };
   void check();
-  setInterval(check, 6 * 60 * 60 * 1000); // and every six hours while it runs
+  setInterval(check, 30 * 60 * 1000);
+  app.on("browser-window-focus", () => { if (Date.now() - lastCheck > 10 * 60 * 1000) check(); });
 }
 
 // The user clicked "Restart to update": install now and relaunch into the new version.
