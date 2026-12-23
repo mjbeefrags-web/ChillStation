@@ -7,10 +7,18 @@ import { api } from "../api/client";
 import { native, type NativeCommand } from "../lib/native";
 import { applyTint } from "../lib/tint";
 import { fromTrack, usePlayer, type Playable } from "./store";
+import { useSound, targetLufs } from "./sound";
+import { showScriptFor } from "../festival/showScript";
 
 export const audio = new Audio();
 audio.preload = "auto";
 audio.crossOrigin = "anonymous"; // previews come from CDNs that send CORS; needed for the visualiser
+
+// A second element carries the *outgoing* song's tail during a crossfade. `audio` always stays the
+// authoritative "current" track (everything else reads it), so this one only ever fades out and stops.
+const audioB = new Audio();
+audioB.preload = "auto";
+audioB.crossOrigin = "anonymous";
 
 const STORAGE = "chill.player.v2";
 let reported: string | null = null;
@@ -59,86 +67,165 @@ export async function toggleLikeCurrent(): Promise<void> {
   await api.like(current.id, liked).catch(() => usePlayer.getState().markLiked(current.id!, !liked));
 }
 
-/** Analyser for the visualiser. Created on first use, because routing audio through
- *  Web Audio can't be undone for this element. */
+/** Analyser taps for the visualiser/vibe engine. Created on first use, because routing a media
+ *  element through Web Audio can't be undone. The taps read the RAW current song (srcA, pre-chain)
+ *  so the Festival always follows the true mix; everything audible hangs off the chain after them. */
 interface Graph { context: AudioContext; analyser: AnalyserNode; beat: AnalyserNode; left: AnalyserNode; right: AnalyserNode; gain: GainNode }
 let analyser: Graph | null = null;
 
-// ------------------------------------------------------------------ rich playback (enhancer)
-// A gentle hi-fi voicing applied on the way out: trim inaudible sub-rumble, add a little
-// low-end warmth, a touch of presence and air for clarity, and a soft limiter so nothing
-// clips and quiet and loud songs sit closer together. Off = every band flat, limiter bypassed.
-const ENHANCER_KEY = "chill.enhancer";
-let enhancerOn = (localStorage.getItem(ENHANCER_KEY) ?? "on") !== "off";
-let enhancer: { low: BiquadFilterNode; presence: BiquadFilterNode; air: BiquadFilterNode; comp: DynamicsCompressorNode } | null = null;
-
-function applyEnhancer() {
-  if (!enhancer) return;
-  const on = enhancerOn;
-  enhancer.low.gain.value = on ? 1.8 : 0;
-  enhancer.presence.gain.value = on ? 1.6 : 0;
-  enhancer.air.gain.value = on ? 1.3 : 0;
-  // transparent when off: unity ratio, threshold out of the way
-  enhancer.comp.threshold.value = on ? -15 : 0;
-  enhancer.comp.ratio.value = on ? 2.4 : 1;
-  enhancer.comp.knee.value = on ? 26 : 0;
+/** The full "ChillStation Sound" output chain. Every stage is transparent when its setting is off. */
+interface Chain {
+  context: AudioContext;
+  fadeA: GainNode; fadeB: GainNode;                 // crossfade gains for the two elements
+  loud: GainNode;                                   // per-song loudness makeup
+  sub: BiquadFilterNode; low: BiquadFilterNode; presence: BiquadFilterNode; air: BiquadFilterNode; // voicing
+  wetL: GainNode; wetR: GainNode; rotDepth: GainNode; rotate: StereoPannerNode;  // headphone space
+  comp: DynamicsCompressorNode;                     // fallback limiter
+  preLimit: GainNode;                               // feeds the active limiter
+  limiter: AudioWorkletNode | null;                 // true-peak limiter once the worklet loads
 }
+let chain: Chain | null = null;
+let currentLufs: number | null = null;              // the playing song's measured loudness (LUFS)
+let currentEnergy = 0.5;                            // the playing song's overall energy (0..1), for adaptive voicing
 
-export const enhancerEnabled = () => enhancerOn;
-
-export function setEnhancer(on: boolean): void {
-  enhancerOn = on;
-  localStorage.setItem(ENHANCER_KEY, on ? "on" : "off");
-  applyEnhancer();
-}
+// Backward-compatible enhancer on/off — now just the Sound store's tone voicing.
+export const enhancerEnabled = () => useSound.getState().voicing !== "off";
+export function setEnhancer(on: boolean): void { useSound.getState().set({ voicing: on ? "rich" : "off" }); }
 
 /**
- * Route the audio through Web Audio for the visualiser and the vibe engine.
- * Volume moves to a gain node after the analysers, so they hear the song at full level whatever the volume.
- * Must be first called from a user gesture: a suspended context would silence the song.
+ * Build the analyser taps + the audible chain, once, from a user gesture (a suspended context
+ * would silence the song). Volume lives on the final gain so the taps hear the song at full level.
  */
 export function getAnalyser(): Graph {
   if (analyser) return analyser;
   const context = new AudioContext();
-  const source = context.createMediaElementSource(audio);
-  const main = context.createAnalyser();
-  main.fftSize = 2048;
-  main.smoothingTimeConstant = 0.82;
-  const beat = context.createAnalyser(); // little smoothing, so kicks stand out
-  beat.fftSize = 1024;
-  beat.smoothingTimeConstant = 0.35;
+  const srcA = context.createMediaElementSource(audio);
+  const srcB = context.createMediaElementSource(audioB);
+  const main = context.createAnalyser(); main.fftSize = 2048; main.smoothingTimeConstant = 0.82;
+  const beat = context.createAnalyser(); beat.fftSize = 1024; beat.smoothingTimeConstant = 0.35; // little smoothing, so kicks stand out
   const split = context.createChannelSplitter(2);
-  const left = context.createAnalyser();
-  const right = context.createAnalyser();
+  const left = context.createAnalyser(); const right = context.createAnalyser();
   left.fftSize = right.fftSize = 256;
-  const gain = context.createGain();
-  // analyser taps read the raw song (pre-enhancer), so the visualiser follows the real mix
-  source.connect(main);
-  source.connect(beat);
-  source.connect(split);
-  split.connect(left, 0);
-  split.connect(right, 1);
+  const gain = context.createGain(); // final volume
 
-  // audible path: source → sub-rumble filter → warmth → presence → air → soft limiter → volume → out
+  // analyser taps read the raw current song only (srcA), pre-chain — the visualiser follows the real mix
+  srcA.connect(main); srcA.connect(beat); srcA.connect(split);
+  split.connect(left, 0); split.connect(right, 1);
+
+  // crossfade: each element through its own gain, summed into the chain input
+  const fadeA = context.createGain(); fadeA.gain.value = 1;
+  const fadeB = context.createGain(); fadeB.gain.value = 0;
+  const chainIn = context.createGain();
+  srcA.connect(fadeA); fadeA.connect(chainIn);
+  srcB.connect(fadeB); fadeB.connect(chainIn);
+
+  // loudness makeup → voicing EQ (sub-rumble trim, warmth, presence, air)
+  const loud = context.createGain(); loud.gain.value = 1;
   const sub = context.createBiquadFilter(); sub.type = "highpass"; sub.frequency.value = 24; sub.Q.value = 0.7;
   const low = context.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 120;
   const presence = context.createBiquadFilter(); presence.type = "peaking"; presence.frequency.value = 3800; presence.Q.value = 0.9;
   const air = context.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 11000;
-  const comp = context.createDynamicsCompressor(); comp.attack.value = 0.006; comp.release.value = 0.22;
-  enhancer = { low, presence, air, comp };
-  applyEnhancer();
-  source.connect(sub); sub.connect(low); low.connect(presence); presence.connect(air); air.connect(comp);
-  comp.connect(gain);
+  chainIn.connect(loud); loud.connect(sub); sub.connect(low); low.connect(presence); presence.connect(air);
+
+  // headphone space: bleed a delayed, low-passed, attenuated copy of each channel into the other (crossfeed),
+  // then a slow auto-pan ("wide"). wet/depth at 0 = a straight stereo wire.
+  const splitS = context.createChannelSplitter(2);
+  const mergeS = context.createChannelMerger(2);
+  air.connect(splitS);
+  const dL = context.createGain(), dR = context.createGain();
+  splitS.connect(dL, 0); dL.connect(mergeS, 0, 0);
+  splitS.connect(dR, 1); dR.connect(mergeS, 0, 1);
+  const lpL = context.createBiquadFilter(); lpL.type = "lowpass"; lpL.frequency.value = 700;
+  const lpR = context.createBiquadFilter(); lpR.type = "lowpass"; lpR.frequency.value = 700;
+  const dlL = context.createDelay(0.01); dlL.delayTime.value = 0.00027;
+  const dlR = context.createDelay(0.01); dlR.delayTime.value = 0.00027;
+  const wetR = context.createGain(); wetR.gain.value = 0; // L bleeds into R
+  const wetL = context.createGain(); wetL.gain.value = 0; // R bleeds into L
+  splitS.connect(lpL, 0); lpL.connect(dlL); dlL.connect(wetR); wetR.connect(mergeS, 0, 1);
+  splitS.connect(lpR, 1); lpR.connect(dlR); dlR.connect(wetL); wetL.connect(mergeS, 0, 0);
+  const rotate = context.createStereoPanner();
+  mergeS.connect(rotate);
+  const rotOsc = context.createOscillator(); rotOsc.type = "sine"; rotOsc.frequency.value = 0.08;
+  const rotDepth = context.createGain(); rotDepth.gain.value = 0;
+  rotOsc.connect(rotDepth); rotDepth.connect(rotate.pan); rotOsc.start();
+
+  // limiter: a true-peak worklet when it loads, a DynamicsCompressor as the immediate fallback
+  const preLimit = context.createGain();
+  rotate.connect(preLimit);
+  const comp = context.createDynamicsCompressor(); comp.attack.value = 0.003; comp.release.value = 0.12;
+  preLimit.connect(comp); comp.connect(gain);
   gain.connect(context.destination);
-  const current = audio.volume;
+
+  chain = { context, fadeA, fadeB, loud, sub, low, presence, air, wetL, wetR, rotDepth, rotate, comp, preLimit, limiter: null };
   analyser = { context, analyser: main, beat, left, right, gain };
-  setOutput(current);
+
+  // Swap the compressor out for the true-peak limiter worklet once it's ready (reconnect is live & safe).
+  void context.audioWorklet.addModule(new URL("./limiterWorklet.js", import.meta.url))
+    .then(() => {
+      if (!chain) return;
+      const node = new AudioWorkletNode(context, "true-peak-limiter", { channelCount: 2 });
+      chain.preLimit.disconnect();
+      chain.comp.disconnect();
+      chain.preLimit.connect(node); node.connect(gain);
+      chain.limiter = node;
+      applySound();
+    })
+    .catch(() => { /* no worklet support: the compressor stays as the limiter */ });
+
+  setOutput(audio.volume);
+  applySound();
   return analyser;
 }
 
 /** The graph if it exists already (never creates it). */
 export function analyserIfReady(): Graph | null {
   return analyser;
+}
+
+// ------------------------------------------------------------------ apply the Sound settings
+
+/** Push the current Sound settings onto the live graph. Cheap; safe to call often. */
+export function applySound(): void {
+  if (!chain) return;
+  const s = useSound.getState();
+  const c = chain;
+
+  // voicing: off = flat; rich = a fixed hi-fi curve; adaptive = that curve nudged by the song's energy
+  const on = s.voicing !== "off";
+  const adapt = s.voicing === "adaptive" ? adaptiveVoicing() : { low: 1.8, presence: 1.6, air: 1.3 };
+  c.low.gain.value = on ? adapt.low : 0;
+  c.presence.gain.value = on ? adapt.presence : 0;
+  c.air.gain.value = on ? adapt.air : 0;
+
+  // loudness makeup (clamped so a very quiet master can't ask for a wild boost)
+  setLoudGain();
+
+  // limiter: prefer the worklet; otherwise lean on the compressor. Transparent when off.
+  if (c.limiter) c.limiter.port.postMessage({ bypass: !s.limiter, ceiling: Math.pow(10, -1 / 20), release: 0.06 });
+  const limitViaComp = s.limiter && !c.limiter;
+  c.comp.threshold.value = limitViaComp ? -1.5 : 0;
+  c.comp.ratio.value = limitViaComp ? 20 : 1;
+
+  // headphone space
+  const wet = s.spatial === "off" ? 0 : 0.5;
+  c.wetL.gain.value = wet; c.wetR.gain.value = wet;
+  c.rotDepth.gain.value = s.spatial === "wide" ? 0.6 : 0;
+}
+
+/** Makeup gain to bring the current song to the loudness target, ±12 dB, when normalize is on. */
+function setLoudGain(): void {
+  if (!chain) return;
+  const s = useSound.getState();
+  if (!s.normalize || currentLufs == null || currentLufs <= -70) { chain.loud.gain.value = 1; return; }
+  const db = Math.max(-12, Math.min(12, targetLufs() - currentLufs));
+  chain.loud.gain.value = Math.pow(10, db / 20);
+}
+
+/** Adaptive voicing: lean the curve toward what the current song needs, from its measured energy.
+ *  Bass-heavy, loud songs get less added low end and a touch more air; gentler songs get more warmth. */
+function adaptiveVoicing(): { low: number; presence: number; air: number } {
+  const e = currentEnergy;
+  return { low: 2.6 - e * 1.6, presence: 1.4 + e * 0.6, air: 1.1 + e * 0.7 };
 }
 
 function setOutput(volume: number) {
@@ -152,14 +239,64 @@ function output(): number {
   return analyser ? analyser.gain.gain.value : audio.volume;
 }
 
+/** The current song's measured loudness and the makeup gain being applied, for the Sound page meter. */
+export function songLoudness(): { lufs: number | null; makeupDb: number } {
+  const s = useSound.getState();
+  if (!s.normalize || currentLufs == null || currentLufs <= -70) return { lufs: currentLufs, makeupDb: 0 };
+  return { lufs: currentLufs, makeupDb: Math.max(-12, Math.min(12, targetLufs() - currentLufs)) };
+}
+
+// re-apply whenever the Sound settings change
+useSound.subscribe(() => applySound());
+
 // ------------------------------------------------------------------ store → audio
+
+let tailTimer = 0;
+/** Stop any crossfade tail on the second element and restore the main song to full. */
+function stopTail() {
+  clearTimeout(tailTimer);
+  try { audioB.pause(); audioB.removeAttribute("src"); audioB.load(); } catch { /* */ }
+  if (chain) {
+    const now = chain.context.currentTime;
+    chain.fadeB.gain.cancelScheduledValues(now); chain.fadeB.gain.value = 0;
+    chain.fadeA.gain.cancelScheduledValues(now); chain.fadeA.gain.value = 1;
+  }
+}
+
+/** Fade the just-ended song out on the second element while the new one fades in on the main one. */
+function startTail(src: string, pos: number, seconds: number) {
+  if (!chain) return;
+  stopTail();
+  const ctx = chain.context;
+  audioB.src = src;
+  audioB.addEventListener("canplay", () => {
+    if (!chain) return;
+    try { if (isFinite(pos)) audioB.currentTime = pos; } catch { /* */ }
+    void audioB.play().catch(() => {});
+    const now = ctx.currentTime, end = now + seconds;
+    chain.fadeB.gain.cancelScheduledValues(now); chain.fadeB.gain.setValueAtTime(1, now); chain.fadeB.gain.linearRampToValueAtTime(0, end);
+    chain.fadeA.gain.cancelScheduledValues(now); chain.fadeA.gain.setValueAtTime(0, now); chain.fadeA.gain.linearRampToValueAtTime(1, end);
+    tailTimer = window.setTimeout(stopTail, seconds * 1000 + 150);
+  }, { once: true });
+}
 
 function load(track: Playable | null, autoplay: boolean, startAt = 0) {
   reported = null;
+  const s = useSound.getState();
+  const prevSrc = audio.currentSrc || audio.getAttribute("src") || "";
+  const prevKey = audio.dataset.key;
+  const prevPos = audio.currentTime;
+  const wasPlaying = !audio.paused && !audio.ended && prevSrc !== "";
   if (!track) {
+    stopTail();
     audio.removeAttribute("src");
     audio.load();
+    currentLufs = null; currentEnergy = 0.5; setLoudGain();
     return;
+  }
+  // crossfade: send the outgoing song out on element B while the new one fades in on the main element
+  if (autoplay && s.crossfade > 0 && analyser && chain && wasPlaying && prevKey && prevKey !== track.key) {
+    startTail(prevSrc, prevPos, s.crossfade);
   }
   audio.dataset.key = track.key;
   audio.src = track.src;
@@ -168,6 +305,17 @@ function load(track: Playable | null, autoplay: boolean, startAt = 0) {
   if (autoplay) void audio.play().catch(onPlayError);
   applyTint(track.art);
   updateMediaSession(track);
+  // loudness + adaptive voicing from the song's analysis (cached, shared with the Festival)
+  currentLufs = null; currentEnergy = 0.5; setLoudGain();
+  if (track.id != null && (s.normalize || s.voicing === "adaptive")) {
+    void showScriptFor(track).then((script) => {
+      if (!script || usePlayer.getState().current?.key !== track.key) return;
+      currentLufs = typeof script.lufs === "number" ? script.lufs : null;
+      const env = script.env?.energy;
+      if (env && env.length) currentEnergy = env.reduce((a, b) => a + b, 0) / env.length / 255;
+      applySound();
+    }).catch(() => {});
+  }
 }
 
 function onPlayError(err: unknown) {

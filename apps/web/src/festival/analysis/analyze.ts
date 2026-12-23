@@ -8,7 +8,7 @@
  *   accents            (sudden vocal shouts between the drum hits: ad-libs, for one-shot cues)
  */
 
-export const SHOW_VERSION = 2;
+export const SHOW_VERSION = 3;
 
 export type SectionLabel = "intro" | "verse" | "chorus" | "build" | "drop" | "break" | "outro";
 
@@ -25,6 +25,8 @@ export interface ShowScript {
   env: { fps: number; energy: number[]; bass: number[]; treble: number[]; vocal: number[] }; // 0..255
   /** Times of vocal accents (ad-libs and shouts that stand out from the beat). */
   accents: number[];
+  /** Integrated loudness, BS.1770-ish K-weighted (mono), in LUFS. −70 = silent/unknown. For loudness matching. */
+  lufs: number;
 }
 
 const SR = 22050;
@@ -468,6 +470,77 @@ function accents(fr: Frames, beatFrames: number[]): number[] {
   return chosen.sort((a, b) => a - b);
 }
 
+// ------------------------------------------------------------------ loudness (BS.1770-ish)
+
+interface Biquad { b0: number; b1: number; b2: number; a1: number; a2: number }
+
+/** RBJ high-shelf — stage 1 of ITU-R BS.1770 K-weighting (fc≈1682 Hz, +4 dB). */
+function highShelf(fc: number, gainDb: number, q: number, sr: number): Biquad {
+  const A = Math.pow(10, gainDb / 40);
+  const w0 = (2 * Math.PI * fc) / sr;
+  const cos = Math.cos(w0), sin = Math.sin(w0);
+  const alpha = sin / (2 * q);
+  const ap = A + 1, am = A - 1, tsa = 2 * Math.sqrt(A) * alpha;
+  const b0 = A * (ap + am * cos + tsa);
+  const b1 = -2 * A * (am + ap * cos);
+  const b2 = A * (ap + am * cos - tsa);
+  const a0 = ap - am * cos + tsa;
+  const a1 = 2 * (am - ap * cos);
+  const a2 = ap - am * cos - tsa;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+
+/** RBJ high-pass — stage 2 of K-weighting (RLB, fc≈38 Hz). */
+function highPass(fc: number, q: number, sr: number): Biquad {
+  const w0 = (2 * Math.PI * fc) / sr;
+  const cos = Math.cos(w0), sin = Math.sin(w0);
+  const alpha = sin / (2 * q);
+  const b0 = (1 + cos) / 2, b1 = -(1 + cos), b2 = (1 + cos) / 2;
+  const a0 = 1 + alpha, a1 = -2 * cos, a2 = 1 - alpha;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+
+function biquad(x: Float32Array, f: Biquad): Float32Array {
+  const y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const xi = x[i];
+    const yi = f.b0 * xi + f.b1 * x1 + f.b2 * x2 - f.a1 * y1 - f.a2 * y2;
+    x2 = x1; x1 = xi; y2 = y1; y1 = yi;
+    y[i] = yi;
+  }
+  return y;
+}
+
+/**
+ * Integrated loudness in LUFS (BS.1770-style: K-weight → 400 ms blocks, 75% overlap →
+ * absolute −70 LUFS gate → relative −10 LU gate). Mono, at the analysis rate — not a certified
+ * meter, but consistent enough across songs to match their loudness. Returns −70 if effectively silent.
+ */
+function integratedLoudness(pcm: Float32Array, sr: number): number {
+  if (pcm.length < sr * 0.4) return -70;
+  const k = biquad(biquad(pcm, highShelf(1681.97, 3.9993, Math.SQRT1_2, sr)), highPass(38.135, 0.5, sr));
+  const block = Math.round(sr * 0.4), step = Math.round(block / 4); // 75% overlap
+  const loud: number[] = []; // per-block loudness
+  const ms: number[] = [];   // per-block mean square (kept for gated re-mean)
+  for (let start = 0; start + block <= k.length; start += step) {
+    let sq = 0;
+    for (let i = start; i < start + block; i++) sq += k[i] * k[i];
+    const mean = sq / block;
+    ms.push(mean);
+    loud.push(-0.691 + 10 * Math.log10(mean + 1e-12));
+  }
+  if (!loud.length) return -70;
+  const absGated = ms.filter((_, i) => loud[i] > -70);
+  if (!absGated.length) return -70;
+  const absMean = absGated.reduce((a, b) => a + b, 0) / absGated.length;
+  const relGate = -0.691 + 10 * Math.log10(absMean + 1e-12) - 10;
+  const relGated = ms.filter((_, i) => loud[i] > -70 && loud[i] > relGate);
+  const use = relGated.length ? relGated : absGated;
+  const mean = use.reduce((a, b) => a + b, 0) / use.length;
+  return Math.round((-0.691 + 10 * Math.log10(mean + 1e-12)) * 10) / 10;
+}
+
 // ------------------------------------------------------------------ main
 
 /** Analyse mono PCM at 22 050 Hz (resample before calling). */
@@ -514,6 +587,7 @@ export function analyze(pcm: Float32Array): ShowScript {
     drops: drops.map((d) => ({ t: r3(d.t + N / 2 / SR), strength: Math.round(d.strength * 100) / 100 })),
     env: { fps: FPS / step, energy, bass, treble, vocal },
     accents: accents(fr, beatFrames).map((f) => r3(f / FPS + N / 2 / SR)),
+    lufs: integratedLoudness(pcm, SR),
   };
 }
 

@@ -11,7 +11,8 @@ import { confirm, Loading, toast } from "../components/ui";
 import { plural } from "../lib/format";
 import { native, type DesktopSettings } from "../lib/native";
 import { offlineSupported, removeOffline, useOffline } from "../lib/offline";
-import { enhancerEnabled, setEnhancer } from "../player/engine";
+import { Link } from "react-router";
+import { useSound } from "../player/sound";
 
 export function SettingsPage() {
   const { data: system } = useSystem();
@@ -372,15 +373,21 @@ function MotionSection() {
 }
 
 function SoundSection() {
-  const [on, setOn] = useState(enhancerEnabled());
+  const voicing = useSound((s) => s.voicing);
+  const normalize = useSound((s) => s.normalize);
+  const set = useSound((s) => s.set);
   return (
     <section className="section">
       <h2>Sound</h2>
       <div className="settingList">
-        <Setting title="Rich playback" control={
-          <Switch checked={on} label="Rich playback" onChange={(v) => { setEnhancer(v); setOn(v); }} />}>
-          A gentle hi-fi voicing on the way out: trims inaudible sub-rumble, adds a little warmth, presence and air,
-          and a soft limiter so nothing clips and quiet and loud songs sit closer in volume. Takes effect on the next song.
+        <Setting title="ChillStation Sound" control={
+          <Switch checked={voicing !== "off"} label="ChillStation Sound" onChange={(v) => set({ voicing: v ? "rich" : "off" })} />}>
+          Loudness-matches every song, re-voices it for warmth, presence and air, keeps peaks under a true-peak ceiling,
+          and can open headphones into space. <Link className="pillLink" to="/sound"><Icon name="waves" />Open ChillStation Sound</Link> for the full controls.
+        </Setting>
+        <Setting title="Match loudness" control={
+          <Switch checked={normalize} label="Match loudness" onChange={(v) => set({ normalize: v })} />}>
+          Brings every song to one loudness so nothing jumps in volume.
         </Setting>
       </div>
     </section>

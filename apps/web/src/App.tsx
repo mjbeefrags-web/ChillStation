@@ -34,6 +34,7 @@ import { NotFound } from "./pages/NotFound";
 import { PlaylistPage } from "./pages/Playlist";
 import { SearchPage } from "./pages/Search";
 import { SettingsPage } from "./pages/Settings";
+import { SoundPage } from "./pages/Sound";
 import { SuggestPage } from "./pages/Suggest";
 
 const Stage = lazy(() => import("./components/Stage"));
@@ -102,6 +103,7 @@ function Station() {
               <Route path="/import" element={<ImportPage />} />
               <Route path="/shelf/:kind" element={<ShelfPage />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/sound" element={<SoundPage />} />
               <Route path="/suggest" element={<SuggestPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

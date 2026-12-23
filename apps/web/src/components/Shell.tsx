@@ -75,6 +75,7 @@ export function Sidebar() {
         ))}
       </div>
       <div className="sidebarFoot">
+        <NavLink className="navLink" to="/sound"><Icon name="waves" />Sound</NavLink>
         <NavLink className="navLink" to="/settings">
           <Icon name={isDesktop ? "windows" : "phone"} />{isDesktop ? "Settings" : "Devices & settings"}
         </NavLink>
