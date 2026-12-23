@@ -3,7 +3,7 @@ import { type Motion, useVibe } from "../player/vibe";
 import { type FestivalQuality, useFestival, WORLD_NAMES } from "../festival/prefs";
 import QRCode from "qrcode";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { api, type Pairing } from "../api/client";
+import { api, type Pairing, type SystemInfo } from "../api/client";
 import { invalidateLibrary, keys, queryClient, useDevices, useSystem } from "../api/hooks";
 import { Icon } from "../components/Icon";
 import { useWhatsNew } from "../components/WhatsNew";
@@ -27,6 +27,7 @@ export function SettingsPage() {
       {native && <UpdatesSection />}
       {native && <WindowsSection />}
       {local && <PairSection reachable={system.listening_on_lan} />}
+      {local && <AccessSection system={system} />}
       {local && <DevicesSection />}
       {local && <FoldersSection />}
       {!native && <InstallSection />}
@@ -189,6 +190,34 @@ function PairSection({ reachable }: { reachable: boolean }) {
           {!reachable && <span className="countdown">Phones can't reach this station yet. {native ? "Turn on “Let phones on this Wi-Fi connect”." : "Start it with --lan."}</span>}
         </div>
       )}
+    </section>
+  );
+}
+
+function AccessSection({ system }: { system: SystemInfo }) {
+  const guide = `https://github.com/${system.github_repo}/blob/chillstation-rebuild/REMOTE-ACCESS.md`;
+  return (
+    <section className="section">
+      <h2>Access from anywhere</h2>
+      <p>Pairing above works on your home Wi-Fi. To reach your station over the internet — on the train, at work, anywhere you
+        are — put it behind a free secure tunnel and sign in with a password. Your music stays on this computer; nothing is
+        uploaded to anyone.</p>
+      <div className="settingList">
+        <Setting title="Station password" control={
+          <span className="countdown" style={{ color: system.password_login ? "var(--good, var(--lamp))" : "var(--lamp)" }}>
+            {system.password_login ? "Set ✓" : "Not set"}
+          </span>}>
+          {system.password_login
+            ? "Anyone with this password can sign in from a new device, then stays connected. Change it with the CHILL_PASSWORD setting."
+            : "Set CHILL_PASSWORD before you open your station to the internet, so only you can sign in. Until then, remote sign-in is off."}
+        </Setting>
+        <Setting title="Secure tunnel" control={
+          <a className="btn primary" href={guide} target="_blank" rel="noreferrer"><Icon name="github" />Setup guide</a>}>
+          A free Cloudflare Tunnel (or Tailscale) gives your station its own https web address — no port-forwarding and no
+          monthly bill. The guide walks you through it in a few minutes, then you install ChillStation on your phone from that
+          address like any app.
+        </Setting>
+      </div>
     </section>
   );
 }
