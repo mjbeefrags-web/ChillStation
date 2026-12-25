@@ -100,7 +100,7 @@ docker compose up -d             # http://localhost:8765
 ```
 
 Download the desktop app instead from the website:
-**https://mjbeefrags-web.github.io/ChillStation/** → Download. (Windows SmartScreen
+**https://mjbeefrags-web.github.io/FestiFy/** → Download. (Windows SmartScreen
 warns because the build is unsigned — *More info → Run anyway*.)
 
 ---

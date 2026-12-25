@@ -37,7 +37,7 @@ export function SuggestPage() {
   const [honey, setHoney] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const repo = system?.github_repo ?? "mjbeefrags-web/ChillStation";
+  const repo = system?.github_repo ?? "mjbeefrags-web/FestiFy";
   const issueUrl = `https://github.com/${repo}/issues/new?labels=${kind === "bug" ? "bug" : "idea"}&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
 
   const submit = async () => {

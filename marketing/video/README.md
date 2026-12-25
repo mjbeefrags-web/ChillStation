@@ -105,4 +105,4 @@ for id in $(seq 1 12); do curl -s "http://127.0.0.1:8765/api/v1/albums/$id/cover
 - The music is **original and synthesised** — it is not, and must not be replaced
   by, copyrighted tracks. The ad never implies ChillStation gives unauthorised
   access to copyrighted music.
-- CTA destination: the project site, `https://mjbeefrags-web.github.io/ChillStation/`.
+- CTA destination: the project site, `https://mjbeefrags-web.github.io/FestiFy/`.

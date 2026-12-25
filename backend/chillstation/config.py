@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     feedback: bool = True
     downloads: bool = True  # a public instance can set CHILL_DOWNLOADS=false for browse + preview only
     cors_origins: str = "https://mjbeefrags-web.github.io,http://localhost:5174,http://127.0.0.1:5174"
-    github_repo: str = "mjbeefrags-web/ChillStation"
+    github_repo: str = "mjbeefrags-web/FestiFy"
 
     @cached_property
     def media_root(self) -> Path:

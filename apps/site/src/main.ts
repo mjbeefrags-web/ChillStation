@@ -1,7 +1,7 @@
 import "./style.css";
 import { stationUrl } from "./station";
 
-const REPO = (import.meta.env.VITE_GITHUB_REPO as string | undefined) || "mjbeefrags-web/ChillStation";
+const REPO = (import.meta.env.VITE_GITHUB_REPO as string | undefined) || "mjbeefrags-web/FestiFy";
 /** Optional: a public station this copy of the site belongs to. */
 const WEB_APP = (import.meta.env.VITE_WEB_APP_URL as string | undefined) || null;
 const FEEDBACK = ((import.meta.env.VITE_FEEDBACK_API as string | undefined) ?? "").replace(/\/$/, "");

@@ -99,5 +99,5 @@ console.log(`Pushing ${tag}…`);
 run(`git push origin ${tag}`, { stdio: "inherit" });
 
 console.log(`\n✓ Shipped ${tag}.`);
-console.log("  → Release build: https://github.com/mjbeefrags-web/ChillStation/actions/workflows/release.yml");
+console.log("  → Release build: https://github.com/mjbeefrags-web/FestiFy/actions/workflows/release.yml");
 console.log("  → Installed apps will download it and prompt to restart.\n");

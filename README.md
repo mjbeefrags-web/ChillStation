@@ -15,10 +15,10 @@ the data folder and the `CHILL_` settings keep their old names, so nothing you'v
 
 | For | Download |
 |---|---|
-| Windows 10 and 11 | [Festi-Setup.exe](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi-Setup.exe) |
-| Android 8 and newer | [Festi.apk](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.apk) |
-| macOS 12 and newer, Apple silicon | [Festi.dmg](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.dmg) |
-| Linux, 64-bit | [Festi.AppImage](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.AppImage) |
+| Windows 10 and 11 | [Festi-Setup.exe](https://github.com/mjbeefrags-web/FestiFy/releases/latest/download/Festi-Setup.exe) |
+| Android 8 and newer | [Festi.apk](https://github.com/mjbeefrags-web/FestiFy/releases/latest/download/Festi.apk) |
+| macOS 12 and newer, Apple silicon | [Festi.dmg](https://github.com/mjbeefrags-web/FestiFy/releases/latest/download/Festi.dmg) |
+| Linux, 64-bit | [Festi.AppImage](https://github.com/mjbeefrags-web/FestiFy/releases/latest/download/Festi.AppImage) |
 | iPhone and iPad | No download: open your station in Safari, then Share, Add to Home Screen |
 
 The computer apps hold the library and run everything. Phones and browsers connect to them. None of the apps are signed
@@ -41,7 +41,8 @@ Use PostgreSQL instead of the built-in SQLite with `docker compose --profile pos
 
 - **The festival.** Walk, look round, jump, push, get carried over the crowd. Festi studies each song once, on your own
   machine, so the show knows every beat and when the drop is coming. "Run it back" takes a drop again from just before
-  it, on the beat. Photosafe is on by default and limits strobes to three flashes a second.
+  it, on the beat. The stage, the performer, the dancers and the crowd were modelled and animated in Blender, and the
+  [files are here](art/festival). Photosafe is on by default and limits strobes to three flashes a second.
 - **A show for every song.** Each song gets its own lights, screens, sky, cameras and big moments, timed to its recording.
   The **control desk** shows every cue and lets you change it, take over by hand, or play a 21-song headline set from
   your library. [How it was designed](docs/PRODUCTION_BIBLE.md).

@@ -36,7 +36,7 @@ import org.json.JSONObject;
 /** One window: either the web app of the station you chose, or the screen that asks which station. */
 public final class MainActivity extends Activity {
     private static final String STATION = "station";
-    private static final String HOME = "https://mjbeefrags-web.github.io/ChillStation/";
+    private static final String HOME = "https://mjbeefrags-web.github.io/FestiFy/";
     private static final int PICK_FILE = 7;
 
     private static MainActivity current;

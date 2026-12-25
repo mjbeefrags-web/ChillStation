@@ -5,7 +5,7 @@ import { Backdrop, hex } from "../components/Backdrop";
 import { Particles } from "../components/Particles";
 import { Waveform } from "../components/Waveform";
 
-const URL = "mjbeefrags-web.github.io/ChillStation";
+const URL = "mjbeefrags-web.github.io/FestiFy";
 
 export const S6Finale: React.FC = () => {
   const f = useCurrentFrame();
