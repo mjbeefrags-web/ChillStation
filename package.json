@@ -1,7 +1,7 @@
 {
   "name": "chillstation",
   "private": true,
-  "version": "2.2.1",
+  "version": "3.0.0",
   "description": "Your music library, with a festival inside.",
   "workspaces": [
     "apps/web",
