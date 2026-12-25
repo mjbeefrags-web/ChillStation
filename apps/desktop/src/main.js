@@ -164,6 +164,11 @@ function createWindow() {
   win.webContents.on("did-finish-load", () => {
     appLoaded = win.webContents.getURL().startsWith(server.origin);
     if (appLoaded) {
+      // Forget the start screen: Back would return to it, and nothing leads forward again.
+      const history = win.webContents.navigationHistory;
+      for (let i = history.length() - 1; i >= 0; i--) {
+        if (history.getEntryAtIndex(i)?.url.startsWith("data:")) history.removeEntryAtIndex(i);
+      }
       for (const cmd of pending.splice(0)) win.webContents.send("command", cmd);
     }
   });
