@@ -5,7 +5,7 @@ device you have. Then it puts you in the pit for it: a 3D festival, timed to the
 
 ![Inside the crowd at a drop](docs/screenshots/festi-pit.jpg)
 
-**[Open the website](https://mjbeefrags-web.github.io/ChillStation/)** to walk into the festival in your browser, open
+**[Open the website](https://mjbeefrags-web.github.io/FestiFy/)** to walk into the festival in your browser, open
 your station, or download the apps.
 
 Festi is what ChillStation is called from version 3. The library, settings and paired phones carry over. The repository,
