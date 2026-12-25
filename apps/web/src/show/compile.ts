@@ -109,6 +109,9 @@ const WILD: [string, number, string][] = [
   ["meteor", 0.3, "Something crosses the sky. Half the crowd misses it."],
   ["search", 0.35, "A searchlight picks one person out and stays on them."],
   ["ring", 0.35, "A smoke ring rolls out over the field."],
+  ["invade", 0.7, "They come over the barrier. Twenty of them make it onto the stage."],
+  ["slab", 0.75, "The performer puts their head to the slab, and doesn't stop."],
+  ["fists", 0.6, "Both fists, their own head, twelve beats."],
   ["wave", 0.5, "A wave starts at the back and comes all the way to the barrier."],
 ];
 

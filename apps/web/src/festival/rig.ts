@@ -36,5 +36,5 @@ export function searchSpot(which: number, beat: number): [number, number] {
 export const realTime = (dt: number, sinceLastMs: number): number => Math.max(dt, Math.min(2, sinceLastMs / 1000));
 
 /** Past this tempo people feel the song at half speed, so the lights do too: 190 BPM is a 95 BPM nod, not three flashes a second. */
-const HALF_TIME = 165;
+export const HALF_TIME = 165;
 export const feltKick = (kick: number, beat: number, bpm: number): number => (bpm > HALF_TIME && beat % 2 ? kick * 0.2 : kick);

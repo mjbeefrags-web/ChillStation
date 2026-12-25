@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FORMATIONS, LIGHTS, MOVES, SHOTS } from "../show/plan";
-import { place, pose } from "./choreo";
-import { type CamCtx, view } from "./cameras";
+import { FORMATIONS, LIGHTS, SHOTS } from "../show/plan";
+import { place } from "./choreo";
+import { type CamCtx, moment, view } from "./cameras";
 import { lamp, feltKick, realTime } from "./rig";
 
 const ctx = { beat: 12, phase: 0.3, kick: 0.6, energy: 0.8, progress: 0.4, bar: 3 };
@@ -51,17 +51,25 @@ describe("cameras", () => {
   });
 });
 
-describe("dancers", () => {
-  it("have a body position for every move, on every beat", () => {
-    for (const m of MOVES) for (let b = 0; b < 8; b += 0.13) {
-      const p = pose(m, b, 3, 0.8);
-      for (const v of [p.y, p.crouch, p.pitch, p.twist, p.head, ...p.la, ...p.ra, p.lh, p.rh]) expect(Number.isFinite(v), m).toBe(true);
-      expect(p.y).toBeGreaterThanOrEqual(0);
-      expect(p.crouch).toBeGreaterThanOrEqual(0);
-      expect(p.crouch).toBeLessThanOrEqual(1);
-    }
+describe("the camera for what nobody planned", () => {
+  const hero = { x: 0, y: 2.2, z: 3, face: 0.2 }, idle = { acting: null, invasion: -1, dive: -1, hero, gentle: false };
+  it("leaves the show's own cameras alone when nothing is going on", () => expect(moment(idle)).toBeNull());
+  it("goes to the slab when the performer does, and can see them and the wall", () => {
+    const v = moment({ ...idle, acting: "a.wall", hero: { x: -13.42, y: 2.2, z: 1.2, face: -1.57 } })!;
+    expect(Math.hypot(v.pos[0] + 13.42, v.pos[2] - 1.2)).toBeLessThan(7); expect(v.pos[0]).toBeGreaterThan(-13.42); expect(v.look[0]).toBeLessThan(-13);
   });
-  it("land on the beat when they jump", () => { expect(pose("jump", 4, 0, 1).y).toBeCloseTo(0); expect(pose("jump", 4.5, 0, 1).y).toBeGreaterThan(0.3); });
+  it("gets in front of the performer's face, whichever way they're turned", () => {
+    for (const face of [0, 1.5, -2]) { const v = moment({ ...idle, acting: "x.smoke", hero: { ...hero, face } })!; expect((v.pos[0] - hero.x) * Math.sin(face) + (v.pos[2] - hero.z) * Math.cos(face)).toBeGreaterThan(1.5); }
+  });
+  it("watches the stage fill up, gives the show back in the middle, and is there for the jump off it", () => { expect(moment({ ...idle, invasion: 3 })).not.toBeNull(); expect(moment({ ...idle, invasion: 10 })).toBeNull(); expect(moment({ ...idle, invasion: 15 })).not.toBeNull(); });
+  it("follows a dive all the way without a jolt, over people's heads", () => {
+    let last = moment({ ...idle, dive: 0 })!;
+    for (let w = 0; w < 1; w += 1 / 190) { const v = moment({ ...idle, dive: w })!; expect(v.pos[1]).toBeGreaterThan(2.6); if (Math.abs(w - 0.45) > 0.01) expect(Math.hypot(v.pos[0] - last.pos[0], v.pos[2] - last.pos[2]), `${w}`).toBeLessThan(0.6); last = v; }
+  });
+  it("holds still for people who asked for less motion", () => { for (const acting of ["a.wall", "x.line", "a.fists"]) expect(moment({ ...idle, acting, gentle: true })!.shake).toBe(0); });
+});
+
+describe("dancers", () => {
   it("stand on the stage or the runway, never inside each other", () => {
     for (const f of FORMATIONS.filter((x) => x !== "off")) {
       const spots = Array.from({ length: 16 }, (_, i) => place(f, i, 16, 7));

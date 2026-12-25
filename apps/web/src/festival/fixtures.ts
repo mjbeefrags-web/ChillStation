@@ -1,103 +1,72 @@
-/** The physical festival: stage, screens, lights, lasers, crowd, confetti, sky. All procedural. */
+/** The physical festival: the stage (from Blender), lights, lasers, confetti, sky. */
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FIELD } from "./body";
+import { loadStage } from "./assets";
+import { NOISE } from "./glsl";
 
 export interface Palette { a: THREE.Color; b: THREE.Color; c: THREE.Color }
 
 // ------------------------------------------------------------------ stage structure
 
-const CAB_VERT = /* glsl */ `
-  attribute float aSeed; varying vec2 vUv; varying vec3 vN; varying float vSeed; varying float vY;
-  void main() { vUv = uv; vN = normalize(mat3(instanceMatrix) * normal); vSeed = aSeed;
-    vec4 w = instanceMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * modelViewMatrix * w; }`;
-const CAB_FRAG = /* glsl */ `
-  uniform float uBass, uKick, uLevel, uTime; uniform vec3 uA, uB; varying vec2 vUv; varying vec3 vN; varying float vSeed; varying float vY;
+const STAGE_VERT = /* glsl */ `
+  attribute vec4 aPaint; uniform float uFit, uBass, uKick, uT; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying float vMat; varying float vAo;
   void main() {
-    vec3 c = vec3(0.006, 0.006, 0.011) + 0.014 * uLevel + max(0.0, vN.y) * mix(uA, uB, 0.5) * 0.12 * uLevel;
-    if (vN.z > 0.5) {                                   // the front: two cones that move with the bass
-      vec2 p = vec2(vUv.x * 2.0, vUv.y); vec2 q = vec2(fract(p.x) - 0.5, p.y - 0.5) * 2.0;
-      float push = uKick * 0.10 + uBass * 0.05;
-      float r = length(q) * (1.0 - push);
-      float cone = smoothstep(0.86, 0.8, r), cap = smoothstep(0.32, 0.28, r), rubber = smoothstep(0.09, 0.0, abs(r - 0.8));
-      vec3 tone = mix(uA, uB, 0.5 + 0.5 * sin(vY * 0.35 + vSeed * 3.0));
-      float light = 0.5 + 0.5 * dot(normalize(q + 0.001), vec2(0.3, 0.9));
-      c += cone * tone * (0.03 + light * (1.0 - r) * 0.12 + uKick * 0.10) * uLevel;
-      c += rubber * tone * (0.12 + uKick * 0.85) * uLevel;
-      c += cap * tone * (0.05 + uBass * 0.3 + uKick * 0.35) * uLevel;
-      c *= step(0.03, vUv.x) * step(vUv.x, 0.97) * step(0.04, vUv.y) * step(vUv.y, 0.96) * 0.9 + 0.1;
+    vec3 p = position * uFit; vL = p; vMat = aPaint.x; vAo = aPaint.y / 255.0; vN = normalize(mat3(modelMatrix) * normal);
+    if (aPaint.x == 3.0) p.z += (uKick * 0.085 + uBass * 0.035) * smoothstep(0.35, 0.9, abs(normal.z));   // the cones move
+    vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const STAGE_FRAG = /* glsl */ `
+  uniform float uBass, uKick, uLevel, uT, uB, uBlow, uDust, uHeat, uFlood, uStrobe; uniform vec3 uA, uB2, uC, uFog; uniform float uFogDensity;
+  varying vec3 vN; varying vec3 vW; varying vec3 vL; varying float vMat; varying float vAo;
+  ${NOISE}
+  void main() {
+    float mat = floor(vMat + 0.5); if (mat == 14.0 && uDust < 0.5) discard;
+    vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.0) n = -n;
+    float rough = n3(vL * 1.7) * 0.6 + n3(vL * 7.0) * 0.4;
+    vec3 base = mat == 0.0 ? vec3(0.055) : mat == 3.0 ? vec3(0.030) : mat == 5.0 ? mix(vec3(0.030, 0.027, 0.030), vec3(0.062, 0.050, 0.046), rough) : mat == 9.0 ? vec3(0.10) * (0.6 + 0.6 * rough) : mat == 11.0 ? mix(vec3(0.42, 0.28, 0.02), vec3(0.012), step(0.5, fract((vL.x + vL.z) * 1.4))) : mat == 13.0 ? vec3(0.075) : mat == 14.0 ? vec3(0.7) : mat == 8.0 ? vec3(0.022) : vec3(0.012);
+    float metal = mat == 0.0 || mat == 13.0 ? 1.0 : mat == 5.0 ? 0.55 : mat == 3.0 ? 0.5 : 0.15, open = vAo * (0.3 + 0.7 * vAo);
+    // two coloured washes from the bars, one from the field, and whatever the screens throw forward
+    vec3 bars = normalize(vec3(-vW.x * 0.35, 21.0 - vW.y, 4.0 - vW.z) + vec3(0.0, 0.0, 0.01)), house = normalize(vec3(sin(uT * 0.2) * 0.4, 0.35, 1.0)), screen = normalize(vec3(-vW.x * 0.3, 17.0 - vW.y, -15.0 - vW.z));
+    vec3 tone = mix(uA, uB2, 0.5 + 0.5 * sin(vW.x * 0.16 + uT * 0.15)), k1 = tone * max(0.0, dot(n, bars)) * 1.5, k2 = mix(uC, vec3(1.0), 0.3) * max(0.0, dot(n, house)) * 0.8 * (1.0 - uFlood), k3 = mix(uA, uC, 0.4) * max(0.0, dot(n, screen)) * (1.4 + uFlood * 2.0);
+    vec3 c = base * (0.10 + (k1 + k2 + k3) * (0.75 + uKick * 0.5)) * open * uLevel;
+    float edge = pow(abs(1.0 - max(0.0, dot(n, v))), 3.0);
+    c += metal * vAo * uLevel * (tone * pow(max(0.0, dot(n, normalize(bars + v))), 26.0) * 0.55 + uC * pow(max(0.0, dot(n, normalize(house + v))), 40.0) * 0.30 + tone * edge * 0.16);
+    if (mat == 3.0) { float ring = pow(max(0.0, dot(n, normalize(vec3(0.2, 0.9, 0.5)))), 3.0); c += tone * ring * (0.02 + uKick * 0.34 + uBass * 0.08) * uLevel * (0.4 + 0.6 * vAo); }
+    if (mat == 4.0) c = uC * (0.35 + uKick * 0.9) * max(0.08, uLevel);
+    if (mat == 6.0) {                                       // light runs up the ribs and along the spine on every beat
+      float up = length(vec2(vW.y, vW.x * 0.35 - 8.0)) * 0.030 + vW.z * 0.012, wave = pow(abs(1.0 - fract(uB * 0.5 - up)), 7.0);
+      c = mix(uA, uC, wave) * (0.10 + wave * 2.1 + uKick * 0.25) * max(0.05, uLevel);
     }
-    gl_FragColor = vec4(c, 1.0);
+    if (mat == 9.0) {                                       // the slab: cracks that glow where it was hit
+      vec2 q = vL.zy - vec2(1.2, 3.98); float r = length(q), a = atan(q.y, q.x) * 6.0, crack = smoothstep(0.10, 0.0, abs(fract(a + n3(vec3(q * 3.0, 1.0)) * 2.0) - 0.5) * r) * smoothstep(1.7, 0.1, r);
+      c += (mix(uC, vec3(1.0, 0.5, 0.2), 0.5) * crack * 1.5 + uC * exp(-pow(abs((r - (1.0 - uBlow) * 2.4) / 0.13), 2.0)) * 0.7) * uBlow * uBlow * step(0.5, n.x);
+    }
+    if (mat == 12.0) c = vec3(1.0, 0.72, 0.42) * 0.5;
+    c += vec3(1.0, 0.42, 0.12) * uHeat * open * max(0.0, dot(n, normalize(vec3(0.0, 0.3, 1.0)))) * (base * 6.0 + 0.012) + vec3(0.8, 0.85, 1.0) * uStrobe * base * 2.0 * open;
+    float d = length(cameraPosition - vW), f = 1.0 - exp(-d * d * uFogDensity * uFogDensity); gl_FragColor = vec4(mix(c, uFog, f), 1.0);
   }`;
 
-export interface StageBuild { group: THREE.Group; trussY: number; deckY: number; lipZ: number; width: number; update(o: { t: number; bass: number; kick: number; level: number }): void }
+export interface StageBuild {
+  group: THREE.Group; trussY: number; deckY: number; lipZ: number; width: number;
+  /** Somebody just hit the slab. */ blow(): void;
+  update(o: { t: number; dt: number; beat: number; bass: number; kick: number; level: number; heat: number; flood: number; strobe: number; fog: number; dust: boolean }): void;
+  dispose(): void;
+}
 
-/** A wall of loudspeakers climbing either side of the screen, and a runway into the middle of the crowd. */
-export function buildStage(pal: Palette): StageBuild {
-  const g = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0x1b1a22, metalness: 0.8, roughness: 0.45 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0c0b14, metalness: 0.2, roughness: 0.9 });
-  const width = 44, trussY = 22, deckY = 2.2, lipZ = 6;
-
-  // speakers: each column its own height, tallest beside the screen, bending round the crowd at the ends
-  const cabs: THREE.Matrix4[] = [];
-  const W = 2.5, CH = 1.35, m = new THREE.Matrix4();
-  for (const side of [-1, 1]) for (let c = 0; c < 10; c++) {
-    const x = 15.4 + c * W * 0.98;
-    const top = Math.max(4, 25 - c * 1.7 + Math.sin(c * 2.3 + side) * 3.2);
-    const turn = -side * Math.max(0, c - 2) * 0.07;
-    const z = -4.5 + Math.pow(c / 9, 2) * 9;
-    for (let y = 0; y < top; y += CH) {
-      const out = Math.sin(c * 5.1 + y * 1.7 + side) * 0.28;
-      cabs.push(m.clone().compose(new THREE.Vector3(side * x, y + CH / 2, z + out), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(W * 0.97, CH * 0.96, 2)));
-    }
-  }
-  const mat = new THREE.ShaderMaterial({ vertexShader: CAB_VERT, fragmentShader: CAB_FRAG, uniforms: { uBass: { value: 0 }, uKick: { value: 0 }, uLevel: { value: 1 }, uTime: { value: 0 }, uA: { value: pal.a }, uB: { value: pal.b } } });
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  box.setAttribute("aSeed", new THREE.InstancedBufferAttribute(Float32Array.from(cabs, () => Math.random()), 1));
-  const wall = new THREE.InstancedMesh(box, mat, cabs.length);
-  cabs.forEach((c, i) => wall.setMatrixAt(i, c));
-  wall.frustumCulled = false;
-  g.add(wall);
-
-  // two bars for the lights
-  const parts: THREE.BufferGeometry[] = [];
-  const bar = (w: number, h: number, d: number, x: number, y: number, z: number) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); parts.push(b); };
-  for (const dy of [-0.35, 0.35]) bar(width, 0.12, 0.12, 0, trussY + dy, 0.6);
-  for (let x = -width / 2; x <= width / 2; x += 1.8) bar(0.07, 0.8, 0.07, x, trussY, 0.6);
-  bar(width * 0.8, 0.14, 0.14, 0, trussY - 6, 3);
-  g.add(new THREE.Mesh(mergeGeometries(parts), metal));
-
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(width + 10, deckY, 16), dark);
-  deck.position.set(0, deckY / 2, -1);
-  g.add(deck);
-
-  // the runway and the island at the end of it, edged with light
-  const high = 1.45, half = FIELD.runway, end = FIELD.islandZ;
-  const run = new THREE.Mesh(new THREE.BoxGeometry(half * 2, high, end - lipZ), dark);
-  run.position.set(0, high / 2, (end + lipZ) / 2);
-  const island = new THREE.Mesh(new THREE.CylinderGeometry(FIELD.islandR, FIELD.islandR, high, 48), dark);
-  island.position.set(0, high / 2, end);
-  g.add(run, island);
-  const edge = new THREE.MeshBasicMaterial({ toneMapped: false });
-  const meet = end - Math.sqrt(FIELD.islandR ** 2 - half ** 2);
-  for (const side of [-1, 1]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, meet - lipZ), edge);
-    strip.position.set(side * half, high - 0.1, (meet + lipZ) / 2);
-    g.add(strip);
-  }
-  const gap = Math.asin(half / FIELD.islandR);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(FIELD.islandR, 0.04, 6, 72, Math.PI * 2 - gap * 2), edge);
-  rim.rotation.set(Math.PI / 2, 0, -Math.PI / 2 + gap);
-  rim.position.set(0, high - 0.1, end);
-  g.add(rim);
-
+/** The Ribcage, modelled in Blender (art/festival/stage.py): ribs over the rig, the sound, the deck, the runway and the slab. One draw call. */
+export function buildStage(pal: Palette, fog: THREE.FogExp2): StageBuild {
+  const group = new THREE.Group(), n = (value: number) => ({ value }); let gone = false, blow = 0;
+  const mat = new THREE.ShaderMaterial({ vertexShader: STAGE_VERT, fragmentShader: STAGE_FRAG, side: THREE.DoubleSide, uniforms: {
+    uFit: n(1), uBass: n(0), uKick: n(0), uLevel: n(1), uT: n(0), uB: n(0), uBlow: n(0), uDust: n(0), uHeat: n(0), uFlood: n(0), uStrobe: n(0), uA: { value: pal.a }, uB2: { value: pal.b }, uC: { value: pal.c }, uFog: { value: fog.color }, uFogDensity: n(fog.density) } });
+  void loadStage().then((s) => {
+    if (gone) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(s.position, 4, true)); g.setAttribute("normal", new THREE.BufferAttribute(s.normal, 4, true)); g.setAttribute("aPaint", new THREE.BufferAttribute(s.paint, 4)); g.setIndex(new THREE.BufferAttribute(s.index, 1));
+    mat.uniforms.uFit.value = s.scale; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.layers.enable(1); group.add(m);
+  }).catch((e: unknown) => console.warn("The stage didn't load.", e));
   return {
-    group: g, trussY, deckY, lipZ, width,
-    update({ t, bass, kick, level }) {
-      const u = mat.uniforms;
-      u.uTime.value = t; u.uBass.value = bass; u.uKick.value = kick; u.uLevel.value = Math.max(0.06, level);
-      edge.color.copy(pal.c).multiplyScalar((0.35 + kick * 0.9) * Math.max(0.08, level));
+    group, trussY: 22, deckY: 2.2, lipZ: 6, width: 44, blow() { blow = 1; }, dispose() { gone = true; },
+    update(o) {
+      const u = mat.uniforms; blow *= Math.exp(-o.dt / 0.55);
+      u.uT.value = o.t; u.uB.value = o.beat; u.uBass.value = o.bass; u.uKick.value = o.kick; u.uLevel.value = Math.max(0.06, o.level); u.uBlow.value = blow; u.uDust.value = o.dust ? 1 : 0; u.uHeat.value = o.heat; u.uFlood.value = o.flood; u.uStrobe.value = o.strobe; u.uFogDensity.value = o.fog;
     },
   };
 }
@@ -105,20 +74,19 @@ export function buildStage(pal: Palette): StageBuild {
 // ------------------------------------------------------------------ moving-head beams
 
 const BEAM_VERT = /* glsl */ `
-  varying float vAlong; varying float vEdge; varying float vNear; varying vec3 vW;
+  varying float vAlong; varying vec3 vN; varying float vNear; varying vec3 vW;
   void main() {
     vAlong = -position.y;                       // 0 at the lamp, 1 at the far end
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vW = wp.xyz;
-    vec3 n = normalize(mat3(modelMatrix) * normal);
-    vec3 v = normalize(cameraPosition - wp.xyz);
-    vEdge = abs(dot(n, v));
+    vec3 s = vec3(dot(modelMatrix[0], modelMatrix[0]), dot(modelMatrix[1], modelMatrix[1]), dot(modelMatrix[2], modelMatrix[2]));
+    vN = mat3(modelMatrix) * (normal / s);      // the cone is stretched fifty times along its length: its sides have to know
     vNear = smoothstep(6.0, 26.0, distance(cameraPosition, wp.xyz)); // fade near the lens so the camera is never inside a beam
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 const BEAM_FRAG = /* glsl */ `
   uniform vec3 uColor; uniform float uIntensity, uTime;
-  varying float vAlong; varying float vEdge; varying float vNear; varying vec3 vW;
+  varying float vAlong; varying vec3 vN; varying float vNear; varying vec3 vW;
   float h3(vec3 p) { return fract(sin(dot(p, vec3(17.1, 113.7, 59.3))) * 43758.5); }
   float n3(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -129,9 +97,9 @@ const BEAM_FRAG = /* glsl */ `
     // haze drifting through the light: the beam reads as a solid shaft in smoke
     vec3 q = vW * 0.18 + vec3(uTime * 0.12, uTime * 0.05, -uTime * 0.08);
     float smoke = 0.45 + 0.75 * (0.6 * n3(q) + 0.4 * n3(q * 2.3));
-    float core = pow(abs(vEdge), 2.6);
+    float core = pow(abs(dot(normalize(vN), normalize(cameraPosition - vW))), 2.6);
     float fall = pow(abs(1.0 - vAlong), 1.6) * (1.0 + 2.5 * pow(abs(1.0 - vAlong), 12.0)); // hot spot at the lamp
-    float a = core * fall * smoke * uIntensity * vNear;
+    float a = 0.45 * core * fall * smoke * uIntensity * vNear;
     gl_FragColor = vec4(uColor * a, a);
   }`;
 

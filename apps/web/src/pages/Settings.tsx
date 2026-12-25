@@ -351,12 +351,12 @@ function InstallSection() {
           Gets its own icon, opens without browser tabs, and your phone's lock screen shows the song.
         </Setting>
         <Setting title="Festi for Android" control={
-          <a className="btn ghost" href="https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.apk">
+          <a className="btn ghost" href="https://github.com/mjbeefrags-web/FestiFy/releases/latest/download/Festi.apk">
             <Icon name="phone" />Download</a>}>
           Keeps playing with the screen off, on your own Wi-Fi too, with the song and its controls on the lock screen.
         </Setting>
         <Setting title="Festi for Windows" control={
-          <a className="btn ghost" href="https://github.com/mjbeefrags-web/ChillStation/releases/latest" target="_blank" rel="noreferrer">
+          <a className="btn ghost" href="https://github.com/mjbeefrags-web/FestiFy/releases/latest" target="_blank" rel="noreferrer">
             <Icon name="windows" />Download</a>}>
           Tray, media keys from any app, a mini player, start with Windows and copying playlists to a USB stick.
         </Setting>
@@ -414,7 +414,7 @@ function SoundSection() {
 }
 
 function FestivalSection() {
-  const { quality, world, photosafe, lyrics, surreal, haptics, liveSound, set } = useFestival();
+  const { quality, world, photosafe, lyrics, surreal, vice, haptics, liveSound, set } = useFestival();
   const qualities: { value: FestivalQuality; label: string }[] = [
     { value: "auto", label: "Auto" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" },
     { value: "high", label: "High" }, { value: "ultra", label: "Ultra" },
@@ -451,6 +451,12 @@ function FestivalSection() {
         </Setting>
         <Setting title="Set pieces" control={<Switch checked={surreal} label="Set pieces" onChange={(v) => set({ surreal: v })} />}>
           Black holes, supernovas, the giant behind the stage and the psychedelic picture effects. Off, you get a very good ordinary stage.
+        </Setting>
+        <Setting title="18+ scenes" control={
+          <Switch checked={vice} label="18+ scenes" onChange={(v) => {
+            if (!v || window.confirm("This adds people smoking, drinking and using drugs, needles included, and pictures that bend with them. Only turn it on if everybody watching is 18 or over. Turn it on?")) set({ vice: v });
+          }} />}>
+          Smoking, drinking and drugs, on stage and in the crowd, and what they do to the picture. Off unless you turn it on.
         </Setting>
         <Setting title="Live sound" control={<Switch checked={liveSound} label="Live sound" onChange={(v) => set({ liveSound: v })} />}>
           Inside the festival only: a crowd, a low hit under each drop, and songs that run into each other. Your files aren't changed.

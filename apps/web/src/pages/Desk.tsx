@@ -29,7 +29,7 @@ const HOLDS: [Lane, readonly string[]][] = [
 ];
 const FIRE: [Lane, string, string, number][] = [
   ["pyro", "flames", "Flames", 1.5], ["pyro", "co2", "Cold smoke", 1.5], ["pyro", "fireworks", "Fireworks", 3], ["pyro", "confetti", "Confetti", 5],
-  ["wild", "surfer", "Crowd surfer", 6], ["wild", "flare", "Flare", 6], ["wild", "meteor", "Meteor", 6], ["wild", "wave", "Crowd wave", 6],
+  ["wild", "surfer", "Crowd surfers", 6], ["wild", "dive", "Stage dive", 6], ["wild", "invade", "Stage invasion", 6], ["wild", "slab", "Head to the wall", 6], ["wild", "fists", "Fists", 6], ["wild", "indulge", "18+ scene", 6], ["wild", "flare", "Flare", 6], ["wild", "meteor", "Meteor", 6], ["wild", "wave", "Crowd wave", 6],
 ];
 
 function save(name: string, text: string, type: string): void {

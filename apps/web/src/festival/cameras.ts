@@ -1,5 +1,6 @@
 /** Eighteen places to shoot a live show from. Each is a function of how long the shot has been up, so a cut is just a name. Pure. */
 import type { ShotId } from "../show/plan";
+import { dive } from "./choreo";
 
 export interface CamCtx { since: number; beat: number; phase: number; energy: number; hero: { x: number; y: number; z: number }; seed: number; gentle: boolean; /** Phone held upright. */ tall: boolean }
 type V3 = [number, number, number];
@@ -33,4 +34,22 @@ export function view(shot: ShotId, c: CamCtx): View {
     case "orbit": { const a = t * 0.32 * s * flip + 0.8; return v([h.x + Math.sin(a) * 6.4, h.y + 2.5, h.z + Math.cos(a) * 6.4], [eye[0], eye[1] - 0.2, eye[2]], 54); }
     case "truss": return v([-12.5 * flip, 20.2, 5.4], [h.x + 2 * flip, h.y, h.z + 5], 52, { roll: 0.12 * flip });
   }
+}
+
+/** Things worth dropping the running order for. */
+export interface Moment { /** What the performer has stopped to do. */ acting: string | null; /** Seconds into a stage invasion, or -1. */ invasion: number; /** 0..1 through somebody's dive off the runway, or -1. */ dive: number; hero: { x: number; y: number; z: number; face: number }; gentle: boolean }
+
+/** Where the camera goes for something nobody planned. null: leave it to the show. */
+export function moment(m: Moment): View | null {
+  const v = (pos: V3, look: V3, fov: number, shake = 0.02): View => ({ pos, look, fov, roll: 0, shake: m.gentle ? 0 : shake, fish: 0, among: false }), h = m.hero;
+  if (m.acting === "a.wall") return v([-9.7, 4.5, 4.6], [-13.9, 3.85, 1.25], 44, 0.04);
+  if (m.acting) { // a couple of steps in front of them, a little to one side
+    const a = h.face + 0.42, r = m.acting === "a.fists" ? 4.2 : 3.1, low = m.acting === "x.needle";
+    return v([h.x + Math.sin(a) * r, h.y + (low ? 1.5 : 1.95), h.z + Math.cos(a) * r], [h.x, h.y + (low ? 1.05 : 1.6), h.z], 46, 0.03);
+  }
+  const g = m.dive >= 0 ? dive(m.dive) : null;
+  if (g) return m.dive < 0.45 ? v([2.6, g.y + 2.5, g.z + 8], [g.x, g.y + 1.2, g.z], 44) : v([6.2, 4.6, 61.5], [g.x, g.y + 0.9, g.z], 46);
+  if (m.invasion >= 0.6 && m.invasion < 6.5) return v([1.2, 4.3, 14.2], [9.5, 2.3, 6.6], 60, 0.04);
+  if (m.invasion >= 13.5 && m.invasion < 18) return v([-1.4, 3.9, 18.5], [-7.6, 3, 8.5], 58, 0.04);
+  return null;
 }

@@ -13,18 +13,16 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.1.0",
+  version: "3.2.0",
   slides: [
-    { art: "hello", title: "Every song has its own show",
-      say: "Hey, it's Nova. The festival just got a lot bigger. Festi listens to each song and builds it a show of its own: lights, screens, cameras and big moments, all timed to the recording." },
-    { art: "stage", title: "A whole new stage",
-      say: "There's a giant screen at the back, towers of screens at the sides, and dancers moving on the beat. Look up and you'll catch galaxies, black holes and purple supernovas." },
-    { art: "show", title: "Filmed like a live stream",
-      say: "The show is filmed from eighteen angles, from the pit to the back of the field. Let it cut between them, or pick your own." },
-    { art: "tune", title: "Run it yourself", rows: ["Every cue on a timeline", "Flames, fireworks, blackout", "Change any song's show", "Play a headline set"],
-      say: "Open the control desk from the Festival tab. You can see every cue, take over by hand, change a song's show, or play a headline set made from your own library." },
-    { art: "pit", title: "It stays out of your way",
-      say: "The festival doesn't play behind the app any more. Watch its button instead. The ring builds up to the drop, so you know when to jump in. Photosafe is on, and it now watches the whole picture. See you in there." },
+    { art: "hello", title: "The festival has real people in it",
+      say: "Hey, it's Nova. Every person at the festival is new. They were modelled and animated in Blender, from the performer to the people next to you in the crowd, and they all move on the beat." },
+    { art: "stage", title: "The Ribcage",
+      say: "There's a new stage. Steel ribs arch over the whole rig, light climbs them on every beat, and the speakers move with the bass." },
+    { art: "pit", title: "It gets out of hand",
+      say: "Fans climb on stage, lose it next to the performer and dive back into the crowd. On some drops the performer puts their head to the wall. The cameras cut to all of it." },
+    { art: "tune", title: "Set it off yourself", rows: ["Stage invasion", "Stage dive", "Head to the wall", "Crowd surfers"],
+      say: "Open the control desk from the Festival tab and fire any of these when you like. There's also an eighteen plus switch in Settings for drink and drug scenes. It's off unless you turn it on. See you in there." },
   ],
 };
 

@@ -71,6 +71,7 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
       const fest = new Festival(canvas, { quality: resolveQuality(prefs.quality), photosafe: prefs.photosafe, ride: ride ?? prefs.ride, gentle: reduced });
       fest.lyrics = prefs.lyrics;
       fest.surreal = prefs.surreal;
+      fest.vice = prefs.vice;
       const source = new AppSource();
       setActiveFestival(fest, source);
       const nowOn = (key: string | undefined) => { if (key) newSong(seedOf(key)); };
@@ -96,6 +97,7 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
         if (s.photosafe !== prev.photosafe) fest.photosafe = s.photosafe;
         if (s.lyrics !== prev.lyrics) fest.lyrics = s.lyrics;
         if (s.surreal !== prev.surreal) fest.surreal = s.surreal;
+        if (s.vice !== prev.vice) fest.vice = s.vice;
         if (!ride && s.ride !== prev.ride) fest.ride = s.ride;
       });
       const onResize = () => fest.resize();

@@ -23,17 +23,17 @@ import type { Cue as ShowCue, FormationId, LightId, LiveLook, MoveId, ScreenId, 
 import type { Frame, ShowRunner } from "../show/runner";
 import { type TransitionKind } from "../show/transitions";
 import { autoTreatment } from "../show/treatment";
-import { view } from "./cameras";
-import { MARK } from "./choreo";
+import { moment, view } from "./cameras";
+import { lead, MARK, SLAB, VICE } from "./choreo";
 import { Cosmos } from "./cosmos";
-import { Crowd } from "./crowd";
+import { Crowd, FIELD_LAYER } from "./crowd";
 import { Company } from "./dancers";
 import { buildStage, type StageBuild, Confetti, floorWash, Haze, Lasers, MovingHeads, Sky, softTexture, Strobes, type Palette } from "./fixtures";
 import { FlameJets, lensPass, WetDeck } from "./look";
 import { co2, Fireworks, gerb, Particles, pyro } from "./particles";
 import { Psyche } from "./psyche";
 import { FlashGuard } from "./flashguard";
-import { feltKick, lamp, realTime, searchSpot } from "./rig";
+import { feltKick, HALF_TIME, lamp, realTime, searchSpot } from "./rig";
 import { Screens } from "./screens";
 import { SetPieces } from "./setpieces";
 import { Swarm } from "./swarm";
@@ -63,16 +63,14 @@ export const WORLDS: Record<string, [string, string, string]> = {
 // wet: reflection texture width for the glossy stage floor (0 = matte floor)
 // swarm: side of the GPU particle texture (side² motes of light; 0 = off)
 // screen: width of the picture on the back screen. feed: width of the live camera's picture.
-const TIERS: Record<Quality, { crowd: number; heads: number; particles: number; confetti: number; bloom: boolean; dpr: number; haze: number; wet: number; lens: boolean; swarm: number; dancers: number; screen: number; feed: number }> = {
-  ultra: { crowd: 7000, heads: 28, particles: 16000, confetti: 2000, bloom: true, dpr: 2, haze: 14, wet: 1024, lens: true, swarm: 256, dancers: 18, screen: 1024, feed: 640 },
-  high: { crowd: 4400, heads: 22, particles: 12000, confetti: 1400, bloom: true, dpr: 1.5, haze: 10, wet: 768, lens: true, swarm: 160, dancers: 16, screen: 768, feed: 512 },
-  medium: { crowd: 2600, heads: 16, particles: 8000, confetti: 900, bloom: true, dpr: 1, haze: 8, wet: 512, lens: true, swarm: 96, dancers: 12, screen: 512, feed: 384 },
-  low: { crowd: 1000, heads: 10, particles: 4000, confetti: 500, bloom: false, dpr: 0.75, haze: 4, wet: 0, lens: false, swarm: 0, dancers: 8, screen: 320, feed: 192 },
+const TIERS: Record<Quality, { crowd: number; heads: number; particles: number; confetti: number; bloom: boolean; dpr: number; haze: number; wet: number; lens: boolean; swarm: number; dancers: number; screen: number; feed: number; /** How far off (metres) people are still drawn in full, then in half detail. */ near: [number, number]; people: 0 | 1 }> = {
+  ultra: { crowd: 7000, heads: 28, particles: 16000, confetti: 2000, bloom: true, dpr: 2, haze: 14, wet: 1024, lens: true, swarm: 256, dancers: 18, screen: 1024, feed: 640, near: [9, 26], people: 0 },
+  high: { crowd: 4400, heads: 22, particles: 12000, confetti: 1400, bloom: true, dpr: 1.5, haze: 10, wet: 768, lens: true, swarm: 160, dancers: 16, screen: 768, feed: 512, near: [6, 17], people: 0 },
+  medium: { crowd: 2600, heads: 16, particles: 8000, confetti: 900, bloom: true, dpr: 1, haze: 8, wet: 512, lens: true, swarm: 96, dancers: 12, screen: 512, feed: 384, near: [4.5, 12], people: 0 },
+  low: { crowd: 1000, heads: 10, particles: 4000, confetti: 500, bloom: false, dpr: 0.75, haze: 4, wet: 0, lens: false, swarm: 0, dancers: 8, screen: 320, feed: 192, near: [2.6, 9], people: 1 },
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** What the performer does in each part of a song. */
-const LEAD: Record<Section, MoveId> = { intro: "still", verse: "bounce", chorus: "wave", build: "reach", drop: "headbang", break: "still", outro: "reach" };
 /** The angles the cameras on stage cut between for the screens. */
 const FEED: ShotId[] = ["stage", "long", "orbit", "rail", "stage", "fisheye"];
 /** Ideas that happen above the stage: the ring gets out of their way. */
@@ -160,12 +158,18 @@ export class Festival {
   /** 0..1 bullet-time: the last beat before a drop freezes while the camera drifts round. */
   private bullet = 0;
   private bulletAngle = 0;
-  private frozenPhase = 0;
+  private frozenBeat = 0;
   /** The set pieces, skies and picture effects (Settings). Off: a very good ordinary stage. */
   surreal = true;
   /** 0..1 flash of attention on an ad-lib: beams snap to centre stage, LED stutters. */
   private accent = 0;
   private lastAccent = -9;
+  /** 18+: smoking, drinking and drugs, on stage and off, and what they do to the picture. Off unless somebody turns it on. */
+  vice = false;
+  /** 0..1 how far gone the performer is, and seconds of smoke left to let out. */
+  private high = 0; private puffIn = 0;
+  /** A knock from something hard being hit. */
+  private jolt = 0;
   /** Words round the Band. */
   lyrics = true;
   private look = new THREE.Vector3();
@@ -211,6 +215,7 @@ export class Festival {
     this.setWorld(opts.world ?? "Main Stage");
     this.pal.a.copy(this.palTarget.a); this.pal.b.copy(this.palTarget.b); this.pal.c.copy(this.palTarget.c);
     this.build();
+    this.camera.layers.enable(FIELD_LAYER);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.45, 0.5);
@@ -248,9 +253,8 @@ export class Festival {
     s.add(ground);
     this.wash = floorWash(this.tex);
     s.add(this.wash);
-    this.stage = buildStage(this.pal);
+    this.stage = buildStage(this.pal, s.fog as THREE.FogExp2);
     s.add(this.stage.group);
-    this.stage.group.traverse((o) => o.layers.enable(1));
     if (this.tier.wet) {
       this.wet = new WetDeck(this.stage, this.tier.wet);
       s.add(this.wet.mesh);
@@ -268,8 +272,9 @@ export class Festival {
     }
     this.screens = new Screens(this.renderer, this.pal, { width: this.tier.screen, feed: this.tier.feed });
     s.add(this.screens.group);
-    this.company = new Company(this.tier.dancers, this.pal);
-    s.add(this.company.mesh);
+    this.company = new Company(this.tier.dancers, this.pal, this.tier.people);
+    this.company.onBlow = (where) => { if (where === "wall") this.stage.blow(); this.jolt = where === "wall" ? 1 : 0.5; };
+    s.add(this.company.group);
     this.heads = new MovingHeads(this.tier.heads, this.stage);
     s.add(this.heads.group);
     this.heads.group.traverse((o) => o.layers.enable(1));
@@ -278,7 +283,7 @@ export class Festival {
     s.add(this.lasers.group);
     this.strobes = new Strobes(this.stage);
     s.add(this.strobes.group);
-    this.crowd = new Crowd(this.tier.crowd, this.pal, s.fog as THREE.FogExp2);
+    this.crowd = new Crowd(this.tier.crowd, this.pal, s.fog as THREE.FogExp2, this.tier.near);
     s.add(this.crowd.group);
     this.pieces = new SetPieces(this.pal, this.crowd, this.tier.crowd >= 2600);
     s.add(this.pieces.group);
@@ -482,6 +487,12 @@ export class Festival {
       }
     }
 
+    // --- what nobody could plan for: every drop is either a stage invasion or a head through the slab, and in the quiet parts, if you've allowed it…
+    if (s.playing && s.onBar && this.surreal) {
+      if (sec === "drop" && s.sectionBar === 4) { if (this.drops % 2) this.company.invade(this.drops * 31 + s.bar); else this.rampage(); }
+      if (this.vice && s.sectionBar === 2 && (sec === "break" || sec === "intro" || sec === "outro" || (sec === "verse" && s.bar % 2 === 0))) this.indulge(s.bar);
+    }
+
     // --- light. "dark" is the two beats before a drop; the rig also goes out under the void.
     const L = f.state.light, dark = L?.kind === "dark";
     this.light = this.soloFor > 0 ? "single" : (L?.kind as LightId) ?? "low";
@@ -492,7 +503,7 @@ export class Festival {
     const lastBeat = sec === "build" && s.sectionBar === s.sectionBars - 1 && s.onBeat && s.beat % 4 === 3;
     if (lastBeat && s.playing) {
       // bullet-time on the very last beat: freeze, drift round, then the drop hits
-      if (s.scripted && !this.gentle && this.surreal) { this.bullet = 1; this.frozenPhase = s.beatPhase; }
+      if (s.scripted && !this.gentle && this.surreal) { this.bullet = 1; this.frozenBeat = s.beat + s.beatPhase; }
     }
     if (s.onBar) this.colorStep++;
 
@@ -510,7 +521,7 @@ export class Festival {
 
     // --- the crowd
     const C = f.state.crowd?.kind ?? "bounce", ease = (from: number, to: number, k: number) => from + (to - from) * (1 - Math.exp(-dt / k));
-    this.crowd.handsUp = { wait: 0.04, bounce: 0.15, hands: 0.6, rise: progress * 0.8, jump: 0.85, pit: 0.7, lights: 0.14, down: 0 }[C] ?? 0.15;
+    this.crowd.feel(this.darkFor > 0 || !s.playing ? "wait" : C);
     this.crowd.crouch = ease(this.crowd.crouch, C === "down" ? 1 : 0, C === "down" ? 0.5 : 0.08);
     const size = 2.6 + this.rage * 3;
     this.crowd.pit = C === "rise" && progress > 0.35 ? size * Math.min(1, (progress - 0.35) * 2) : C === "down" ? size : C === "pit" ? size * 0.75 : 0;
@@ -525,12 +536,37 @@ export class Festival {
   /** One of the things nobody planned. */
   private happen(c: ShowCue): void {
     const seed = Math.round(c.t * 10);
-    if (c.kind === "surfer") this.company.surf(seed);
+    if (c.kind === "surfer") { this.company.surf(seed); this.company.surf(seed + 1); }
+    else if (c.kind === "invade") this.company.invade(seed);
+    else if (c.kind === "slab") this.rampage();
+    else if (c.kind === "fists") this.company.act("a.fists", 12);
+    else if (c.kind === "indulge") { if (this.vice) this.indulge(seed); else return; }
     else if (c.kind === "dive") this.company.dive();
     else if (c.kind === "meteor") this.cosmos.comet(seed);
     else if (c.kind === "wave") this.waveAt = 0;
     else this.wild.go(c.kind, seed);
     this.lastCue = c.why;
+  }
+
+  /** Head to the slab. Out on the runway it's too far to run, so they take it out on themself. */
+  private rampage(): void { if (this.company.hero.z < 12 && this.pieces.lift < 0.5) this.company.act("a.wall", 12, SLAB); else this.company.act("a.fists", 12); }
+
+  /** 18+. The performer stops to have something, and the picture goes with them. */
+  private indulge(seed: number): void {
+    const v = VICE[((seed % VICE.length) + VICE.length) % VICE.length];
+    this.company.act(v.move, v.beats, v);
+    this.lastCue = "18+ scene";
+  }
+
+  /** Smoke from what they're holding, and what they breathe out. */
+  private smoke(dt: number, beat: number): void {
+    const what = this.company.acting, on = what !== null && what.startsWith("x.");
+    const to = on && this.vice ? 1 : 0; this.high = Math.max(0, Math.min(1, this.high + (to ? dt / 6 : -dt / 22)));
+    if (!this.vice) this.high = 0;
+    this.puffIn -= dt; if (what !== "x.smoke" || this.puffIn > 0) return;
+    this.puffIn = 0.07; const p = ((beat % 8) + 8) % 8, out = p > 4.4 && p < 6.6, at = out ? this.company.mouth() : this.company.ember(); if (!at) return;
+    const f = this.company.hero.face, r = () => Math.random() - 0.5;
+    for (let i = 0; i < (out ? 4 : 1); i++) this.particles.spawn({ x: at.x, y: at.y, z: at.z, vx: out ? Math.sin(f) * 1.5 + r() * 0.6 : r() * 0.1, vy: out ? 1 + r() * 0.5 : 0.5, vz: out ? Math.cos(f) * 1.5 + r() * 0.6 : r() * 0.1, r: 0.05, g: 0.05, b: 0.058, life: out ? 1.8 : 1.2, size: out ? 0.32 : 0.07, gravity: 0.25, drag: 1.6, grow: out ? 1.8 : 1.2 });
   }
 
   /** Pick a camera yourself, or "auto" to follow the show. */
@@ -564,7 +600,7 @@ export class Festival {
     const pal = [this.pal.a, this.pal.b, this.pal.c];
 
     this.accent *= Math.pow(0.5, dt / 0.15);
-    const b = s.beat + s.beatPhase, passed = b - this.beatNow, jumped = Math.abs(passed) > 2;
+    const b = s.beat + s.beatPhase, half = s.bpm > HALF_TIME ? 0.5 : 1, passed = b - this.beatNow, jumped = Math.abs(passed) > 2;
     this.beatNow = b;
 
     // --- the big ideas running now
@@ -594,12 +630,13 @@ export class Festival {
     // --- the company
     const [formation, move] = (f.state.dancers?.kind ?? "off:still").split(":") as [FormationId, MoveId];
     this.company.go(formation, jumped);
-    const heroAt = formation === "ring" ? { x: 0, z: 46 } : formation === "runway" ? { x: 0, z: 26 + Math.sin(b / 10) * 14 } : { x: MARK.x, z: MARK.z };
+    const heroAt = this.pieces.lift > 0.2 ? { x: MARK.x, z: MARK.z } : formation === "ring" ? { x: 0, z: 46 } : formation === "runway" ? { x: 0, z: 26 + Math.sin(b / 10) * 14 } : { x: MARK.x, z: MARK.z };
     this.company.lift = this.pieces.lift;
     this.company.giant = this.pieces.level.giant;
     const solo = this.light === "single" ? 1 : 0;
-    this.company.update({ dt, beat: b, beats: Math.max(0, Math.min(2, passed)), kick: k, energy: e, vocal: s.vocal, move, heroMove: s.playing ? LEAD[sec] : "still", heroAt, level: M, flood: this.flood, heat: Math.min(1, this.flames.heat + this.pieces.level.ritual * 0.7),
-      strobe: this.strobe, solo, nova: cosmos.glow, calm: this.gentle, snap: jumped });
+    this.company.update({ dt, beat: b * half, beats: Math.max(0, Math.min(2, passed)), kick: k, vocal: s.vocal, move, heroMove: s.playing ? lead(sec, s.sectionBar * 4 + s.beat % 4, this.rage, this.drops + s.bar - s.sectionBar) : "a.stand", heroAt, level: M, flood: this.flood, heat: Math.min(1, this.flames.heat + this.pieces.level.ritual * 0.7),
+      strobe: this.strobe, solo, nova: cosmos.glow, snap: jumped });
+    this.smoke(dt, b);
 
     // --- moving heads: the light cue says what they're doing, rig.ts says where that points each one
     this.wild.update(t, dt, { level: M, kick: k });
@@ -663,7 +700,7 @@ export class Festival {
     // Wet stage: glossier under the drop, flames light it up too
     this.wet?.update(t, (0.45 + e * 0.25 + (sec === "drop" ? 0.15 : 0)) * Math.min(1.1, M + this.flames.heat * 0.5));
     this.flames.update(t, dt);
-    this.stage.update({ t, bass: s.bass, kick: k, level: M });
+    this.stage.update({ t, dt, beat: b * half, bass: s.bass, kick: k, level: M, heat: Math.min(1, this.flames.heat), flood: this.flood, strobe: this.strobe, fog: (this.scene.fog as THREE.FogExp2).density, dust: this.vice });
     this.band.update({ t, dt, songT: s.t, energy: e, kick: k, sway: Math.sin(s.beat + s.beatPhase), tension: this.tension, level: Math.min(1.15, M + 0.1) * (1 - this.voidness * 0.9), words: this.lyrics ? s.words : null, still: this.gentle, away: HIGH.some((c) => this.pieces.level[c] > 0.2 || want[c]) });
     if (this.band.impact > 0.98) {
       this.onFeel?.("slam");
@@ -682,20 +719,25 @@ export class Festival {
     const slow = 1 - this.bullet * 0.92;
     const fdt = dt * slow;
     this.crowd.update({
-      t, dt, beatPhase: this.bullet > 0.5 ? this.frozenPhase : s.beatPhase, energy: e, kick: k * slow, slow,
-      hop: this.darkFor > 0 || !s.playing ? 0 : ({ jump: 0.75 + this.rage * 0.6, pit: 0.65 + this.rage * 0.5, hands: 0.4 } as Record<string, number>)[f.state.crowd?.kind ?? ""] ?? 0,
+      t, dt, beat: (this.bullet > 0.5 ? this.frozenBeat : b) * half, beats: Math.max(0, Math.min(2, passed)),
       glow: Math.min(1.2, M) * (0.6 + e * 0.95) * (1 - this.voidness * 0.8) + cosmos.glow * 0.7, flood: this.flood, heat: Math.min(1, this.flames.heat + this.wild.heat * 0.35 + this.pieces.level.ritual * 0.4), strobe: this.strobe, fog: (this.scene.fog as THREE.FogExp2).density * 1.6,
     });
     this.fireworks.update(fdt);
     this.particles.update(fdt);
     this.confetti.update(fdt, t);
 
+    this.crowd.vice = this.vice;
     if (this.ride === "watch") this.watchCamera(s, dt); else { this.psyche.fish = 0; this.yourCamera(s, dt); }
+    this.crowd.sort(this.camera);
 
     // --- what happens to the picture
     const P = this.psyche;
     for (const x of ["trails", "kaleido", "melt", "glitch", "vhs", "thermal", "fisheye"] as const) P.want[x] = 0;
     if (big) for (const { cue, u } of f.active) if (cue.lane === "fx") P.want[cue.kind as "trails"] = cue.level * Math.min(1, (1 - u) * 6);
+    if (this.high > 0.02) {
+      const w = this.high * (0.75 + 0.25 * Math.sin(b * 0.39)), more = (x: "trails" | "melt" | "kaleido", v: number) => { P.want[x] = Math.max(P.want[x] ?? 0, v); };
+      more("trails", w * 0.75); more("melt", w * 0.5); if (this.high > 0.7) more("kaleido", (this.high - 0.7) * 0.6);
+    }
     P.tick(dt, t, b, k, real);
 
     // keep colour in the drop: bloom glows, it does not white out
@@ -796,7 +838,8 @@ export class Festival {
     const cue = this.now.state.camera, shot = this.onAir, id = this.shot === "auto" ? `${cue?.id}${shot}` : shot;
     if (id !== this.cutId) { this.cutId = id; this.cutAt = t; }
     const since = this.shot === "auto" && this.show && cue ? Math.max(0, s.t - cue.t) : t - this.cutAt;
-    const v = view(shot, { since, beat: s.beat, phase: s.beatPhase, energy: s.energy, hero: this.company.hero, seed: cue ? Math.round(cue.t * 3) : 0, gentle: calm, tall: camera.aspect < 0.8 });
+    const c = this.company, extra = this.shot === "auto" ? moment({ acting: c.acting, invasion: c.invaded, dive: c.diving, hero: c.hero, gentle: calm }) : null;
+    const v = extra ?? view(shot, { since, beat: s.beat, phase: s.beatPhase, energy: s.energy, hero: this.company.hero, seed: cue ? Math.round(cue.t * 3) : 0, gentle: calm, tall: camera.aspect < 0.8 });
     this.riding = 0;
     this.punch *= Math.pow(0.5, dt / 0.6);
     this.kickNudge *= Math.pow(0.5, dt / 0.12);
@@ -805,7 +848,8 @@ export class Festival {
     this.look.set(...v.look);
     this.crowd.you(v.among ? { x: v.pos[0], z: v.pos[2], room: 0.9, lift: 0 } : null);
     // a person is holding it: slow drift, plus a knock on the kick
-    const w = v.shake, knock = calm ? 0 : (drop ? s.kick * (0.03 + w * 0.8) : 0) + this.band.impact * 0.3;
+    this.jolt *= Math.exp(-dt / 0.12);
+    const w = v.shake, knock = calm ? 0 : this.jolt * 0.05 + (drop ? s.kick * (0.03 + w * 0.8) : 0) + this.band.impact * 0.3;
     camera.position.x += (Math.sin(t * 1.7) + Math.sin(t * 3.1 + 1) * 0.5) * w + (Math.random() - 0.5) * knock;
     camera.position.y += (Math.sin(t * 2.3 + 2) + Math.sin(t * 4.1) * 0.4) * w * 0.7 + (Math.random() - 0.5) * knock;
     if (v.among && !calm) camera.position.y += Math.pow(Math.max(0, Math.sin(s.beatPhase * Math.PI)), 2) * (0.04 + s.energy * 0.1) * (drop ? 1.6 : 1) - this.crowd.crouch * 0.6;
@@ -845,7 +889,7 @@ export class Festival {
     this.wet?.dispose();
     this.band.dispose();
     this.screens.dispose();
-    this.company.dispose();
+    this.company.dispose(); this.crowd.dispose(); this.stage.dispose();
     this.psyche.dispose();
     this.swarm?.dispose();
     this.composer.dispose(); this.guard.dispose();

@@ -29,6 +29,7 @@ interface Prefs {
   world: string; // "show" = the colours of each song's own show, "album" = from the cover, or a name from WORLDS
   photosafe: boolean;
   lyrics: boolean; // the floating lyric hologram in the Festival view
+  vice: boolean; // 18+: smoking, drinking and drugs in the show. Off until somebody turns it on
   surreal: boolean; // portals to other worlds on drops, the giant performer, bullet-time
   ride: Ride; // stand in the pit, get carried over it, or watch from the cameras
   liveSound: boolean; // crowd, risers and planned transitions while you're inside
@@ -48,7 +49,7 @@ export const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers
 export const isPhone = typeof matchMedia !== "undefined" && (matchMedia("(max-width: 767px)").matches || matchMedia("(pointer: coarse)").matches);
 
 function load(): Prefs {
-  const base: Prefs = { quality: "auto", world: "show", photosafe: true, lyrics: true, surreal: true, liveSound: true, ride: reduced ? "watch" : "pit", haptics: true, visits: 0 };
+  const base: Prefs = { quality: "auto", world: "show", photosafe: true, lyrics: true, surreal: true, vice: false, liveSound: true, ride: reduced ? "watch" : "pit", haptics: true, visits: 0 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<Prefs>;
     // before every song had its own show, "from the cover" was simply the default, not a choice
@@ -64,8 +65,8 @@ export const useFestival = create<FestivalState>((set, get) => ({
   full: false,
   set(p) {
     set(p);
-    const { quality, world, photosafe, lyrics, surreal, ride, haptics, visits, liveSound } = get();
-    localStorage.setItem(KEY, JSON.stringify({ quality, world, photosafe, lyrics, surreal, ride, haptics, visits, liveSound }));
+    const { quality, world, photosafe, lyrics, surreal, vice, ride, haptics, visits, liveSound } = get();
+    localStorage.setItem(KEY, JSON.stringify({ quality, world, photosafe, lyrics, surreal, vice, ride, haptics, visits, liveSound }));
   },
   setFull(full) {
     if (full && !get().full) get().set({ visits: get().visits + 1 });
