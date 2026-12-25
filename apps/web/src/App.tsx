@@ -39,6 +39,7 @@ import { SoundPage } from "./pages/Sound";
 import { SuggestPage } from "./pages/Suggest";
 
 const Stage = lazy(() => import("./components/Stage"));
+const DeskPage = lazy(() => import("./pages/Desk"));
 
 export function App() {
   const system = useSystem();
@@ -94,6 +95,7 @@ function Station() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/festival" element={<FestivalPage />} />
+              <Route path="/desk" element={<Suspense fallback={<Loading />}><DeskPage /></Suspense>} />
               <Route path="/liked" element={<LikedPage />} />
               <Route path="/album/:id" element={<AlbumPage />} />
               <Route path="/playlist/:id" element={<PlaylistPage />} />

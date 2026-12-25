@@ -57,6 +57,11 @@ export class WetDeck {
     this.mesh.position.set(0, stage.deckY + 0.01, -1);
     this.mat = this.mesh.material as THREE.ShaderMaterial;
   }
+  /** Leave this out of the reflection. */
+  hide(o: THREE.Object3D): void {
+    const draw = this.mesh.onBeforeRender;
+    this.mesh.onBeforeRender = (...a) => { const was = o.visible; o.visible = false; draw.apply(this.mesh, a); o.visible = was; };
+  }
   update(t: number, gloss: number): void {
     this.mat.uniforms.uTime.value = t;
     this.mat.uniforms.uGloss.value = gloss;
@@ -92,7 +97,7 @@ const FLAME_FRAG = /* glsl */ `
     float t = uTime * 3.2 + uSeed * 10.0;
     // turbulent, rising flame body
     float n = fbm(vec2(uv.x * 3.0, uv.y * 2.2 - t));
-    float width = mix(0.42, 0.06, pow(uv.y, 0.8)) * (0.75 + 0.5 * n);
+    float width = mix(0.42, 0.06, pow(abs(uv.y), 0.8)) * (0.75 + 0.5 * n);
     float body = smoothstep(width, width * 0.25, abs(uv.x - 0.5 + (n - 0.5) * 0.25 * uv.y));
     float top = smoothstep(1.0, 0.35 + 0.3 * n, uv.y);   // ragged tip
     float a = body * top * uLife;

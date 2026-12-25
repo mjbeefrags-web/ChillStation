@@ -5,6 +5,8 @@ import { albumMenu, newPlaylist, playlistMenu } from "../lib/actions";
 import { openMenu } from "./ui";
 import { plural } from "../lib/format";
 import { isDesktop } from "../lib/native";
+import { alive } from "../player/vibe";
+import { FestRing } from "./FestRing";
 import { Icon } from "./Icon";
 import { Art, Mosaic } from "./tracks";
 
@@ -185,7 +187,11 @@ const TABS = [
 export function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
-      {TABS.map((n) => <NavLink key={n.to} to={n.to} end={n.to === "/"}><Icon name={n.icon} />{n.label}</NavLink>)}
+      {TABS.map((n) => (
+        <NavLink key={n.to} to={n.to} end={n.to === "/"}>
+          {n.to === "/festival" ? <span className="festTab" ref={alive}><FestRing /><Icon name={n.icon} /></span> : <Icon name={n.icon} />}{n.label}
+        </NavLink>
+      ))}
     </nav>
   );
 }

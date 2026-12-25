@@ -1,0 +1,90 @@
+/* The control desk. The timeline is lit in the song's own three colours (--a, --b, --c); the rest stays out of the way. */
+.deskPage { --a: var(--lamp); --b: var(--flare); --c: var(--moon); display: grid; gap: 20px; }
+.deskTop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.deskTop h1 { margin: 0; flex: 1 1 240px; }
+.deskSong { flex: 0 1 300px; min-width: 0; }
+.deskSong select { width: 100%; height: 40px; text-overflow: ellipsis; }
+.deskPage .btn[aria-pressed="true"] { background: var(--moon); color: var(--night); border-color: var(--moon); }
+
+.deskRig { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(250px, 1fr); gap: 20px; align-items: stretch; }
+.deskView { position: relative; aspect-ratio: 16 / 9; min-height: 100%; width: 100%; border-radius: var(--r-card); overflow: hidden; background: #07060d; }
+.deskCanvas, .deskCanvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.deskView[data-performing] { position: fixed; inset: 0; z-index: 90; width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; }
+:root:has(.deskView[data-performing]) .shell { z-index: 95; } /* over the player bar */
+.deskView[data-performing] .deskOn { display: none; }
+.deskView[data-performing] .deskFull { opacity: .25; }
+.deskView[data-performing] .deskFull:is(:hover, :focus-visible) { opacity: 1; }
+.deskOn { position: absolute; left: 16px; bottom: 12px; margin: 0; right: 70px; text-shadow: 0 1px 6px #000, 0 0 2px #000; font-size: var(--step--1); }
+.deskOn strong { display: block; font: 750 var(--step-2)/1.1 var(--font-display); }
+.deskFull { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; background: rgb(8 8 20 / .6); }
+.deskDebug { position: absolute; inset: 12px auto auto 12px; max-width: calc(100% - 24px); margin: 0; padding: 10px 12px; border-radius: 8px; background: rgb(4 4 12 / .78); font: 500 12px/1.5 var(--font-ui); font-variant-numeric: tabular-nums; white-space: pre-wrap; pointer-events: none; }
+
+.deskHands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-content: start; }
+.deskMaster, .deskFire { grid-column: 1 / -1; }
+.deskMaster { display: flex; align-items: center; gap: 12px; }
+.deskMaster label { flex: 1; display: grid; grid-template-columns: auto 1fr 4ch; gap: 10px; align-items: center; font-weight: 650; }
+.deskMaster b { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; color: var(--fog); }
+.deskPage input[type="range"] { accent-color: var(--lamp); width: 100%; min-width: 0; }
+.deskField { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; font-size: var(--step--1); color: var(--fog); align-content: start; }
+.deskField legend { padding: 0; margin-bottom: 4px; }
+.deskField .select { display: flex; }
+.deskField select, .deskField > input:not([type]) { width: 100%; height: 40px; border-radius: 10px; background: var(--dusk-2); border: 1px solid var(--haze); color: var(--moon); font-weight: 600; text-overflow: ellipsis; }
+.deskField > input:not([type]) { padding: 0 12px; font-weight: 500; font-size: var(--step-0); }
+.deskField[data-held] select { border-color: var(--lamp); color: var(--lamp-hi); }
+.deskFire { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.deskFire button { min-height: 44px; border-radius: 10px; font-weight: 650; font-size: var(--step--1); background: color-mix(in srgb, var(--haze) 55%, transparent); transition: background-color .15s, transform .1s; }
+.deskFire button:hover:not(:disabled) { background: var(--haze); }
+.deskFire button:active:not(:disabled) { transform: scale(.97); background: var(--lamp); color: var(--lamp-ink); }
+
+/* ---- the timeline */
+.deskLine { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 12px; }
+.deskLineNames { display: grid; grid-template-rows: 72px repeat(12, 26px); }
+.deskClock { align-self: center; font: 750 var(--step-1)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.deskLaneName { display: flex; align-items: center; gap: 8px; font-size: var(--step--1); color: var(--fog); cursor: pointer; white-space: nowrap; }
+.deskLaneName input { accent-color: var(--lamp); width: 15px; height: 15px; margin: 0; }
+.deskLineBody { position: relative; display: grid; grid-template-rows: 72px repeat(12, 26px); cursor: crosshair; user-select: none; }
+.deskShape { position: relative; }
+.deskShape svg { position: absolute; inset: 18px 0 0; width: 100%; height: 54px; }
+.deskShape path { fill: color-mix(in srgb, var(--a) 62%, var(--dusk)); }
+.deskPart { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgb(255 255 255 / .16); overflow: hidden; pointer-events: none; }
+.deskPart i { position: absolute; bottom: 3px; left: 5px; font-style: normal; font-size: 11px; font-weight: 600; color: var(--moon); text-shadow: 0 1px 3px #000; }
+.deskDrop { position: absolute; top: 0; height: 18px; padding: 0 7px; font-size: 11px; font-weight: 700; line-height: 18px; background: var(--c); color: #14101f; border-radius: 0 6px 6px 0; white-space: nowrap; z-index: 1; }
+.deskDrop:hover { z-index: 2; }
+.deskLane { position: relative; border-top: 1px solid color-mix(in srgb, var(--haze) 45%, transparent); }
+.deskLane[data-off] { opacity: .25; }
+.deskLane button { position: absolute; top: 3px; bottom: 3px; min-width: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--b) calc(35% + var(--force) * 65%), var(--dusk)); }
+.deskLane[data-state] button { background: color-mix(in srgb, var(--a) calc(12% + var(--force) * 55%), var(--dusk)); border-left: 2px solid var(--night); border-radius: 0; }
+.deskLane:not([data-state]) button + button { border-left: 1px solid var(--night); }
+.deskLane button::after { content: ""; position: absolute; inset: -3px; }
+.deskLane button span { position: absolute; inset: 0 5px; font-size: 11px; line-height: 20px; font-weight: 600; text-align: left; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .7); white-space: nowrap; overflow: hidden; }
+.deskLane button:hover { filter: brightness(1.25); }
+.deskLane button[aria-pressed="true"] { outline: 2px solid var(--moon); outline-offset: 1px; z-index: 2; }
+.deskLane button[data-off] { background: repeating-linear-gradient(135deg, var(--haze) 0 3px, transparent 3px 7px); }
+.deskHead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--moon); box-shadow: 0 0 0 1px rgb(0 0 0 / .4); pointer-events: none; z-index: 3; }
+
+.deskPair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.deskPage h2 { font: 750 var(--step-2)/1.15 var(--font-display); margin: 0 0 6px; }
+.deskPair h2::first-letter { text-transform: uppercase; }
+.deskPair p { margin: 0 0 10px; color: var(--fog); max-width: 62ch; }
+.deskFacts { font-size: var(--step--1); font-variant-numeric: tabular-nums; color: var(--fog); }
+.deskRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.deskEditHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.deskEditHead h2 { margin: 0; }
+.deskDirection { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px 16px; }
+.deskField.wide { grid-column: span 2; }
+.deskColours { display: flex; gap: 6px; }
+.deskColours input { flex: 1; min-width: 0; height: 40px; padding: 3px; border-radius: 10px; border: 1px solid var(--haze); background: var(--dusk-2); cursor: pointer; }
+.deskFiles { padding-top: 4px; }
+
+@media (max-width: 1180px) { .deskRig { grid-template-columns: minmax(0, 1fr); } .deskView { min-height: 0; } .deskHands { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+@media (max-width: 767px) {
+  .deskPair { grid-template-columns: 1fr; }
+  .deskLine { grid-template-columns: 1fr; overflow-x: auto; }
+  .deskLineNames { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; position: sticky; left: 0; width: calc(100vw - 32px); }
+  .deskLineBody { grid-template-rows: 72px repeat(12, 42px); }
+  .deskLane::before { content: attr(data-name); position: sticky; left: 0; display: block; width: max-content; font-size: 11px; line-height: 15px; color: var(--fog); }
+  .deskLane button { top: 16px; }
+  .deskLaneName { min-height: 32px; }
+  .deskLineBody { min-width: 720px; }
+  .deskDirection { grid-template-columns: 1fr 1fr; }
+}

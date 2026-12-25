@@ -2,8 +2,10 @@
 import { bindPit } from "./controls";
 import { DemoTrack } from "./demoTrack";
 import { Festival, WORLDS, type Cue, type Quality, type Ride, type Shot } from "./festival";
-import { stepper } from "./labtools";
+import { SHOTS } from "../show/plan";
+import { openSong, settle } from "./labtools";
 import { LiveSong } from "./liveSong";
+import { SilentSong } from "./silent";
 import { emptyState, type ShowSource } from "./types";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -19,6 +21,7 @@ const idle = emptyState();
 const world = $<HTMLSelectElement>("world");
 world.innerHTML = Object.keys(WORLDS).map((w) => `<option>${w}</option>`).join("");
 world.onchange = () => festival.setWorld(world.value);
+$("shot").innerHTML = ["auto", ...SHOTS].map((s) => `<option>${s}</option>`).join("");
 $<HTMLSelectElement>("quality").value = quality;
 $<HTMLSelectElement>("quality").onchange = (e) => {
   quality = (e.target as HTMLSelectElement).value as Quality;
@@ -41,7 +44,7 @@ function useSource(next: typeof source) {
   source?.stop();
   source = next;
   source?.start();
-  $("start").remove();
+  document.getElementById("start")?.remove();
   $("play").textContent = "⏯ Pause";
   $<HTMLButtonElement>("toDrop").disabled = !(source instanceof DemoTrack);
 }
@@ -73,8 +76,10 @@ function runBack() {
 $("runBack").onclick = runBack;
 canvas.tabIndex = 0;
 bindPit(canvas, () => festival, { runBack });
-// from the console, for checking one moment: lab.fest, lab.source
-Object.assign(window, { lab: { get fest() { return festival; }, get source() { return source; }, step: stepper(() => festival, () => source as DemoTrack) } });
+// from the console, for checking one moment: await lab.song(1); lab.at(63); lab.fest.setShot("heli")
+const song = async (id: string | number, over = {}) => { useSource(await openSong(festival, String(id), over)); };
+Object.assign(window, { lab: { get fest() { return festival; }, get source() { return source; }, song, at: (t: number, run?: number) => settle(festival, source as SilentSong, t, run) } });
+if (params.get("song")) void song(params.get("song")!);
 
 // ------------------------------------------------------------------ loop
 

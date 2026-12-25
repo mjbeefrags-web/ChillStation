@@ -17,6 +17,8 @@ const VERT = /* glsl */ `
   uniform vec3 uYou;     // x, z, radius of the space around you
   uniform vec3 uPush;    // x, z, seconds since the push
   uniform float uLift;   // hands holding you up
+  uniform float uWave;   // metres from the stage a wave of hands has reached
+  uniform float uOver;   // metres up to the crowd overhead, upside down (0 = the real one)
   varying vec3 vN; varying vec3 vP; varying float vShirt; varying float vPhone; varying float vHead; varying float vUp; varying float vWrist;
 
   mat2 rot(float a) { float s = sin(a), c = cos(a); return mat2(c, -s, s, c); }
@@ -52,6 +54,7 @@ const VERT = /* glsl */ `
     float raise = up ? 1.0 : 0.0;
     float phone = step(0.55, fract(ph * 7.31)) * uLights;
     float lift = uLift * (1.0 - smoothstep(1.2, 3.0, toYou));
+    raise = max(raise, smoothstep(6.0, 1.0, abs(home.y - uWave)));
     raise = max(raise, max(phone * step(aPart, 1.5), lift));
 
     vec3 p = position, n = normal;
@@ -105,6 +108,7 @@ const VERT = /* glsl */ `
     vN = n; vP = w; vShirt = aHow.w; vHead = hair ? 2.0 : aPart == 3.0 ? 1.0 : 0.0; vUp = position.y;
     vPhone = phone * step(0.5, aPart) * step(aPart, 1.5) * step(position.y, 0.83);
     vWrist = step(1.5, aPart) * step(aPart, 2.5) * step(0.85, position.y) * step(position.y, 1.0);
+    if (uOver > 0.0) w.y = uOver - w.y;   // lit as if they were standing here with you
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   }`;
 
@@ -118,12 +122,12 @@ const FRAG = /* glsl */ `
     vec3 base = cloth * mix(0.02, 0.1, step(0.55, fract(vShirt * 11.0)));       // most people wear dark
     vec3 skin = mix(vec3(0.07, 0.035, 0.025), vec3(0.22, 0.14, 0.11), fract(vShirt * 5.0));
     if (vHead > 0.5) base = skin;
-    if (vHead > 1.5) base = mix(vec3(0.008), vec3(0.07, 0.035, 0.015), pow(fract(vShirt * 23.0), 3.0));
+    if (vHead > 1.5) base = mix(vec3(0.008), vec3(0.07, 0.035, 0.015), pow(abs(fract(vShirt * 23.0)), 3.0));
     if (vUp < 1.0 && vHead < 0.5) base *= 0.5;
     base *= 0.35 + 0.65 * smoothstep(0.0, 1.5, vUp);
     vec3 toStage = normalize(vec3(-vP.x * 0.6, 9.0, -vP.z));
     float lit = max(0.0, dot(n, toStage));
-    float rim = pow(1.0 - max(0.0, dot(n, v)), 2.6) * smoothstep(-0.2, 0.7, dot(-v, toStage) + 0.55);
+    float rim = pow(abs(1.0 - max(0.0, dot(n, v))), 2.6) * smoothstep(-0.2, 0.7, dot(-v, toStage) + 0.55);
     float fall = 26.0 / (20.0 + vP.z);
     vec3 wash = mix(uA, uB, 0.5 + 0.5 * sin(vP.x * 0.09 + vP.z * 0.05));
     vec3 c = base * (0.3 + lit * wash * 2.1 * uGlow * fall);
@@ -206,6 +210,8 @@ export class Crowd {
   /** Metres of open floor in the middle of the pit, and how violently its rim turns. */
   pit = 0;
   churn = 0;
+  /** A wave of hands, by how far from the stage it is (metres). −99 = none. */
+  wave = -99;
   private push = 9;
 
   constructor(readonly count: number, pal: Palette, fog: THREE.FogExp2) {
@@ -214,7 +220,7 @@ export class Crowd {
       uniforms: {
         uTime: { value: 0 }, uBeat: { value: 0 }, uEnergy: { value: 0 }, uKick: { value: 0 }, uHop: { value: 0 }, uHands: { value: 0 },
         uCrouch: { value: 0 }, uLights: { value: 0 }, uSlow: { value: 1 }, uLift: { value: 0 },
-        uPit: { value: new THREE.Vector4(PIT.x, PIT.z - 5, 0, 0) }, uYou: { value: new THREE.Vector3(0, -99, 0.1) }, uPush: { value: new THREE.Vector3(0, 0, 9) },
+        uPit: { value: new THREE.Vector4(PIT.x, PIT.z - 5, 0, 0) }, uYou: { value: new THREE.Vector3(0, -99, 0.1) }, uPush: { value: new THREE.Vector3(0, 0, 9) }, uOver: { value: 0 }, uWave: { value: -99 },
         uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c }, uFog: { value: fog.color }, uFogDensity: { value: fog.density },
         uGlow: { value: 1 }, uFlood: { value: 0 }, uHeat: { value: 0 }, uStrobe: { value: 0 },
       },
@@ -258,6 +264,16 @@ export class Crowd {
     return m;
   }
 
+  /** The same field again, hanging upside down over everybody. Shares every number with the real one. */
+  overhead(): THREE.Group {
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...this.mat.uniforms, uOver: { value: 34 } } });
+    const g = new THREE.Group(), far = this.group.children[1] as THREE.Mesh;
+    const m = new THREE.Mesh(far.geometry, mat);
+    m.frustumCulled = false;
+    g.add(m);
+    return g;
+  }
+
   /** You shove: everyone near gives, then comes back. */
   shove(x: number, z: number): void {
     (this.mat.uniforms.uPush.value as THREE.Vector3).set(x, z, 0);
@@ -276,7 +292,7 @@ export class Crowd {
     u.uTime.value = o.t; u.uBeat.value = o.beatPhase; u.uEnergy.value = o.energy; u.uKick.value = o.kick;
     u.uHop.value += (o.hop - u.uHop.value) * (1 - Math.exp(-o.dt / 0.12));
     u.uHands.value += (this.handsUp - u.uHands.value) * (1 - Math.exp(-o.dt / 0.18));
-    u.uCrouch.value = this.crouch; u.uLights.value = this.lightsOn; u.uSlow.value = o.slow;
+    u.uCrouch.value = this.crouch; u.uLights.value = this.lightsOn; u.uSlow.value = o.slow; u.uWave.value = this.wave;
     const pit = u.uPit.value as THREE.Vector4;
     pit.z += (this.pit - pit.z) * (1 - Math.exp(-o.dt / (this.pit > pit.z ? 1.1 : 0.12))); // opens slowly, shuts all at once
     pit.w += (this.churn - pit.w) * (1 - Math.exp(-o.dt / 0.5));

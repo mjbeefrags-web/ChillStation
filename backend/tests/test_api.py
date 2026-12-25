@@ -527,6 +527,25 @@ def test_show_scripts_round_trip(client, ctx, tmp_path):
     assert client.put("/api/v1/shows/99999", json=script).status_code == 404
 
 
+def test_show_edits_are_kept_apart_from_the_analysis(client, ctx, tmp_path):
+    wav = make_wav(tmp_path / "beat.wav", 2)
+    with open(wav, "rb") as f:
+        tid = client.post("/api/v1/library/upload", files={"files": ("beat.wav", f, "audio/wav")}).json()[0]["id"]
+    assert client.get("/api/v1/shows/plans").json() == {}
+    edit = {"v": 1, "act": 5, "off": ["pyro-flames-410"]}
+    assert client.put(f"/api/v1/shows/{tid}/plan", json=edit).status_code == 204
+    assert client.get("/api/v1/shows/plans").json() == {str(tid): edit}
+    assert client.get(f"/api/v1/shows/{tid}").status_code == 404  # still not analysed
+    assert client.put(f"/api/v1/shows/{tid}/plan", json=[1]).status_code == 422
+    assert client.put(f"/api/v1/shows/{tid}/plan", json={"v": 1, "x": "a" * 70_000}).status_code == 413
+    assert client.put("/api/v1/shows/99999/plan", json=edit).status_code == 404
+    # one unreadable file must not take everyone's shows down
+    (ctx.settings.data_dir / "showbook" / "12345.json").write_text("{broken", encoding="utf-8")
+    assert client.get("/api/v1/shows/plans").json() == {str(tid): edit}
+    assert client.delete(f"/api/v1/shows/{tid}/plan").status_code == 204
+    assert client.get("/api/v1/shows/plans").json() == {}
+
+
 def test_popular_shelf_picks(client):
     pods = client.get("/api/v1/shelves/podcast/popular").json()
     assert any(p["title"] == "The Joe Rogan Experience" for p in pods)

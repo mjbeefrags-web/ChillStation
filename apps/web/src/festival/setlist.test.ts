@@ -1,32 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { Encore, DROP_KINDS, pickDrop, runBackPlan, wordTimes, type DropKind } from "./setlist";
+import { Encore, runBackPlan, wordTimes } from "./setlist";
 
 const bars = Array.from({ length: 101 }, (_, i) => i * 2); // a bar every 2 s
 const drops = [{ t: 40 }, { t: 120 }];
-
-describe("pickDrop", () => {
-  test("never gives the same drop twice in a row", () => {
-    for (let seed = 0; seed < 40; seed++) {
-      let prev: DropKind | null = null;
-      for (let n = 0; n < 30; n++) {
-        const kind = pickDrop(seed, n, prev, true);
-        expect(kind).not.toBe(prev);
-        prev = kind;
-      }
-    }
-  });
-  test("is the same show every time you play the song", () => {
-    expect(pickDrop(7, 3, "slam", true)).toBe(pickDrop(7, 3, "slam", true));
-  });
-  test("uses every kind across a few songs", () => {
-    const seen = new Set<DropKind>();
-    for (let seed = 0; seed < 20; seed++) for (let n = 0; n < 5; n++) seen.add(pickDrop(seed, n, null, true));
-    expect([...seen].sort()).toEqual([...DROP_KINDS].sort());
-  });
-  test("never swallows you into another world when worlds are off", () => {
-    for (let seed = 0; seed < 60; seed++) for (let n = 0; n < 8; n++) expect(pickDrop(seed, n, null, false)).not.toBe("swallow");
-  });
-});
 
 describe("runBackPlan", () => {
   test("is not offered before the first drop", () => {

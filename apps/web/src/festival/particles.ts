@@ -142,7 +142,7 @@ export function co2(p: Particles, x: number, y: number, z: number): void {
   for (let i = 0; i < 70; i++) p.spawn({
     x: x + rand(-0.2, 0.2), y, z,
     vx: rand(-1.5, 1.5), vy: rand(16, 26), vz: rand(-1.5, 1.5),
-    r: 0.16, g: 0.18, b: 0.22, life: rand(0.6, 1.1), size: rand(2, 3.2), gravity: -2, drag: 2.2, grow: 2,
+    r: 0.065, g: 0.075, b: 0.095, life: rand(0.6, 1.1), size: rand(2, 3.2), gravity: -2, drag: 2.2, grow: 2,
   });
 }
 

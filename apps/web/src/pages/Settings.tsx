@@ -414,7 +414,7 @@ function SoundSection() {
 }
 
 function FestivalSection() {
-  const { mode, quality, world, photosafe, lyrics, surreal, haptics, set } = useFestival();
+  const { quality, world, photosafe, lyrics, surreal, haptics, liveSound, set } = useFestival();
   const qualities: { value: FestivalQuality; label: string }[] = [
     { value: "auto", label: "Auto" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" },
     { value: "high", label: "High" }, { value: "ultra", label: "Ultra" },
@@ -423,20 +423,16 @@ function FestivalSection() {
     <section className="section">
       <h2>Festival</h2>
       <div className="settingList">
-        <Setting title="Festival behind the app" control={
-          <Switch checked={mode === "ambient"} label="Festival behind the app" onChange={(v) => set({ mode: v ? "ambient" : "off" })} />}>
-          A live 3D stage plays behind everything: lights, lasers, pyro and a crowd that move with your song.
-          Open Festival to walk into it.
-        </Setting>
         <Setting title="Stage colours" control={
           <label className="select">
             <select value={world} aria-label="Stage colours" onChange={(e) => set({ world: e.target.value })}>
+              <option value="show">Each song's own show</option>
               <option value="album">From the album cover</option>
               {WORLD_NAMES.map((w) => <option key={w} value={w}>{w}</option>)}
             </select>
             <Icon name="chev-down" />
           </label>}>
-          The lights take their colours from what's playing, or stay on one look.
+          Every song has a show of its own, with its own colours. You can use the album cover instead, or stay on one look.
         </Setting>
         <Setting title="Quality" control={
           <div className="segmented" role="radiogroup" aria-label="Festival quality">
@@ -451,10 +447,13 @@ function FestivalSection() {
           <Switch checked={photosafe} label="Photosafe" onChange={(v) => {
             if (v || window.confirm("Turning Photosafe off allows fast strobe flashes, which can trigger seizures in people with photosensitive epilepsy. Turn it off?")) set({ photosafe: v });
           }} />}>
-          Keeps strobes to at most 3 flashes a second. Leave it on unless you're sure.
+          Limits strobes to 3 flashes a second and holds back anything else in the picture that flickers too fast. Leave it on unless you're sure.
         </Setting>
-        <Setting title="Other worlds" control={<Switch checked={surreal} label="Other worlds" onChange={(v) => set({ surreal: v })} />}>
-          On some drops the Band opens and swallows the whole field into another place: deep sea, orbit, an inferno, a cathedral of light.
+        <Setting title="Set pieces" control={<Switch checked={surreal} label="Set pieces" onChange={(v) => set({ surreal: v })} />}>
+          Black holes, supernovas, the giant behind the stage and the psychedelic picture effects. Off, you get a very good ordinary stage.
+        </Setting>
+        <Setting title="Live sound" control={<Switch checked={liveSound} label="Live sound" onChange={(v) => set({ liveSound: v })} />}>
+          Inside the festival only: a crowd, a low hit under each drop, and songs that run into each other. Your files aren't changed.
         </Setting>
         <Setting title="Words on the Band" control={<Switch checked={lyrics} label="Words on the Band" onChange={(v) => set({ lyrics: v })} />}>
           Lights up each word on the ring over the pit as it's sung, when the song has synced lyrics.

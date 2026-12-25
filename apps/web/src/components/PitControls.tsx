@@ -4,8 +4,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { bindPit } from "../festival/controls";
-import type { Cue, Ride } from "../festival/festival";
+import type { Cue, Ride, Shot } from "../festival/festival";
 import { activeFestival, canRunBack, fireCue, isPhone, runItBack, useFestival } from "../festival/prefs";
+import { SHOT_NAME, SHOTS } from "../show/plan";
 import { Icon } from "./Icon";
 import { openMenu } from "./ui";
 
@@ -35,6 +36,8 @@ export function PitControls() {
   const [ready, setReady] = useState(false);
   const [times, setTimes] = useState(0);
   const [idle, setIdle] = useState(false);
+  const [shot, setShot] = useState<Shot>("auto");
+  const film = (s: Shot) => { setShot(s); activeFestival()?.setShot(s); };
 
   const again = () => { const n = runItBack(); if (n) setTimes(n); };
 
@@ -98,6 +101,15 @@ export function PitControls() {
               <button key={r.value} type="button" role="radio" aria-checked={ride === r.value} onClick={() => set({ ride: r.value })}>{r.label}</button>
             ))}
           </div>
+          {ride === "watch" && (
+            <label className="select pitCam">
+              <select value={shot} aria-label="Camera" onChange={(e) => film(e.target.value as Shot)}>
+                <option value="auto">Director's cut</option>
+                {SHOTS.map((s) => <option key={s} value={s}>{SHOT_NAME[s]}</option>)}
+              </select>
+              <Icon name="chev-down" />
+            </label>
+          )}
           <button type="button" className="runBack" disabled={!ready} onClick={again}
             title={ready ? "Back to just before the drop (R)" : "Wait for the first drop"}>
             <Icon name="retry" />Run it back{times > 1 && <b>{times}</b>}

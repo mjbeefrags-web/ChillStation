@@ -1,23 +1,12 @@
 /* ==========================================================================
-   The festival behind the app (festival/FestivalLayer.tsx).
-   Ambient: the show plays under a scrim so text stays readable (≥ 4.5:1).
-   Full:    the full-screen player's Festival view; the app fades away.
+   Inside the festival (festival/FestivalLayer.tsx): the app fades away and the show takes the screen.
    ========================================================================== */
 .festivalLayer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--night); }
 .festivalLayer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s var(--ease-io); }
 .festivalLayer.isReady canvas { opacity: 1; }
-.festivalScrim {
-  position: absolute; inset: 0; transition: opacity .7s var(--ease-io);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--night) 88%, transparent) 0, color-mix(in srgb, var(--night) 66%, transparent) 30%, color-mix(in srgb, var(--night) 46%, transparent) 70%, color-mix(in srgb, var(--night) 40%, transparent) 100%),
-    linear-gradient(0deg, color-mix(in srgb, var(--night) 80%, transparent), transparent 35%);
-}
-/* The sidebar and topbar read as glass over the show. */
-:root[data-festival] .sidebar { background: color-mix(in srgb, var(--night) 62%, transparent); backdrop-filter: blur(18px) saturate(1.2); }
-:root[data-festival] .dock { backdrop-filter: blur(22px) saturate(1.3); }
+.festivalLayer.isLeaving { opacity: 0; transition: opacity .55s var(--ease-io); }
 
-/* Full: the app steps aside, the Stage dialog floats over the show. */
-:root[data-festival="full"] .festivalScrim { opacity: 0; }
+/* The app steps aside, the Stage dialog floats over the show. */
 :root[data-festival="full"] .shell,
 :root[data-festival="full"] .dock,
 :root[data-festival="full"] .tabbar { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
@@ -234,4 +223,60 @@
 @media (prefers-reduced-motion: reduce) {
   .wnSync *, .wnPit *, .wnPortal *, .wnLyrics *, .wnShelf * { animation: none !important; }
   .wnPlanet { top: 6%; }
+}
+
+/* ==========================================================================
+   The way in: a wristband of light round the festival button (components/FestRing.tsx).
+   It turns while music plays, kicks with the beat (--beat), fills before a drop (--charge) and bursts on it.
+   ========================================================================== */
+.festBtn { position: relative; width: 44px; height: 44px; margin: 0 8px; }
+.festBtn .icon, .festTab .icon { position: relative; }
+.festBtn:not(:disabled) .icon { color: var(--moon); }
+.festRing { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; translate: -50% -50%; pointer-events: none; }
+.festRing svg { width: 100%; height: 100%; overflow: visible; fill: none; }
+.festRing circle, .festRing path { vector-effect: non-scaling-stroke; }
+.festWeave { opacity: .35; transition: opacity .4s; }
+.festWeave circle { stroke-width: 1.7; stroke-dasharray: 5 2.2; }
+.festWeave .threadA { stroke: var(--lamp); }
+.festWeave .threadB { stroke: var(--flare); }
+.festWeave .threadC { stroke: var(--pool); }
+.festPulse { stroke: var(--tint-2); stroke-width: calc(var(--beat, 0) * 5px); opacity: calc(var(--beat, 0) * .7); scale: calc(1 + var(--beat, 0) * .3); }
+.festCharge { stroke: var(--lamp-hi); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: var(--charge, 0) 1; opacity: 0; rotate: -90deg; transition: opacity .3s; }
+.festSpark { opacity: 0; transition: opacity .5s; }
+.festSpark circle { fill: var(--lamp-hi); }
+.sparkB circle { fill: var(--flare); }
+.sparkC circle { fill: var(--pool); }
+.festRays path { stroke: var(--lamp-hi); stroke-width: 2; stroke-linecap: round; opacity: 0; }
+
+.festRing[data-on] .festWeave { opacity: .95; animation: festTurn 9s linear infinite; }
+.festRing[data-on] .festSpark { opacity: 1; animation: festTurn 3.2s linear infinite; }
+.festRing[data-on] .sparkB { animation-duration: 4.7s; animation-direction: reverse; }
+.festRing[data-on] .sparkC { animation-duration: 6.1s; }
+.festRing[data-near] .festCharge { opacity: 1; }
+.festRing[data-hit] .festRays path { animation: festRay .9s var(--ease-out); }
+.festRing[data-hit] .festWeave circle { stroke-width: 3; }
+@keyframes festTurn { to { rotate: 360deg; } }
+@keyframes festRay { from { opacity: 1; stroke-dasharray: 2 9; stroke-dashoffset: 2; } to { opacity: 0; stroke-dasharray: 7 9; stroke-dashoffset: -9; } }
+
+/* In words: on its own for the first few visits, when a song starts; after that only when you reach for it. */
+.festHint {
+  position: absolute; bottom: calc(100% + 22px); left: 50%; translate: -50% 6px; opacity: 0; pointer-events: none; white-space: nowrap;
+  padding: 8px 13px; border-radius: 10px; background: var(--moon); color: var(--night); font: 700 13px/1 var(--font-ui);
+  transition: opacity .18s, translate .18s var(--ease-out);
+}
+.festHint::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50% -1px; border: 6px solid transparent; border-top-color: var(--moon); border-bottom: 0; }
+.festBtn:not(:disabled):is(:hover, :focus-visible) .festHint { opacity: 1; translate: -50% 0; }
+.festHint[data-new] { animation: festSay 9s 1.2s var(--ease-out); }
+@keyframes festSay { 0%, 100% { opacity: 0; translate: -50% 6px; } 5%, 92% { opacity: 1; translate: -50% 0; } }
+
+.festTab { position: relative; display: grid; place-items: center; }
+.festTab .festRing { width: 40px; height: 40px; }
+.festTab .icon { width: 17px; height: 17px; }
+
+:root[data-motion="off"] .festRing * { animation: none !important; }
+:root[data-motion="calm"] .festRing[data-on] .festWeave { animation-duration: 30s; }
+:root[data-motion="calm"] .festSpark { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .festRing *, .festHint { animation: none !important; }
+  .festSpark { display: none; }
 }

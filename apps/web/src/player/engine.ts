@@ -7,9 +7,11 @@ import { api } from "../api/client";
 import { android, hearAndroid } from "../lib/android";
 import { native, type NativeCommand } from "../lib/native";
 import { applyTint } from "../lib/tint";
-import { fromTrack, usePlayer, type Playable } from "./store";
+import { fromTrack, upcoming, usePlayer, type Playable } from "./store";
 import { useSound, targetLufs } from "./sound";
 import { showScriptFor } from "../festival/showScript";
+import type { Mix } from "../show/mix";
+import type { Desk } from "../show/sound";
 
 export const audio = new Audio();
 audio.preload = "auto";
@@ -80,6 +82,7 @@ interface Chain {
   fadeA: GainNode; fadeB: GainNode;                 // crossfade gains for the two elements
   loud: GainNode;                                   // per-song loudness makeup
   sub: BiquadFilterNode; low: BiquadFilterNode; presence: BiquadFilterNode; air: BiquadFilterNode; // voicing
+  splitS: ChannelSplitterNode;                      // where headphone space starts
   wetL: GainNode; wetR: GainNode; rotDepth: GainNode; rotate: StereoPannerNode;  // headphone space
   comp: DynamicsCompressorNode;                     // fallback limiter
   preLimit: GainNode;                               // feeds the active limiter
@@ -157,7 +160,7 @@ export function getAnalyser(): Graph {
   preLimit.connect(comp); comp.connect(gain);
   gain.connect(context.destination);
 
-  chain = { context, fadeA, fadeB, loud, sub, low, presence, air, wetL, wetR, rotDepth, rotate, comp, preLimit, limiter: null };
+  chain = { context, fadeA, fadeB, loud, sub, low, presence, air, splitS, wetL, wetR, rotDepth, rotate, comp, preLimit, limiter: null };
   analyser = { context, analyser: main, beat, left, right, gain };
 
   // Swap the compressor out for the true-peak limiter worklet once it's ready (reconnect is live & safe).
@@ -213,6 +216,37 @@ export function applySound(): void {
   c.rotDepth.gain.value = s.spatial === "wide" ? 0.6 : 0;
 }
 
+// ------------------------------------------------------------------ the festival's desk
+
+let desk: Desk | null = null;
+/**
+ * Where the live show's own sounds go in, and the filter it may close on the song before a drop. The filter is
+ * only in the path while a desk is open, so ordinary listening never passes through it.
+ */
+export function openDesk(): Desk | null {
+  if (desk) return desk;
+  if (!chain) return null;
+  const { context, air, splitS, preLimit } = chain;
+  const tone = context.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 20000; tone.Q.value = 0.5;
+  air.disconnect(); air.connect(tone); tone.connect(splitS);
+  desk = {
+    context, out: preLimit,
+    shut(amount, seconds) {
+      const now = context.currentTime, f = tone.frequency;
+      f.cancelScheduledValues(now); f.setValueAtTime(Math.max(200, f.value), now);
+      if (amount <= 0 || seconds <= 0) { f.exponentialRampToValueAtTime(20000, now + 0.03); return; }
+      f.exponentialRampToValueAtTime(20000 * Math.pow(0.02, amount), now + seconds * 0.96);
+      f.exponentialRampToValueAtTime(20000, now + seconds); // wide open exactly on the hit
+    },
+  };
+  return desk;
+}
+export function closeDesk(): void {
+  if (!desk || !chain) return;
+  desk = null;
+  chain.air.disconnect(); chain.air.connect(chain.splitS);
+}
+
 /** Makeup gain to bring the current song to the loudness target, ±12 dB, when normalize is on. */
 function setLoudGain(): void {
   if (!chain) return;
@@ -252,10 +286,79 @@ useSound.subscribe(() => applySound());
 
 // ------------------------------------------------------------------ store → audio
 
+// How one song becomes the next. The festival plans this per pair of songs (show/mix.ts); without it, the
+// crossfade setting is the whole plan.
+export type Mixer = (from: Playable, to: Playable, auto: boolean) => Mix | null;
+let mixer: Mixer | null = null;
+export function setMixer(m: Mixer | null): void { mixer = m; }
+
+function mixFor(from: Playable, to: Playable, auto: boolean): Mix | null {
+  const planned = mixer?.(from, to, auto);
+  if (planned) return planned;
+  const tail = useSound.getState().crossfade, length = audio.duration;
+  if (!(tail > 0) || !isFinite(length) || length < tail * 4) return null;
+  return { leave: length - tail, tail, gap: 0, rate: 1 };
+}
+
+let leaving = 0;          // timer: the exact moment to start the next song
+let leavingAuto = false;  // this change is the song's own ending, not a person pressing next
+let primed: string | null = null; // the song already running silently on the second element
+let gapTimer = 0;
+let easeTimer = 0;
+
+/** Close to the end: get the second element running under the song, then hand over on the exact moment. */
+function watchForEnd(): void {
+  const s = usePlayer.getState();
+  if (leaving || !analyser || !s.playing || !s.current || s.sleepAfterTrack || s.repeat === "one" || audio.seeking) return;
+  const next = s.upNext[0] ?? upcoming(s)[0]?.track;
+  if (!next || next.key === s.current.key) return;
+  const mix = mixFor(s.current, next, true);
+  if (!mix || mix.leave == null) return;
+  const left = mix.leave - audio.currentTime;
+  if (left > 3.2 || left < -1) return;
+  const key = s.current.key, at = mix.leave;
+  if (mix.tail > 0 && primed !== key) prime(key);
+  leaving = window.setTimeout(() => {
+    leaving = 0;
+    // paused, or somebody moved the needle: it isn't the end any more
+    if (audio.paused || usePlayer.getState().current?.key !== key || Math.abs(audio.currentTime - at) > 0.5) { stopTail(); return; }
+    leavingAuto = true;
+    usePlayer.getState().next(true);
+    leavingAuto = false;
+  }, Math.max(0, left) * 1000);
+}
+
+/** The same song on the second element, silent and in step, so handing over never leaves a hole. */
+function prime(key: string): void {
+  stopTail();
+  primed = key;
+  audioB.src = audio.currentSrc;
+  audioB.addEventListener("canplay", () => {
+    if (primed !== key || audio.dataset.key !== key) return;
+    audioB.currentTime = audio.currentTime + 0.03;
+    void audioB.play().catch(() => { primed = null; });
+  }, { once: true });
+}
+
+/** Start at another speed and ease back to the record's own over a few bars. */
+function bend(rate: number): void {
+  clearInterval(easeTimer);
+  audio.preservesPitch = true;
+  audio.playbackRate = rate;
+  if (rate === 1) return;
+  const began = performance.now();
+  easeTimer = window.setInterval(() => {
+    const u = Math.min(1, Math.max(0, (performance.now() - began) / 1000 - 6) / 8);
+    audio.playbackRate = rate + (1 - rate) * u;
+    if (u >= 1) clearInterval(easeTimer);
+  }, 200);
+}
+
 let tailTimer = 0;
 /** Stop any crossfade tail on the second element and restore the main song to full. */
 function stopTail() {
   clearTimeout(tailTimer);
+  primed = null;
   try { audioB.pause(); audioB.removeAttribute("src"); audioB.load(); } catch { /* */ }
   if (chain) {
     const now = chain.context.currentTime;
@@ -265,24 +368,31 @@ function stopTail() {
 }
 
 /** Fade the just-ended song out on the second element while the new one fades in on the main one. */
-function startTail(src: string, pos: number, seconds: number) {
+function startTail(src: string, pos: number, seconds: number, ready = false) {
   if (!chain) return;
-  stopTail();
   const ctx = chain.context;
+  const fade = () => {
+    if (!chain) return;
+    const now = ctx.currentTime, end = now + seconds;
+    chain.fadeB.gain.cancelScheduledValues(now); chain.fadeB.gain.setValueAtTime(1, now); chain.fadeB.gain.linearRampToValueAtTime(0, end);
+    chain.fadeA.gain.cancelScheduledValues(now); chain.fadeA.gain.setValueAtTime(0, now); chain.fadeA.gain.linearRampToValueAtTime(1, end);
+    tailTimer = window.setTimeout(stopTail, seconds * 1000 + 150);
+  };
+  if (ready) { primed = null; fade(); return; }
+  stopTail();
   audioB.src = src;
   audioB.addEventListener("canplay", () => {
     if (!chain) return;
     try { if (isFinite(pos)) audioB.currentTime = pos; } catch { /* */ }
     void audioB.play().catch(() => {});
-    const now = ctx.currentTime, end = now + seconds;
-    chain.fadeB.gain.cancelScheduledValues(now); chain.fadeB.gain.setValueAtTime(1, now); chain.fadeB.gain.linearRampToValueAtTime(0, end);
-    chain.fadeA.gain.cancelScheduledValues(now); chain.fadeA.gain.setValueAtTime(0, now); chain.fadeA.gain.linearRampToValueAtTime(1, end);
-    tailTimer = window.setTimeout(stopTail, seconds * 1000 + 150);
+    fade();
   }, { once: true });
 }
 
-function load(track: Playable | null, autoplay: boolean, startAt = 0) {
+function load(track: Playable | null, autoplay: boolean, startAt = 0, from: Playable | null = null) {
   reported = null;
+  clearTimeout(leaving); leaving = 0;
+  clearTimeout(gapTimer);
   const s = useSound.getState();
   const prevSrc = audio.currentSrc || audio.getAttribute("src") || "";
   const prevKey = audio.dataset.key;
@@ -296,14 +406,25 @@ function load(track: Playable | null, autoplay: boolean, startAt = 0) {
     return;
   }
   // crossfade: send the outgoing song out on element B while the new one fades in on the main element
-  if (autoplay && s.crossfade > 0 && analyser && chain && wasPlaying && prevKey && prevKey !== track.key) {
-    startTail(prevSrc, prevPos, s.crossfade);
-  }
+  const auto = leavingAuto, moved = Boolean(from && prevKey && prevKey !== track.key);
+  const mix = autoplay && analyser && moved ? mixFor(from!, track, auto) : null;
+  // pressing next should feel like pressing next: a short overlap, no waiting
+  const tail = mix && chain && wasPlaying ? (auto || !mixer ? mix.tail : Math.min(2, mix.tail)) : 0;
+  const gap = auto || (moved && !wasPlaying) ? mix?.gap ?? 0 : 0;
+  if (tail > 0) startTail(prevSrc, prevPos, tail, primed === prevKey && !audioB.paused);
+  else stopTail();
+  bend(auto && mix ? mix.rate : 1);
   audio.dataset.key = track.key;
   audio.src = track.src;
   if (startAt) audio.addEventListener("loadedmetadata", () => { audio.currentTime = startAt; }, { once: true });
   usePlayer.setState({ time: startAt, duration: track.duration ?? 0, buffering: autoplay });
-  if (autoplay) void audio.play().catch(onPlayError);
+  if (autoplay && gap > 0) {
+    gapTimer = window.setTimeout(() => {
+      const now = usePlayer.getState();
+      if (now.playing && now.current?.key === track.key && audio.paused) void audio.play().catch(onPlayError);
+    }, gap * 1000);
+  } else if (autoplay) void audio.play().catch(onPlayError);
+  if (auto && mix && tail > 0) keepInStep(track.key, mix);
   applyTint(track.art);
   updateMediaSession(track);
   // loudness + adaptive voicing from the song's analysis (cached, shared with the Festival)
@@ -319,6 +440,15 @@ function load(track: Playable | null, autoplay: boolean, startAt = 0) {
   }
 }
 
+/** Loading takes a moment. Once the new song is really running, slide it onto the old one's beat. */
+function keepInStep(key: string, mix: Mix): void {
+  audio.addEventListener("playing", () => setTimeout(() => {
+    if (audio.dataset.key !== key || audioB.paused || mix.leave == null) return;
+    const late = (audioB.currentTime - mix.leave) * mix.rate - audio.currentTime;
+    if (late > 0.02 && late < 1.5) audio.currentTime += late; // still fading in, so the jump can't be heard
+  }, 120), { once: true });
+}
+
 function onPlayError(err: unknown) {
   if (err instanceof DOMException && err.name === "NotAllowedError") {
     usePlayer.setState({ playing: false }); // the browser wants a click first
@@ -326,10 +456,10 @@ function onPlayError(err: unknown) {
 }
 
 usePlayer.subscribe((s, prev) => {
-  if (s.current !== prev.current) load(s.current, s.playing);
+  if (s.current !== prev.current) load(s.current, s.playing, 0, prev.current);
   else if (s.playing !== prev.playing) {
     if (s.playing) void audio.play().catch(onPlayError);
-    else audio.pause();
+    else { audio.pause(); clearTimeout(gapTimer); if (chain) stopTail(); }
   }
   if (s.volume !== prev.volume || s.muted !== prev.muted) {
     if (!fading) setOutput(s.volume);
@@ -344,6 +474,7 @@ usePlayer.subscribe((s, prev) => {
 
 let lastTick = 0;
 audio.addEventListener("timeupdate", () => {
+  watchForEnd();
   const now = performance.now();
   if (now - lastTick < 250) return;
   lastTick = now;

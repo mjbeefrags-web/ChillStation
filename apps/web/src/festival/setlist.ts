@@ -1,28 +1,4 @@
-/** The running order: which drop comes next, how far "Run it back" goes, and when each word is sung. Pure. */
-
-/**
- * wall     flames, fountains and the crowd all at once
- * slam     the Band falls out of the sky and stops just over everybody's hands
- * swallow  the Band opens into a black hole and the whole field comes out in another world
- * blackout one dark beat after the drop should have landed, then everything
- * flood    all the light comes from behind: the crowd turns to silhouettes in fog
- */
-export type DropKind = "wall" | "slam" | "swallow" | "blackout" | "flood";
-export const DROP_KINDS: DropKind[] = ["wall", "slam", "swallow", "blackout", "flood"];
-
-/** The nth drop of a song. Same song, same show; never the same drop twice in a row. */
-export function pickDrop(seed: number, n: number, prev: DropKind | null, worlds: boolean): DropKind {
-  // the journey is the best of them, so it comes up twice as often
-  const pool = [...DROP_KINDS, "swallow" as const].filter((k) => k !== prev && (worlds || k !== "swallow"));
-  return pool[hash(seed * 31 + n * 17) % pool.length];
-}
-
-function hash(x: number): number {
-  let h = (x | 0) ^ 0x9e3779b9;
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
-}
+/** How far "Run it back" goes, and when each word is sung. Pure. */
 
 /** A stable number for a song, so its show is its own. */
 export function seedOf(key: string): number {

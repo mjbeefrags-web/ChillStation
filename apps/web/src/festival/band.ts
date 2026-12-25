@@ -38,7 +38,7 @@ const FRAG = /* glsl */ `
     vec3 col = mix(uA, uB, step(0.5, chev));
     col = mix(col, uC, step(0.8, chev));
     col = mix(col, uC, edge);
-    float runner = pow(0.5 + 0.5 * cos((vUv.x * 6.28318 - uTime * 0.7) * 3.0), 6.0);  // light running round
+    float runner = pow(abs(0.5 + 0.5 * cos((vUv.x * 6.28318 - uTime * 0.7) * 3.0)), 6.0);  // light running round
     float bright = (0.26 + uEnergy * 0.4 + uKick * 0.45) * (0.65 + runner * (0.5 + uEnergy));
     vec3 c = col * thread * bright;
     if (inside && uText > 0.01) {
@@ -49,7 +49,7 @@ const FRAG = /* glsl */ `
       c += tx.rgb * tx.a * led * in_ * uText * 1.9;
     }
     // where it meets smoke it glows at the rim
-    c += col * pow(1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW))), 3.0) * 0.3 * uEnergy;
+    c += col * pow(abs(1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW)))), 3.0) * 0.3 * uEnergy;
     gl_FragColor = vec4(c * uLevel, 1.0);
   }`;
 
@@ -62,7 +62,7 @@ const HOLE_FRAG = /* glsl */ `
     float swirl = 0.5 + 0.5 * sin(a * 3.0 + 9.0 / (r + 0.12) - uTime * 3.4);
     float fine = 0.5 + 0.5 * sin(a * 21.0 + 26.0 * r - uTime * 7.0);
     float disc = smoothstep(core, core + 0.1, r) * smoothstep(1.0, 0.72, r);
-    float photon = exp(-pow((r - core - 0.015) * 46.0, 2.0));
+    float photon = exp(-pow(abs((r - core - 0.015) * 46.0), 2.0));
     float dop = 0.55 + 0.45 * cos(a - 0.7);
     vec3 c = mix(uB, uA, swirl) * disc * (0.35 + 0.65 * swirl) * (0.75 + 0.25 * fine) * dop * 1.5 + mix(uC, vec3(1.0), 0.6) * photon * 2.0;
     float solid = smoothstep(core + 0.02, core, r);
@@ -85,6 +85,8 @@ export class TheBand {
   fall = 0;
   private fallV = 0;
   private falling = 0; // seconds it should stay down
+  /** 0..1 winched up out of the way, when the sky or the giant is the thing to look at. */
+  private up = 0;
   private open = 0;
   private opening = 0;
   /** 1 the instant it stops, for dust and the camera. */
@@ -142,7 +144,7 @@ export class TheBand {
     this.tex.needsUpdate = true;
   }
 
-  update(o: { t: number; dt: number; songT: number; energy: number; kick: number; sway: number; tension: number; level: number; words: Word[] | null; still: boolean }): void {
+  update(o: { t: number; dt: number; songT: number; energy: number; kick: number; sway: number; tension: number; level: number; words: Word[] | null; still: boolean; away?: boolean }): void {
     const { dt, t } = o;
     this.spin += dt * (0.004 + o.energy * 0.012 + o.tension * 0.03);
     if (o.words?.length) this.draw(o.words, o.songT);
@@ -167,7 +169,8 @@ export class TheBand {
     this.tilt.y += (tz * (1 - drop) - this.tilt.y) * (1 - Math.exp(-dt / 0.5));
     this.group.rotation.set(this.tilt.x, 0, this.tilt.y);
     // through the build it sinks toward you
-    const y = HOME.y - o.tension * 3.5 - o.kick * 0.35 * lean;
+    this.up += ((o.away ? 1 : 0) - this.up) * (1 - Math.exp(-dt / 0.9));
+    const y = HOME.y + this.up * 46 - o.tension * 3.5 - o.kick * 0.35 * lean;
     this.group.position.set(HOME.x + (DOWN.x - HOME.x) * drop, y + (DOWN.y - y) * drop, HOME.z + (DOWN.z - HOME.z) * drop);
 
     this.opening = Math.max(0, this.opening - dt);

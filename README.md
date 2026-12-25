@@ -42,6 +42,9 @@ Use PostgreSQL instead of the built-in SQLite with `docker compose --profile pos
 - **The festival.** Walk, look round, jump, push, get carried over the crowd. Festi studies each song once, on your own
   machine, so the show knows every beat and when the drop is coming. "Run it back" takes a drop again from just before
   it, on the beat. Photosafe is on by default and limits strobes to three flashes a second.
+- **A show for every song.** Each song gets its own lights, screens, sky, cameras and big moments, timed to its recording.
+  The **control desk** shows every cue and lets you change it, take over by hand, or play a 21-song headline set from
+  your library. [How it was designed](docs/PRODUCTION_BIBLE.md).
 - **Your library.** Search songs, albums and artists across the Apple Music, Deezer and Spotify catalogs, or paste a
   link. Festi finds a free copy, tags it and files it. It also plays the music folders you already have.
 - **The sound.** One loudness for every song, a true-peak limiter, crossfade, an equaliser that adapts, and room for

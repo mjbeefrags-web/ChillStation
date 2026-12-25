@@ -1,17 +1,28 @@
-/** Lab only: move the show forward by hand, frame by frame, for checking one moment without waiting for it. */
-import type { DemoTrack } from "./demoTrack";
+/** Lab only: put a song's show at any moment, without sound and without waiting for it. */
+import { compileShow } from "../show/compile";
+import { ShowRunner } from "../show/runner";
+import { autoTreatment, songKey } from "../show/treatment";
+import type { Treatment } from "../show/plan";
+import type { ShowScript } from "./analysis/analyze";
 import type { Festival } from "./festival";
+import { SilentSong } from "./silent";
 
-export function stepper(fest: () => Festival, source: () => DemoTrack) {
-  return (seconds: number, dt = 1 / 30): string => {
-    for (let t = 0; t < seconds; t += dt) {
-      const src = source() as unknown as { startAt: number; update(dt: number): ReturnType<DemoTrack["update"]> };
-      src.startAt -= dt;
-      const s = src.update(dt);
-      s.energy = s.section === "drop" ? 0.85 : s.section === "build" ? 0.3 + (0.4 * s.sectionBar) / s.sectionBars : 0.3;
-      s.bass = s.energy * 0.8;
-      fest().update(s);
-    }
-    return fest().lastCue;
-  };
+/** `?song=1`: the saved analysis of library song 1, with its own treatment if it has one. */
+export async function openSong(fest: Festival, id: string, over: Partial<Treatment> = {}): Promise<SilentSong> {
+  const script = (await (await fetch(`/api/v1/shows/${id}`)).json()) as ShowScript;
+  const [track] = (await (await fetch(`/api/v1/tracks?ids=${id}`)).json()) as { title: string; artist: string }[];
+  const saved = await fetch(`/api/v1/shows/${id}/plan`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { treatment?: Treatment } | null;
+  const key = songKey(track.title, track.artist), treatment = { ...(saved?.treatment ?? autoTreatment(key, script)), ...over };
+  fest.play(new ShowRunner(compileShow({ key, title: track.title, artist: track.artist }, script, treatment, { act: 5, night: 0 })));
+  fest.setWorld("show");
+  return new SilentSong(track.title, script);
+}
+
+/** Jump to `t` and let the show settle there for `run` seconds. */
+export function settle(fest: Festival, song: SilentSong, t: number, run = 1.5, dt = 1 / 30): string {
+  song.t = Math.max(0, t - run); song.playing = true;
+  for (let k = 0; k < run; k += dt) fest.update(song.update(dt));
+  song.playing = false;
+  fest.update(song.update(0.001));
+  return `${song.t.toFixed(2)} ${Object.values(fest.now.state).map((c) => `${c!.lane}=${c!.kind}`).join(" ")} | ${fest.now.active.map((a) => a.cue.kind).join(",")} | ${fest.onAir}`;
 }

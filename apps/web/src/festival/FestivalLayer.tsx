@@ -1,13 +1,12 @@
 /**
- * The festival behind the whole app (replaces the CSS aura). One WebGL canvas for both
- * modes: Ambient (behind the UI, dimmed, 30 fps, calm camera) and Full (the full-screen
- * player's Festival view: UI hidden, 60 fps, every effect). Three.js loads lazily.
+ * The festival itself, on one WebGL canvas. It exists only while you're inside it (the full-screen player's
+ * Festival view); the rest of the time the app sits on the album's colours (Aura) and three.js isn't running.
  */
 import { useEffect, useRef, useState } from "react";
 import { Aura } from "../components/Aura";
 import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
-import { useVibe } from "../player/vibe";
+import type { Ride } from "./festival";
 import { newSong, reduced, resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
 import { seedOf } from "./setlist";
 import type { ShowState } from "./types";
@@ -16,6 +15,7 @@ const canWebGL = typeof document !== "undefined" && webglAvailable();
 
 // For troubleshooting from the console: what the show thinks the music is doing right now.
 let lastState: ShowState | null = null;
+export const showNow = (): ShowState | null => lastState;
 if (typeof window !== "undefined") {
   (window as unknown as { chillShow: () => unknown }).chillShow = () => lastState && {
     t: +lastState.t.toFixed(2), bpm: lastState.bpm, bar: lastState.bar, section: lastState.section,
@@ -24,25 +24,37 @@ if (typeof window !== "undefined") {
   };
 }
 
+/** Milliseconds the show stays up behind the closing player, fading. */
+const LEAVE = 600;
+
 export function FestivalLayer() {
-  const mode = useFestival((s) => s.mode);
   const full = useFestival((s) => s.full);
   const quality = useFestival((s) => s.quality);
-  const motion = useVibe((s) => s.motion);
-  const enabled = canWebGL && (full || (mode !== "off" && motion !== "off"));
+  const [up, setUp] = useState(false);
+  const inside = canWebGL && full;
+
+  useEffect(() => {
+    if (inside) { setUp(true); return; }
+    const t = setTimeout(() => setUp(false), LEAVE);
+    return () => clearTimeout(t);
+  }, [inside]);
 
   useEffect(() => {
     const root = document.documentElement;
-    if (!enabled) delete root.dataset.festival;
-    else root.dataset.festival = full ? "full" : "ambient";
+    if (inside) root.dataset.festival = "full";
     return () => { delete root.dataset.festival; };
-  }, [enabled, full]);
+  }, [inside]);
 
-  if (!enabled) return <Aura />;
-  return <FestivalCanvas key={quality} />;
+  return (
+    <>
+      <Aura />
+      {(inside || up) && <FestivalCanvas key={quality} leaving={!inside} />}
+    </>
+  );
 }
 
-function FestivalCanvas() {
+/** One running festival. The full-screen view has one, and so does the control desk's preview. */
+export function FestivalCanvas({ leaving = false, className = "festivalLayer", ride }: { leaving?: boolean; className?: string; ride?: Ride }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -53,16 +65,17 @@ function FestivalCanvas() {
     let raf = 0;
     let cleanup = () => {};
 
-    void Promise.all([import("./festival"), import("./appSource")]).then(([{ Festival }, { AppSource }]) => {
+    void Promise.all([import("./festival"), import("./appSource"), import("../show/live")]).then(([{ Festival }, { AppSource }, { attachShow }]) => {
       if (disposed) return;
       const prefs = useFestival.getState();
-      const fest = new Festival(canvas, { quality: resolveQuality(prefs.quality), photosafe: prefs.photosafe, ambient: !prefs.full, ride: prefs.ride, gentle: reduced });
+      const fest = new Festival(canvas, { quality: resolveQuality(prefs.quality), photosafe: prefs.photosafe, ride: ride ?? prefs.ride, gentle: reduced });
       fest.lyrics = prefs.lyrics;
       fest.surreal = prefs.surreal;
       const source = new AppSource();
       setActiveFestival(fest, source);
       const nowOn = (key: string | undefined) => { if (key) newSong(seedOf(key)); };
       nowOn(usePlayer.getState().current?.key);
+      const detach = attachShow(fest);
 
       const applyWorld = () => {
         const { world } = useFestival.getState();
@@ -83,24 +96,16 @@ function FestivalCanvas() {
         if (s.photosafe !== prev.photosafe) fest.photosafe = s.photosafe;
         if (s.lyrics !== prev.lyrics) fest.lyrics = s.lyrics;
         if (s.surreal !== prev.surreal) fest.surreal = s.surreal;
-        if (s.ride !== prev.ride) fest.ride = s.ride;
-        if (s.full !== prev.full) fest.setAmbient(!s.full);
+        if (!ride && s.ride !== prev.ride) fest.ride = s.ride;
       });
       const onResize = () => fest.resize();
       addEventListener("resize", onResize);
 
       let last = performance.now();
-      let idleFor = 0;
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
-        const { full } = useFestival.getState();
-        // Hidden tab, or the full-screen player covers us with another view (cover, lyrics, visualiser): rest.
-        if (document.hidden || (usePlayer.getState().stage && !full)) { last = now; return; }
-        const playing = usePlayer.getState().playing;
-        idleFor = playing ? 0 : idleFor + (now - last) / 1000;
-        // Behind the app: 30 fps while music plays, 8 fps when it's been paused a while. Full screen: every frame.
-        const fps = full ? 120 : idleFor > 20 ? 8 : 30;
-        if (now - last < 1000 / fps - 2) return;
+        if (document.hidden) { last = now; return; }
+        if (now - last < 1000 / 120 - 2) return;
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         const state = source.update(dt);
@@ -116,19 +121,20 @@ function FestivalCanvas() {
         removeEventListener("resize", onResize);
         unPlayer();
         unPrefs();
+        detach();
         source.dispose();
         setActiveFestival(null);
         fest.dispose();
+        fest.renderer.forceContextLoss(); // hand the graphics memory back now, not whenever it is collected
       };
     });
 
     return () => { disposed = true; cleanup(); };
-  }, []);
+  }, [ride]);
 
   return (
-    <div className={`festivalLayer ${ready ? "isReady" : ""}`} aria-hidden="true">
+    <div className={`${className} ${ready ? "isReady" : ""} ${leaving ? "isLeaving" : ""}`} aria-hidden="true">
       <canvas ref={canvasRef} />
-      <div className="festivalScrim" />
     </div>
   );
 }

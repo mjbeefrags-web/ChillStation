@@ -13,18 +13,27 @@ export function openFestival(open: () => void): void {
   open();
 }
 
-export type FestivalMode = "ambient" | "off";
+/** Fetch the show ahead of time (a pointer is on its way to the button), so walking in is quick. */
+export function warmFestival(): void {
+  void import("./festival");
+  void import("./appSource");
+}
+
+/** The night's number: camera work and small surprises differ from one night to the next, the big moments don't. */
+export const NIGHT = 1 + Math.floor(Date.now() / 86_400_000) % 9973;
+
 export type FestivalQuality = Quality | "auto";
 
 interface Prefs {
-  mode: FestivalMode;
   quality: FestivalQuality;
-  world: string; // "album" = colours from the cover, or a name from WORLDS
+  world: string; // "show" = the colours of each song's own show, "album" = from the cover, or a name from WORLDS
   photosafe: boolean;
   lyrics: boolean; // the floating lyric hologram in the Festival view
   surreal: boolean; // portals to other worlds on drops, the giant performer, bullet-time
   ride: Ride; // stand in the pit, get carried over it, or watch from the cameras
+  liveSound: boolean; // crowd, risers and planned transitions while you're inside
   haptics: boolean; // the phone thumps with the show
+  visits: number; // times you've walked in; the button stops spelling it out after a few
 }
 
 interface FestivalState extends Prefs {
@@ -39,9 +48,12 @@ export const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers
 export const isPhone = typeof matchMedia !== "undefined" && (matchMedia("(max-width: 767px)").matches || matchMedia("(pointer: coarse)").matches);
 
 function load(): Prefs {
-  const base: Prefs = { mode: reduced ? "off" : "ambient", quality: "auto", world: "album", photosafe: true, lyrics: true, surreal: true, ride: reduced ? "watch" : "pit", haptics: true };
+  const base: Prefs = { quality: "auto", world: "show", photosafe: true, lyrics: true, surreal: true, liveSound: true, ride: reduced ? "watch" : "pit", haptics: true, visits: 0 };
   try {
-    return { ...base, ...(JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<Prefs>) };
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<Prefs>;
+    // before every song had its own show, "from the cover" was simply the default, not a choice
+    if (saved.liveSound === undefined && saved.world === "album") delete saved.world;
+    return { ...base, ...saved };
   } catch {
     return base;
   }
@@ -52,13 +64,16 @@ export const useFestival = create<FestivalState>((set, get) => ({
   full: false,
   set(p) {
     set(p);
-    const { mode, quality, world, photosafe, lyrics, surreal, ride, haptics } = get();
-    localStorage.setItem(KEY, JSON.stringify({ mode, quality, world, photosafe, lyrics, surreal, ride, haptics }));
+    const { quality, world, photosafe, lyrics, surreal, ride, haptics, visits, liveSound } = get();
+    localStorage.setItem(KEY, JSON.stringify({ quality, world, photosafe, lyrics, surreal, ride, haptics, visits, liveSound }));
   },
-  setFull(full) { set({ full }); },
+  setFull(full) {
+    if (full && !get().full) get().set({ visits: get().visits + 1 });
+    set({ full });
+  },
 }));
 
-/** "auto" quality: modest behind the app on a phone, richer on a computer. */
+/** "auto" quality: light on a phone, richer on a computer. */
 export function resolveQuality(q: FestivalQuality): Quality {
   if (q !== "auto") return q;
   if (isPhone) return "low";

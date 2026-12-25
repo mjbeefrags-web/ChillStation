@@ -102,77 +102,6 @@ export function buildStage(pal: Palette): StageBuild {
   };
 }
 
-// ------------------------------------------------------------------ LED wall
-
-const LED_FRAG = /* glsl */ `
-  uniform float uTime, uEnergy, uKick, uBright, uMode, uBar;
-  uniform vec3 uA, uB, uC;
-  uniform vec2 uGrid;
-  uniform sampler2D uArt;
-  varying vec2 vUv;
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-  void main() {
-    vec2 cell = floor(vUv * uGrid);
-    vec2 uv = (cell + 0.5) / uGrid;            // sample per LED, so it looks like a real screen
-    vec2 p = uv * 2.0 - 1.0; p.x *= uGrid.x / uGrid.y;
-    float t = uTime;
-    vec3 col;
-    if (uMode < 0.5) {                          // tunnel rings pumping on the kick
-      float r = length(p), a = atan(p.y, p.x);
-      float rings = sin(10.0 / (r + 0.25) - t * 4.0 - uKick * 2.0);
-      float spokes = sin(a * 8.0 + t);
-      col = mix(uA, uB, 0.5 + 0.5 * rings) * (0.4 + 0.6 * smoothstep(-0.2, 1.0, rings * spokes));
-      col += uC * pow(max(0.0, 1.0 - r), 3.0) * (0.5 + uKick);
-    } else if (uMode < 1.5) {                   // equaliser bars
-      float bars = floor(uv.x * 24.0);
-      float h = 0.25 + 0.6 * uEnergy * (0.5 + 0.5 * sin(bars * 1.7 + t * 6.0)) + uKick * 0.2 * hash(vec2(bars, floor(t * 8.0)));
-      float on = step(uv.y, h);
-      col = mix(uB, uC, uv.y / max(h, 0.01)) * on + uA * 0.12;
-    } else if (uMode < 2.5) {                   // plasma
-      float v = sin(p.x * 3.0 + t) + sin(p.y * 4.0 - t * 1.3) + sin((p.x + p.y) * 3.0 + t * 0.7) + sin(length(p) * 5.0 - t * 2.0);
-      col = mix(mix(uA, uB, 0.5 + 0.5 * sin(v)), uC, 0.5 + 0.5 * cos(v * 1.3));
-    } else if (uMode < 3.5) {                   // big countdown blocks for the build
-      float cols = 8.0;
-      float lit = step(fract(uv.x * cols), 0.86) * step(uv.x * cols, uBar + 1.0);
-      col = mix(uA * 0.2, uC, lit) * (0.6 + 0.4 * sin(t * 20.0) * uKick);
-    } else {                                    // the album cover, as LED pixels, pumping on the kick
-      vec2 c = (uv - 0.5) * vec2(uGrid.x / uGrid.y, 1.0) / (1.0 + uKick * 0.04) + 0.5;
-      float inside = step(0.0, c.x) * step(c.x, 1.0);
-      vec3 art = texture2D(uArt, clamp(c, 0.0, 1.0)).rgb;
-      vec3 blur = texture2D(uArt, vec2(0.5 + (uv.x - 0.5) * 0.25, uv.y)).rgb * 0.35;
-      col = mix(blur, art, inside);
-    }
-    vec2 f = fract(vUv * uGrid) - 0.5;
-    float dot_ = smoothstep(0.5, 0.28, length(f));  // round LED pixels
-    gl_FragColor = vec4(col * dot_ * uBright * (0.65 + uEnergy * 0.7 + uKick * 0.5), 1.0);
-  }`;
-
-export class LedWall {
-  readonly mesh: THREE.Mesh;
-  readonly side: THREE.Mesh[] = [];
-  readonly mat: THREE.ShaderMaterial;
-  constructor(stage: { trussY: number; deckY: number; width: number }, pal: Palette) {
-    this.mat = new THREE.ShaderMaterial({
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: LED_FRAG,
-      uniforms: {
-        uTime: { value: 0 }, uEnergy: { value: 0 }, uKick: { value: 0 }, uBright: { value: 1 }, uMode: { value: 0 }, uBar: { value: 0 },
-        uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c }, uGrid: { value: new THREE.Vector2(128, 56) }, uArt: { value: null },
-      },
-      toneMapped: false,
-    });
-    const w = stage.width * 0.62, h = stage.trussY - stage.deckY - 5;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.mat);
-    this.mesh.position.set(0, stage.deckY + h / 2 + 1, -6);
-    for (const sx of [-1, 1]) {
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(7, 12), this.mat);
-      s.position.set(sx * (stage.width / 2 + 9), 13, 2);
-      s.rotation.y = -sx * 0.25;
-      this.side.push(s);
-    }
-  }
-}
-
 // ------------------------------------------------------------------ moving-head beams
 
 const BEAM_VERT = /* glsl */ `
@@ -200,8 +129,8 @@ const BEAM_FRAG = /* glsl */ `
     // haze drifting through the light: the beam reads as a solid shaft in smoke
     vec3 q = vW * 0.18 + vec3(uTime * 0.12, uTime * 0.05, -uTime * 0.08);
     float smoke = 0.45 + 0.75 * (0.6 * n3(q) + 0.4 * n3(q * 2.3));
-    float core = pow(vEdge, 2.6);
-    float fall = pow(1.0 - vAlong, 1.6) * (1.0 + 2.5 * pow(1.0 - vAlong, 12.0)); // hot spot at the lamp
+    float core = pow(abs(vEdge), 2.6);
+    float fall = pow(abs(1.0 - vAlong), 1.6) * (1.0 + 2.5 * pow(abs(1.0 - vAlong), 12.0)); // hot spot at the lamp
     float a = core * fall * smoke * uIntensity * vNear;
     gl_FragColor = vec4(uColor * a, a);
   }`;
@@ -349,98 +278,22 @@ export function softTexture(): THREE.Texture {
   return t;
 }
 
-// A living starfield: every star is purple/blue/white/magenta, twinkles at its own rate,
-// and lifts "up and down" with the music — the floor rises with energy and every star
-// pops on the kick. All on the GPU, so thousands of stars cost almost nothing.
-const STAR_VERT = /* glsl */ `
-  uniform float uTime, uEnergy, uKick, uPixel;
-  attribute vec3 aColor; attribute float aPhase; attribute float aSize; attribute float aSpeed;
-  varying vec3 vColor; varying float vA;
-  void main() {
-    vColor = aColor;
-    float tw = 0.5 + 0.5 * sin(uTime * aSpeed + aPhase * 6.2831);   // each star's own slow twinkle
-    // very sensitive to the beat: energy lifts the whole sky, the kick snaps every star bright
-    float beat = uEnergy * 0.55 + uKick * (0.6 + 0.4 * sin(aPhase * 12.0));
-    vA = clamp(0.22 + tw * 0.7 + beat, 0.0, 1.7);
-    gl_PointSize = aSize * uPixel * (0.75 + tw * 0.5 + uKick * 0.9);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }`;
-const STAR_FRAG = /* glsl */ `
-  varying vec3 vColor; varying float vA;
-  void main() {
-    float d = length(gl_PointCoord - 0.5);
-    if (d > 0.5) discard;
-    float core = smoothstep(0.5, 0.0, d);
-    float glow = pow(core, 2.4);
-    gl_FragColor = vec4(vColor * vA * (glow + core * 0.25), glow * min(1.0, vA));
-  }`;
-
-const STAR_COLORS: [number, number, number][] = [
-  [0.70, 0.55, 1.0],  // purple (most common)
-  [0.70, 0.55, 1.0],
-  [0.55, 0.75, 1.0],  // blue
-  [1.0, 1.0, 1.0],    // white
-  [1.0, 1.0, 1.0],
-  [1.0, 0.45, 0.9],   // magenta
-  [1.0, 0.82, 0.6],   // warm amber (rare)
-];
-
 export class Sky {
   readonly mesh: THREE.Mesh;
-  readonly stars: THREE.Points;
   readonly mat: THREE.ShaderMaterial;
-  private starMat: THREE.ShaderMaterial;
   constructor(pal: Palette) {
     this.mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, toneMapped: false,
-      uniforms: { uA: { value: pal.a }, uB: { value: pal.b }, uGlow: { value: 0.3 }, uWorldA: { value: new THREE.Color() }, uWorldB: { value: new THREE.Color() }, uWorld: { value: 0 } },
+      uniforms: { uA: { value: pal.a }, uB: { value: pal.b }, uGlow: { value: 0.3 } },
       vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: `uniform vec3 uA, uB, uWorldA, uWorldB; uniform float uGlow, uWorld; varying vec3 vP;
+      fragmentShader: `uniform vec3 uA, uB; uniform float uGlow; varying vec3 vP;
         void main(){ float h = clamp(vP.y, 0.0, 1.0);
           vec3 top = vec3(0.01, 0.008, 0.02);
-          vec3 horizon = mix(uA, uB, 0.5 + 0.5 * vP.x) * (0.1 + uGlow * 0.25);
-          vec3 col = mix(horizon, top, pow(h, 0.45));
-          // surreal worlds repaint the sky (deep water, burning sky, nebula...)
-          vec3 world = mix(uWorldA, uWorldB, pow(h, 0.6)) * (0.35 + 0.15 * sin(vP.x * 6.0 + vP.y * 4.0));
-          col = mix(col, world, clamp(uWorld, 0.0, 1.0)) + world * max(0.0, uWorld - 1.0);
+          vec3 horizon = mix(uA, uB, 0.5 + 0.5 * vP.x) * (0.035 + uGlow * 0.11);
+          vec3 col = mix(horizon, top, pow(abs(h), 0.45));
           gl_FragColor = vec4(col, 1.0); }`,
     });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), this.mat);
-    const n = 2800;
-    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-    const phase = new Float32Array(n), size = new Float32Array(n), speed = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 0.92 + 0.08, Math.random() * 2 - 1).normalize().multiplyScalar(380);
-      pos.set([v.x, v.y, v.z], i * 3);
-      const c = STAR_COLORS[(Math.random() * STAR_COLORS.length) | 0];
-      col.set(c, i * 3);
-      phase[i] = Math.random();
-      // a handful of bright beacons, most small
-      size[i] = Math.random() < 0.08 ? 2.2 + Math.random() * 1.8 : 0.9 + Math.random() * 1.1;
-      speed[i] = 0.6 + Math.random() * 2.6;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
-    g.setAttribute("aPhase", new THREE.BufferAttribute(phase, 1));
-    g.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
-    g.setAttribute("aSpeed", new THREE.BufferAttribute(speed, 1));
-    this.starMat = new THREE.ShaderMaterial({
-      vertexShader: STAR_VERT, fragmentShader: STAR_FRAG,
-      uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 }, uKick: { value: 0 }, uPixel: { value: 1 } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-    });
-    this.stars = new THREE.Points(g, this.starMat);
-    this.stars.frustumCulled = false;
-  }
-
-  /** Drive the twinkle from the music; a touch brighter in the Orbit (space) world. */
-  updateStars(t: number, energy: number, kick: number, orbitMix: number, pixel: number): void {
-    const u = this.starMat.uniforms;
-    u.uTime.value = t;
-    u.uEnergy.value = energy + orbitMix * 0.3;
-    u.uKick.value = kick;
-    u.uPixel.value = pixel;
   }
 }
 

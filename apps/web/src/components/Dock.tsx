@@ -7,7 +7,8 @@ import { audio, seek, setVolume, toggle, toggleMute } from "../player/engine";
 import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
 import { VibeChip } from "./Aura";
-import { openFestival } from "../festival/prefs";
+import { openFestival, useFestival, warmFestival } from "../festival/prefs";
+import { FestRing } from "./FestRing";
 import { Icon } from "./Icon";
 import { Art } from "./tracks";
 import { openMenu, type MenuItem } from "./ui";
@@ -89,6 +90,7 @@ export function Dock() {
   const muted = usePlayer((s) => s.muted);
   const time = usePlayer((s) => s.time);
   const duration = usePlayer((s) => s.duration);
+  const visits = useFestival((s) => s.visits);
   const { togglePanel, setStage } = usePlayer.getState();
 
   return (
@@ -118,8 +120,11 @@ export function Dock() {
       <div className="dockRight">
         {current?.preview && <span className="previewTag">Preview</span>}
         <VibeChip />
-        <button className="iconBtn festBtn" type="button" aria-label="Festival: watch the show full screen" title="Festival (F)"
-          disabled={!current} onClick={() => openFestival(() => setStage(true))}><Icon name="tent" /></button>
+        <button className="iconBtn festBtn" type="button" aria-label="Festival: step inside this song" title="Festival (F)"
+          disabled={!current} onPointerEnter={warmFestival} onFocus={warmFestival} onClick={() => openFestival(() => setStage(true))}>
+          <FestRing /><Icon name="tent" />
+          {current && <span className="festHint" key={current.key} data-new={visits < 3 || undefined} aria-hidden="true">Step inside this song</span>}
+        </button>
         <SleepBadge />
         <button className="iconBtn toggle" type="button" aria-pressed={panel === "lyrics"} aria-label="Lyrics"
           disabled={!current?.id} onClick={() => togglePanel("lyrics")}><Icon name="lyrics" /></button>

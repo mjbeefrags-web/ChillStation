@@ -79,7 +79,7 @@ export class AppSource implements ShowSource {
     if (this.driver) {
       // What we see should match what we hear: subtract the output latency.
       const latency = graph ? (graph.context.outputLatency || 0) + (graph.context.baseLatency || 0) : 0;
-      this.driver.apply(s, Math.max(0, audio.currentTime - latency), dt, this.live.listening);
+      this.driver.apply(s, Math.max(0, audio.currentTime - latency), dt, this.live.listening && !audio.muted); // muted: we hear nothing, but the script knows
     } else {
       s.scripted = false;
       s.accent = false;

@@ -52,6 +52,7 @@ export function FestivalPage() {
         </div>
         <div className="festActions">
           {current && <button className="btn ghost big" type="button" onClick={walkIn}><Icon name="tent" />Back to the pit</button>}
+          <Link className="btn ghost big" to="/desk"><Icon name="settings" />Control desk</Link>
           <button className="btn primary big" type="button" onClick={everyone}><Icon name="play" />Open the gates</button>
         </div>
       </header>
