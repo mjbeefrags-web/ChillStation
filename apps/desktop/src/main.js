@@ -1,4 +1,4 @@
-// ChillStation for Windows: the app shell around the station.
+// Festi for Windows: the app shell around the station.
 // It runs the server, shows the web app in a window, and adds what a browser can't:
 // tray, taskbar buttons and progress, global shortcuts, a mini player, start with Windows,
 // chillstation:// links, opening audio files, folder pickers, exporting to USB, updates.
@@ -11,7 +11,9 @@ const {
 const { Server } = require("./server");
 const { Settings } = require("./settings");
 
-const PRODUCT = "ChillStation";
+const PRODUCT = "Festi";
+// The folder keeps its first name, so everyone who updates still has their library.
+const DATA_FOLDER = "ChillStation";
 const ASSETS = path.join(__dirname, "..", "assets");
 const AUDIO = /\.(mp3|m4a|aac|flac|ogg|opus|wav|webm)$/i;
 const LINK = /^https?:\/\/(open\.spotify\.com|music\.apple\.com|(www\.|music\.|m\.)?youtube\.com|youtu\.be|(www\.)?deezer\.com)\/\S+$/i;
@@ -20,7 +22,7 @@ const LINK = /^https?:\/\/(open\.spotify\.com|music\.apple\.com|(www\.|music\.|m
 // A shortcut can pick another library with --data-dir="D:\Music\ChillStation".
 const dataDirArg = process.argv.find((a) => a.startsWith("--data-dir="));
 const DATA_DIR = path.resolve(
-  dataDirArg?.slice("--data-dir=".length).replace(/^"|"$/g, "") || process.env.CHILL_DATA_DIR || path.join(app.getPath("appData"), PRODUCT),
+  dataDirArg?.slice("--data-dir=".length).replace(/^"|"$/g, "") || process.env.CHILL_DATA_DIR || path.join(app.getPath("appData"), DATA_FOLDER),
 );
 /** Passed on to every way this app relaunches itself (login item, jump list), so they open the same library. */
 const DATA_ARGS = dataDirArg ? [`--data-dir=${DATA_DIR}`] : [];
@@ -102,9 +104,9 @@ async function openAudioFile(file) {
 
 function loadingPage(message) {
   const html = `<!doctype html><meta charset="utf-8"><title>${PRODUCT}</title>
-  <body style="margin:0;height:100vh;display:grid;place-items:center;background:#15131c;color:#9a94ab;font:600 15px system-ui,sans-serif">
+  <body style="margin:0;height:100vh;display:grid;place-items:center;background:#171a36;color:#adaed6;font:600 15px system-ui,sans-serif">
   <div style="display:grid;justify-items:center;gap:18px">
-  <svg width="64" height="64" viewBox="0 0 32 32" fill="none" stroke="#ffb45e" stroke-width="2.2"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7.5" opacity=".55"/><circle cx="16" cy="16" r="2.6" fill="#ffb45e" stroke="none"/></svg>
+  <svg width="72" height="72" viewBox="0 0 32 32"><g fill="none" stroke-linecap="round"><path d="M14.2 27.2V13.2C14.2 8 17 5.4 22.6 5.6" stroke="#f4f0ff" stroke-width="5.4"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#171a36" stroke-width="8.6"/><path d="M7.6 12C12 13.5 18 13.5 22.8 12" stroke="#ffb52e" stroke-width="2"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#ff5470" stroke-width="2"/><path d="M7.6 16.4C12 17.9 18 17.9 22.8 16.4" stroke="#4cc9f0" stroke-width="2"/></g></svg>
   <div>${message}</div></div></body>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
@@ -134,7 +136,7 @@ function createWindow() {
     ...(visible ? saved : {}),
     title: PRODUCT,
     icon: path.join(ASSETS, process.platform === "win32" ? "icon.ico" : "icon-512.png"),
-    backgroundColor: "#15131c",
+    backgroundColor: "#171a36",
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -176,7 +178,7 @@ function createWindow() {
     win.hide();
     if (!settings.get("trayHintShown")) {
       settings.set({ trayHintShown: true });
-      notify("Still here", "ChillStation keeps playing in the tray. Right-click the tray icon to quit.");
+      notify("Still here", "Festi keeps playing in the tray. Right-click the tray icon to quit.");
     }
   });
   win.on("closed", () => { win = null; });
@@ -190,7 +192,7 @@ function openMini() {
   mini = new BrowserWindow({
     width: 360, height: 128, x: saved?.x ?? work.x + work.width - 380, y: saved?.y ?? work.y + work.height - 148,
     resizable: false, maximizable: false, minimizable: false, fullscreenable: false, frame: false,
-    alwaysOnTop: settings.get("miniOnTop"), skipTaskbar: true, backgroundColor: "#15131c", title: `${PRODUCT} mini player`,
+    alwaysOnTop: settings.get("miniOnTop"), skipTaskbar: true, backgroundColor: "#171a36", title: `${PRODUCT} mini player`,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true, sandbox: true, nodeIntegration: false,
@@ -222,7 +224,7 @@ function trayMenu() {
     { label: "Previous", enabled: playback.hasTrack, click: () => send("prev") },
     { label: playback.liked ? "Unlike" : "Like", enabled: playback.hasTrack, click: () => send("like") },
     { type: "separator" },
-    { label: "Open ChillStation", click: showWindow },
+    { label: "Open Festi", click: showWindow },
     { label: "Mini player", click: openMini },
     { label: "Search…", click: () => { send("search"); showWindow(); } },
     { label: "Downloads", click: () => { send("navigate:downloads"); showWindow(); } },
@@ -231,7 +233,7 @@ function trayMenu() {
       if (updateReady) installUpdate(); else void checkUpdatesFromTray();
     } },
     { label: `Version ${app.getVersion()}`, enabled: false },
-    { label: "Quit ChillStation", click: () => { quitting = true; app.quit(); } },
+    { label: "Quit Festi", click: () => { quitting = true; app.quit(); } },
   ]);
 }
 
@@ -299,7 +301,7 @@ function applyClipboardWatch() {
     if (text === lastClipboard) return;
     lastClipboard = text;
     if (!LINK.test(text)) return;
-    const n = notify("Download this?", `Click to find ${text.replace(/^https?:\/\//, "").slice(0, 60)} in ChillStation.`);
+    const n = notify("Download this?", `Click to find ${text.replace(/^https?:\/\//, "").slice(0, 60)} in Festi.`);
     n?.on("click", () => { send(`download-link:${text}`); showWindow(); });
   }, 1500);
 }
@@ -370,7 +372,7 @@ async function checkUpdatesNow() {
 
 async function checkUpdatesFromTray() {
   const message = await checkUpdatesNow();
-  await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: "info", title: "ChillStation updates", message, buttons: ["OK"] });
+  await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: "info", title: "Festi updates", message, buttons: ["OK"] });
 }
 
 /** Copy a playlist's songs to a folder (a USB stick, say) with an .m3u8 that plays them in order. */
@@ -424,7 +426,7 @@ app.whenReady().then(async () => {
     if (quitting) return;
     const choice = await dialog.showMessageBox({
       type: "error", title: PRODUCT, buttons: ["Restart", "Quit"], defaultId: 0,
-      message: "The ChillStation server stopped.", detail: `Exit code ${code}. The log is in ${server.logFile}.`,
+      message: "The Festi server stopped.", detail: `Exit code ${code}. The log is in ${server.logFile}.`,
     });
     if (choice.response === 0) {
       await server.start({ lan: settings.get("allowPhones") });
@@ -435,7 +437,7 @@ app.whenReady().then(async () => {
   try {
     await server.start({ port: settings.get("port"), lan: settings.get("allowPhones") });
   } catch (err) {
-    dialog.showErrorBox(PRODUCT, `ChillStation couldn't start.\n\n${err.message}`);
+    dialog.showErrorBox(PRODUCT, `Festi couldn't start.\n\n${err.message}`);
     quitting = true;
     app.quit();
     return;
@@ -476,7 +478,7 @@ function setupUpdates() {
     updateReady = info.version;
     toRenderer({ status: "ready", version: info.version });
     tray?.setContextMenu(trayMenu()); // the tray offers "Restart to update" now
-    notify("Update ready", `ChillStation ${info.version} is ready — click Restart to update.`);
+    notify("Update ready", `Festi ${info.version} is ready — click Restart to update.`);
   });
   autoUpdater.on("error", () => { /* never interrupt playback over a failed check */ });
 

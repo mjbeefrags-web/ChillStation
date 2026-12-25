@@ -51,7 +51,7 @@ function messageFrom(body: unknown, status: number): string {
     if (typeof detail === "string") return detail;
     if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
   }
-  if (status === 0) return "ChillStation isn't reachable. Is the server running?";
+  if (status === 0) return "Festi isn't reachable. Is the server running?";
   return `Something went wrong (${status}).`;
 }
 

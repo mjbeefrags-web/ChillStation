@@ -1,29 +1,35 @@
-/* ChillStation — after-hours listening room.
-   One bold idea: the room takes on the colour of whatever is playing (--tint).
-   Everything else stays quiet: violet-black night, moon text, a single lamp-amber accent. */
+/* Festi: the sky fifteen minutes after sunset, and one woven wristband.
+   The room takes on the colour of whatever is playing (--tint); the threads
+   (--lamp marigold, --flare, --pool, --grass) never change. Marigold is the one action colour. */
 
 @property --tint {
   syntax: "<color>";
   inherits: true;
-  initial-value: #4b3f72;
+  initial-value: #3f3f92;
 }
 
 :root {
-  --night: #15131c;
-  --dusk: #1e1b28;
-  --dusk-2: #252131;
-  --haze: #2e2a3b;
-  --moon: #eeeaf4;
-  --fog: #9a94ab;
-  --fog-2: #6f6982;
-  --lamp: #ffb45e;
-  --lamp-hi: #ffc684;
-  --lamp-ink: #2a1806;
-  --danger: #ff6b7a;
-  --ok: #7fdcae;
-  --tint: #4b3f72;
+  --night: #171a36;
+  --dusk: #1d2144;
+  --dusk-2: #222750;
+  --haze: #363c6e;
+  --moon: #f4f0ff;
+  --fog: #adaed6;
+  --fog-2: #8a8dbd;
+  --lamp: #ffb52e;
+  --lamp-hi: #ffc65c;
+  --lamp-ink: #241600;
+  --flare: #ff5470;
+  --pool: #4cc9f0;
+  --grass: #7bd88f;
+  --danger: #ff7a8f;
+  --ok: var(--grass);
+  /* the wristband: three threads, and the ribs of the weave across them */
+  --weave: repeating-linear-gradient(90deg, rgb(12 10 40 / .34) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, var(--lamp) 0 34%, var(--flare) 34% 67%, var(--pool) 67%);
+  --tint: #3f3f92;
 
-  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --font-display: "Anybody", "Figtree", system-ui, sans-serif;
   --font-ui: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --step--1: 0.8125rem;  /* 13 */
@@ -105,7 +111,7 @@ button:disabled { cursor: default; opacity: .4; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; color: var(--lamp); }
 .brandMark { width: 30px; height: 30px; }
-.brandName { font: 700 1.3rem/1 var(--font-display); font-variation-settings: "wdth" 85; letter-spacing: -.01em; color: var(--moon); }
+.brandName { font: 800 1.45rem/1 var(--font-display); font-stretch: 125%; letter-spacing: -.02em; color: var(--moon); }
 
 .nav { display: grid; gap: 2px; }
 .navLink {
@@ -136,7 +142,7 @@ button:disabled { cursor: default; opacity: .4; }
 .libMeta { display: grid; min-width: 0; }
 .libName { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .libSub { color: var(--fog); font-size: var(--step--1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.likedArt, .cardArt.likedArt, .heroArt.likedArt { background: linear-gradient(145deg, #ffb45e, #e2557a 55%, #6d4bd8); color: #fff; }
+.likedArt, .cardArt.likedArt, .heroArt.likedArt { background: linear-gradient(145deg, #ffb52e, #ff5470 55%, #4cc9f0); color: #fff; }
 .playlistArt { background: linear-gradient(160deg, var(--haze), var(--dusk)); color: var(--lamp); }
 
 .main { position: relative; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scroll-padding-top: 80px; }
@@ -245,10 +251,10 @@ button:disabled { cursor: default; opacity: .4; }
 .page { max-width: 1400px; }
 .display {
   font-family: var(--font-display);
-  font-weight: 750;
-  font-variation-settings: "opsz" 96, "wdth" 85;
-  letter-spacing: -.025em;
-  line-height: .95;
+  font-weight: 800;
+  font-stretch: 105%;
+  letter-spacing: -.03em;
+  line-height: 1;
   margin: 0;
 }
 .pageHead { margin: 18px 0 28px; }
@@ -278,7 +284,7 @@ button:disabled { cursor: default; opacity: .4; }
 .starterText .starterCount { margin-top: 8px; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
 .shelfHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
 .shelfHead .shelfTitle { margin: 0; }
-.shelfTitle { font: 700 var(--step-3)/1.1 var(--font-display); font-variation-settings: "opsz" 48, "wdth" 90; letter-spacing: -.015em; margin: 0 0 14px; }
+.shelfTitle { font: 750 var(--step-3)/1.1 var(--font-display); font-stretch: 100%; letter-spacing: -.015em; margin: 0 0 14px; }
 .shelfLink { color: var(--fog); font-weight: 600; font-size: var(--step--1); }
 .shelfLink:hover { color: var(--moon); text-decoration: underline; text-underline-offset: 3px; }
 
@@ -534,7 +540,7 @@ button:disabled { cursor: default; opacity: .4; }
   border: 1px solid color-mix(in srgb, var(--haze) 60%, transparent);
 }
 .topResult img { width: 128px; height: 128px; border-radius: 10px; object-fit: cover; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .8); }
-.topResult h3 { font: 750 var(--step-4)/1 var(--font-display); font-variation-settings: "opsz" 72, "wdth" 85; letter-spacing: -.02em; margin: 0 0 6px; }
+.topResult h3 { font: 750 var(--step-4)/1 var(--font-display); font-stretch: 100%; letter-spacing: -.02em; margin: 0 0 6px; }
 .topResult p { margin: 0 0 14px; color: var(--fog); }
 .topResult .topActions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
@@ -642,7 +648,7 @@ button:disabled { cursor: default; opacity: .4; }
 .qItem:hover .iconBtn, .qItem:focus-within .iconBtn { opacity: 1; }
 .panelEmpty { color: var(--fog); padding: 24px 8px; }
 
-.lyricsBody { font: 700 var(--step-2)/1.35 var(--font-display); font-variation-settings: "opsz" 32; }
+.lyricsBody { font: 700 var(--step-2)/1.35 var(--font-display); }
 .lyricsBody .line { display: block; width: 100%; text-align: left; padding: 6px 8px; border-radius: 8px; color: color-mix(in srgb, var(--moon) 38%, transparent); transition: color .3s, transform .3s var(--ease-out); transform-origin: left center; }
 .lyricsBody .line:hover { color: color-mix(in srgb, var(--moon) 70%, transparent); }
 .lyricsBody .line.isActive { color: var(--moon); transform: scale(1.03); }
@@ -764,7 +770,7 @@ body:not(.isPlaying) .stageArt { transform: scale(.94); }
 .stageInfo, .stageTimeline, .stageControls { width: min(760px, 100%); justify-self: center; }
 .stageInfo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .stageTitles { min-width: 0; }
-.stageTitles h2 { font: 750 var(--step-4)/1.05 var(--font-display); font-variation-settings: "opsz" 72, "wdth" 85; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stageTitles h2 { font: 750 var(--step-4)/1.05 var(--font-display); font-stretch: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stageTitles p { margin: 4px 0 0; color: var(--fog); font-size: var(--step-1); }
 .likeBtn.big { width: 48px; height: 48px; }
 .likeBtn.big .icon { width: 28px; height: 28px; }
@@ -866,7 +872,7 @@ kbd { font: 600 12px/1 var(--font-ui); padding: 4px 7px; border-radius: 6px; bor
   .searchBox { max-width: none; }
   .tabbar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; height: 64px;
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(5, 1fr);
     padding-bottom: env(safe-area-inset-bottom);
     background: color-mix(in srgb, var(--night) 94%, transparent); backdrop-filter: blur(20px);
     border-top: 1px solid var(--haze);

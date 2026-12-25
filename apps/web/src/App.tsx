@@ -23,6 +23,7 @@ import { CatalogAlbumPage } from "./pages/CatalogAlbum";
 import { DiscoverPage } from "./pages/Discover";
 import { DownloadsPage } from "./pages/Downloads";
 import { HomePage } from "./pages/Home";
+import { FestivalPage } from "./pages/Festival";
 import { ImportPage } from "./pages/Import";
 import { PortraitPage } from "./pages/Portrait";
 import { RecapPage } from "./pages/Recap";
@@ -46,7 +47,7 @@ export function App() {
 
   if (native?.isMini || location.pathname.startsWith("/app/mini")) return <><IconSprite /><MiniPlayer /></>;
 
-  if (system.isLoading) return <><IconSprite /><div className="gate"><Loading label="Opening ChillStation" /></div></>;
+  if (system.isLoading) return <><IconSprite /><div className="gate"><Loading label="Opening Festi" /></div></>;
   if (system.error) {
     const status = system.error instanceof ApiError ? system.error.status : 0;
     return <><IconSprite /><Gate status={status} message={system.error.message} onDone={() => void system.refetch()} /></>;
@@ -92,6 +93,7 @@ function Station() {
               <Route path="/" element={<HomePage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/library" element={<LibraryPage />} />
+              <Route path="/festival" element={<FestivalPage />} />
               <Route path="/liked" element={<LikedPage />} />
               <Route path="/album/:id" element={<AlbumPage />} />
               <Route path="/playlist/:id" element={<PlaylistPage />} />
@@ -229,7 +231,7 @@ function useFileDrop(): boolean {
       depth = 0;
       setDragging(false);
       const files = [...(e.dataTransfer?.files ?? [])].filter((f) => /\.(mp3|m4a|aac|flac|ogg|opus|wav|webm)$/i.test(f.name));
-      if (!files.length) return toast("Those files aren't songs ChillStation can play.", "error");
+      if (!files.length) return toast("Those files aren't songs Festi can play.", "error");
       toast(`Adding ${files.length === 1 ? files[0].name : `${files.length} songs`}…`);
       try {
         const added = await api.upload(files);

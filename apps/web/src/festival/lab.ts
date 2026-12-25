@@ -1,6 +1,8 @@
 /** Festival Lab: a stand-alone page to build and tune the show (apps/web/festival-lab.html, dev only). */
+import { bindPit } from "./controls";
 import { DemoTrack } from "./demoTrack";
-import { Festival, WORLDS, type Cue, type Quality, type Shot } from "./festival";
+import { Festival, WORLDS, type Cue, type Quality, type Ride, type Shot } from "./festival";
+import { stepper } from "./labtools";
 import { LiveSong } from "./liveSong";
 import { emptyState, type ShowSource } from "./types";
 
@@ -8,7 +10,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>("stage");
 const params = new URLSearchParams(location.search);
 let quality = (params.get("q") as Quality) || (matchMedia("(max-width: 700px)").matches ? "medium" : "high");
-let festival = new Festival(canvas, { quality, world: "Main Stage" });
+let festival = new Festival(canvas, { quality, world: "Main Stage", ride: "pit" });
 let source: (ShowSource & { togglePause(): boolean; stop(): void; start(): void }) | null = null;
 const idle = emptyState();
 
@@ -21,7 +23,7 @@ $<HTMLSelectElement>("quality").value = quality;
 $<HTMLSelectElement>("quality").onchange = (e) => {
   quality = (e.target as HTMLSelectElement).value as Quality;
   festival.dispose();
-  festival = new Festival(canvas, { quality, world: world.value, photosafe: $<HTMLInputElement>("safe").checked });
+  festival = new Festival(canvas, { quality, world: world.value, photosafe: $<HTMLInputElement>("safe").checked, ride: festival.ride });
   festival.setShot($<HTMLSelectElement>("shot").value as Shot);
 };
 $<HTMLSelectElement>("shot").onchange = (e) => festival.setShot((e.target as HTMLSelectElement).value as Shot);
@@ -56,13 +58,23 @@ $("hide").onclick = () => document.body.classList.toggle("clean");
 addEventListener("keydown", (e) => {
   if ((e.target as HTMLElement).tagName === "SELECT") return;
   if (e.key === "h" || e.key === "H") document.body.classList.toggle("clean");
-  if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  if (e.key === " " && festival.ride === "watch") { e.preventDefault(); $("play").click(); }
   if (e.key === "d" || e.key === "D") $("toDrop").click();
   const pads: Cue[] = ["pyro", "fireworks", "confetti", "lasers", "co2", "blackout"];
   const n = Number(e.key);
   if (n >= 1 && n <= 6) festival.cue(pads[n - 1]);
 });
 addEventListener("resize", () => festival.resize());
+$<HTMLSelectElement>("ride").onchange = (e) => { festival.ride = (e.target as HTMLSelectElement).value as Ride; };
+function runBack() {
+  const plan = source?.runBack?.(festival.level);
+  if (plan) { source!.jump!(plan); festival.level++; }
+}
+$("runBack").onclick = runBack;
+canvas.tabIndex = 0;
+bindPit(canvas, () => festival, { runBack });
+// from the console, for checking one moment: lab.fest, lab.source
+Object.assign(window, { lab: { get fest() { return festival; }, get source() { return source; }, step: stepper(() => festival, () => source as DemoTrack) } });
 
 // ------------------------------------------------------------------ loop
 

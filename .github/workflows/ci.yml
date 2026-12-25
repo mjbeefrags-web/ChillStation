@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, chillstation-rebuild]
+    branches: [main, chillstation-rebuild, festi-v2]
   pull_request:
 
 permissions:
@@ -50,7 +50,20 @@ jobs:
           cache: npm
       - run: npm ci --workspace apps/web --workspace apps/site --ignore-scripts
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: festi-android
+          path: Festi.apk
+          retention-days: 7
 
   docker:
     runs-on: ubuntu-latest

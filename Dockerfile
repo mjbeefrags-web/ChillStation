@@ -1,8 +1,10 @@
-# ChillStation server + web app + website in one image.
+# Festi server + web app + website in one image.
 #   docker compose up -d        → http://localhost:8765
 # Build stages: Node builds the two front ends, Python runs the server.
 
-FROM node:22-alpine AS web
+# The web build makes plain files, so it runs on the builder's own processor even for an arm64 image.
+# Under emulation it hung the release for six hours.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/

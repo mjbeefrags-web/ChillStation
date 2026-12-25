@@ -5,7 +5,7 @@
  */
 export type Palette = [string, string, string];
 const cache = new Map<string, Palette>();
-const FALLBACK: Palette = ["#4b3f72", "#ffb45e", "#1e1b28"];
+const FALLBACK: Palette = ["#3f3f92", "#ffb52e", "#1d2144"];
 
 export function applyTint(src: string): void {
   if (!src) return setPalette(FALLBACK);

@@ -30,7 +30,7 @@ def access(request: Request, session: Session = Depends(get_db)) -> str:
 def local_only(how: str = Depends(access)) -> str:
     """Things that touch this computer's disk (import folders, export paths)."""
     if how not in ("local", "open"):
-        raise HTTPException(403, "That only works on the computer running ChillStation.")
+        raise HTTPException(403, "That only works on the computer running Festi.")
     return how
 
 

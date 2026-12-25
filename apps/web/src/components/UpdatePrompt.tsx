@@ -29,7 +29,7 @@ export function UpdatePrompt() {
     <div className="updateBar" role="alert">
       <span className="updateSpark"><Icon name="sparkles" /></span>
       <span className="updateText">
-        <strong>ChillStation {event.version} is ready</strong>
+        <strong>Festi {event.version} is ready</strong>
         <span>Restart to load the newest features. A quick tour plays after.</span>
       </span>
       <button className="btn primary" type="button" disabled={installing} onClick={restart}>

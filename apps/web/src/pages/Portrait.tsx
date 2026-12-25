@@ -52,7 +52,7 @@ export function PortraitPage() {
 
       <p className="portraitNote">
         <Icon name="bulb" />
-        Drawn from your own library — no account, no cloud. {data.generated_by === "ai" ? "Written with help from an AI." : "Figured out right here on your ChillStation."}
+        Drawn from your own library — no account, no cloud. {data.generated_by === "ai" ? "Written with help from an AI." : "Figured out right here on your Festi."}
       </p>
     </div>
   );

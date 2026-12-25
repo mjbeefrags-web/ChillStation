@@ -4,8 +4,8 @@
 # job then creates ONE GitHub release with every asset, so the website's download
 # links and the app's auto-updater always point at a complete release.
 #
-# Assets: ChillStation-Setup.exe + latest.yml (Windows), ChillStation.dmg (macOS
-# arm64), ChillStation.AppImage (Linux x64). The Docker image is published
+# Assets: Festi-Setup.exe + latest.yml (Windows), Festi.dmg (macOS
+# arm64), Festi.AppImage (Linux x64), Festi.apk (Android 8+). The Docker image is published
 # separately to ghcr.io/<owner>/chillstation.
 name: Release
 on:
@@ -110,9 +110,27 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/android
+        with:
+          version: ${{ github.ref_name }}
+          keystore: ${{ secrets.ANDROID_KEYSTORE }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: Festi.apk
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Publish one release
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -126,26 +144,30 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: ChillStation ${{ github.ref_name }}
+          name: Festi ${{ github.ref_name }}
           body: |
-            ChillStation ${{ github.ref_name }}.
+            Your music library, with a festival inside.
 
             **Downloads**
-            - Windows 10/11, x64: `ChillStation-Setup.exe`
-            - macOS 12+, Apple silicon: `ChillStation.dmg`
-            - Linux x64: `ChillStation.AppImage`
+            - Windows 10 and 11: `Festi-Setup.exe`
+            - Android 8 and newer: `Festi.apk`
+            - macOS 12 and newer, Apple silicon: `Festi.dmg`
+            - Linux, 64-bit: `Festi.AppImage`
+            - iPhone: no download. Open your station in Safari and add it to the Home Screen.
             - Docker: `docker compose up -d`
 
-            The desktop builds are unsigned. Windows may show a SmartScreen warning,
-            and macOS will ask you to confirm the first launch (right-click the app,
-            then Open). The web app and server are unchanged and run from source or
-            Docker.
+            Festi is the new name of ChillStation. Installed apps update by themselves and keep
+            their library, playlists and paired phones.
+
+            None of the apps are signed by a store, so Windows, macOS and Android each ask you to
+            confirm the first time you open them.
           files: dist/*
           fail_on_unmatched_files: true
 
   docker:
     name: Docker image
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

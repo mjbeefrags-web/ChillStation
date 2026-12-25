@@ -1,0 +1,48 @@
+# Builds apps/android into ./Festi.apk. Used by CI and by the release.
+name: Build the Android app
+inputs:
+  version:
+    description: Version or tag, such as v3.0.0
+    default: 0.0.1
+  keystore:
+    description: The release keystore, base64. Without it the build signs with a one-off key.
+  keystore-password:
+    description: Its password
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "17"
+    - uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: "8.13"
+    - name: Test the address logic
+      shell: bash
+      working-directory: apps/android
+      run: |
+        javac -d "$RUNNER_TEMP/test" app/src/main/java/app/festi/android/StationAddress.java test/StationAddressTest.java
+        java -cp "$RUNNER_TEMP/test" StationAddressTest
+    - name: Build
+      shell: bash
+      working-directory: apps/android
+      env:
+        VERSION: ${{ inputs.version }}
+        KEYSTORE: ${{ inputs.keystore }}
+        FESTI_KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+      run: |
+        if [ -n "$KEYSTORE" ]; then
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/festi.jks"
+          export FESTI_KEYSTORE="$RUNNER_TEMP/festi.jks"
+        else
+          echo "::warning::No ANDROID_KEYSTORE secret: signed with a one-off key, so the next version can't update this one."
+        fi
+        gradle --no-daemon assembleRelease "-PfestiVersion=${VERSION#v}"
+        cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Festi.apk"
+    - name: Check the signature
+      shell: bash
+      run: |
+        tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+        "$tools/apksigner" verify --print-certs Festi.apk
+        "$tools/aapt2" dump badging Festi.apk | head -5

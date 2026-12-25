@@ -1,48 +1,52 @@
-# ChillStation
+# Festi
 
-> **Music nurtures the soul. Never pay for music again.**
-> Take your music with you — on the web, on your computer, on your phone.
+**Your music library, with a festival inside.** Festi keeps your music on a computer you own and plays it on every
+device you have. Then it puts you in the pit for it: a 3D festival, timed to the song, that you stand inside.
 
-ChillStation is a self-hosted music library, downloader and player. Search for any
-song (Spotify / Apple Music / Deezer catalog), press download, and it finds the
-audio on YouTube, saves it, and files it into the right album or a playlist you
-pick. Your library lives on **your** machine. No songs ship with the app; a fresh
-install can download three starter albums on first launch so there's something
-playing straight away.
+![Inside the crowd at a drop](docs/screenshots/festi-pit.jpg)
 
-![Home](docs/screenshots/after-home.png)
+**[Open the website](https://mjbeefrags-web.github.io/ChillStation/)** to walk into the festival in your browser, open
+your station, or download the apps.
 
-The player is **alive**: the room takes on the colours of the album art and moves
-with the music — drifting, glowing, grooving or rushing with the beat. (Settings →
-Motion to calm it or turn it off.)
-
----
+Festi is what ChillStation is called from version 3. The library, settings and paired phones carry over. The repository,
+the data folder and the `CHILL_` settings keep their old names, so nothing you've set up breaks.
 
 ## Get it
 
-### Desktop app
-Download the build for your computer from the [latest release](https://github.com/mjbeefrags-web/ChillStation/releases/latest):
-**ChillStation-Setup.exe** (Windows 10/11 x64), **ChillStation.dmg** (macOS 12+,
-Apple silicon) or **ChillStation.AppImage** (Linux x64).
-Run it and you're done. The desktop app adds a tray icon, an always-on-top mini
-player, global media hotkeys, taskbar controls, "open a music file with
-ChillStation", jump-list tasks and automatic updates. It runs its own local
-server — nothing else to install. The builds are unsigned, so Windows and macOS
-show a first-launch warning.
+| For | Download |
+|---|---|
+| Windows 10 and 11 | [Festi-Setup.exe](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi-Setup.exe) |
+| Android 8 and newer | [Festi.apk](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.apk) |
+| macOS 12 and newer, Apple silicon | [Festi.dmg](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.dmg) |
+| Linux, 64-bit | [Festi.AppImage](https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.AppImage) |
+| iPhone and iPad | No download: open your station in Safari, then Share, Add to Home Screen |
 
-### Self-host with Docker
+The computer apps hold the library and run everything. Phones and browsers connect to them. None of the apps are signed
+by a store, so Windows, macOS and Android ask you to confirm the first time.
+
+**Connect a phone:** in Festi on your computer, open Settings and choose Connect a phone. Scan the code with the camera,
+or type the address and code into the Android app. To reach your music away from home, follow
+[REMOTE-ACCESS.md](REMOTE-ACCESS.md). It's free.
+
+**Run it on a server:**
+
 ```bash
-docker compose up -d           # → http://localhost:8765
-docker compose logs chillstation   # the first-visit pairing link is printed here
+docker compose up -d               # http://localhost:8765
+docker compose logs chillstation   # prints the link that pairs your first browser
 ```
+
 Use PostgreSQL instead of the built-in SQLite with `docker compose --profile postgres up -d`.
 
-### Web app
-Any browser pointed at a running station. On your phone, add it to the home
-screen for a full-screen, offline-capable app (offline needs HTTPS — put it
-behind a reverse proxy with a certificate).
+## What it does
 
----
+- **The festival.** Walk, look round, jump, push, get carried over the crowd. Festi studies each song once, on your own
+  machine, so the show knows every beat and when the drop is coming. "Run it back" takes a drop again from just before
+  it, on the beat. Photosafe is on by default and limits strobes to three flashes a second.
+- **Your library.** Search songs, albums and artists across the Apple Music, Deezer and Spotify catalogs, or paste a
+  link. Festi finds a free copy, tags it and files it. It also plays the music folders you already have.
+- **The sound.** One loudness for every song, a true-peak limiter, crossfade, an equaliser that adapts, and room for
+  headphones.
+- **On the desktop.** Media keys, a tray icon, a mini player, automatic updates.
 
 ## Develop
 
@@ -58,7 +62,7 @@ npm run dev -w apps/web
 
 # verify what CI runs
 cd backend && ruff check chillstation tests && pytest
-npm run typecheck && npm run build
+npm run typecheck && npm test && npm run build
 ```
 
 Monorepo layout:
@@ -67,8 +71,9 @@ Monorepo layout:
 |------|------|
 | `backend/` | FastAPI server (SQLAlchemy 2, Alembic, SQLite **or** PostgreSQL, yt-dlp) |
 | `apps/web/` | React 19 + Vite 7 player (the web app and the window inside the desktop app) |
-| `apps/site/` | Marketing website (GitHub Pages) |
-| `apps/desktop/` | Electron Windows app that wraps the server + web app |
+| `apps/site/` | The website (GitHub Pages) |
+| `apps/desktop/` | Electron app for Windows, macOS and Linux: the server and the web app together |
+| `apps/android/` | Android app: a small Java shell around the web app |
 
 See **[docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)** for the architecture and
 **[docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md)** to pick up the roadmap.
@@ -84,7 +89,7 @@ website on GitHub Pages. Step by step in **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
 ## A note on music and copyright
 
-ChillStation downloads audio from public sources for personal use, the way a
+Festi downloads audio from public sources for personal use, the way a
 browser extension or `yt-dlp` does. You are responsible for how you use it and
 for the rights in your country. Support the artists you love. A **public** hosted
 instance should run in browse-and-preview mode (`CHILL_DOWNLOADS=false`) unless the

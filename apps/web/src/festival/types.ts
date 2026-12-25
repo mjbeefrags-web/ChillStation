@@ -1,4 +1,6 @@
 /** Shared types for the festival engine. */
+import type { RunBack, Word } from "./setlist";
+
 export type Section = "intro" | "verse" | "chorus" | "build" | "drop" | "break" | "outro";
 
 /** Everything the show knows about the music this frame. */
@@ -23,8 +25,10 @@ export interface ShowState {
   treble: number; // 0..1
   kick: number; // 0..1, jumps to 1 on a kick and decays
   vocal: number; // 0..1 how much voice is in the mix (from the show script)
-  /** The lyric line being sung now (synced lyrics), for the hologram. */
+  /** The lyric line being sung now (synced lyrics). */
   lyric: string | null;
+  /** The same line, word by word, with the moment each is sung. */
+  words: Word[] | null;
   // One-frame events
   onBeat: boolean;
   onBar: boolean;
@@ -37,13 +41,17 @@ export interface ShowState {
 export interface ShowSource {
   update(dt: number): ShowState;
   readonly label: string;
+  /** "Run it back" from here, if there's a drop to run back. `level` is how many times it's been asked for. */
+  runBack?(level: number): RunBack | null;
+  /** Do it: the jump happens on the bar line in the plan. */
+  jump?(plan: RunBack): void;
 }
 
 export function emptyState(): ShowState {
   return {
     t: 0, dt: 0, playing: false, bpm: 126, beat: 0, beatPhase: 0, bar: 0, barPhase: 0,
     section: "intro", sectionBar: 0, sectionBars: 4, toDrop: null, scripted: false,
-    energy: 0, bass: 0, mid: 0, treble: 0, kick: 0, vocal: 0, lyric: null, onBeat: false, onBar: false, sectionStart: false, accent: false,
+    energy: 0, bass: 0, mid: 0, treble: 0, kick: 0, vocal: 0, lyric: null, words: null, onBeat: false, onBar: false, sectionStart: false, accent: false,
   };
 }
 

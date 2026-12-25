@@ -64,9 +64,9 @@ class SecurityHeaders(BaseHTTPMiddleware):
 def _page(title: str, body: str, status: int = 200) -> HTMLResponse:
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
-<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#15131c;color:#eeeaf4;
+<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#171a36;color:#f4f0ff;
 font:16px/1.5 system-ui,sans-serif}}main{{max-width:30rem;padding:2rem}}h1{{font-size:1.6rem;margin:0 0 .5rem}}
-p{{color:#9a94ab}}a{{color:#ffb45e}}</style></head><body><main>{body}</main></body></html>""",
+p{{color:#adaed6}}a{{color:#ffb52e}}</style></head><body><main>{body}</main></body></html>""",
                         status_code=status)
 
 
@@ -93,12 +93,12 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
             if not settings.trust_local and not settings.password:
                 code = ctx.pairing.create(ttl=3600, name="Owner")
                 base = settings.public_url or f"http://<this-server>:{settings.port}"
-                log.warning("First visit? Open %s/pair?code=%s within an hour to unlock ChillStation "
+                log.warning("First visit? Open %s/pair?code=%s within an hour to unlock Festi "
                             "in your browser (or set CHILL_PASSWORD).", base.rstrip("/"), code.code)
         yield
         ctx.shutdown()
 
-    app = FastAPI(title="ChillStation", version=__version__, lifespan=lifespan,
+    app = FastAPI(title="Festi", version=__version__, lifespan=lifespan,
                   docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json",
                   description="Your music library, downloader and player.")
     app.state.ctx = ctx
@@ -107,7 +107,8 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
     api = APIRouter(prefix="/api/v1")
     api.include_router(system.public)
     api.include_router(system.router)
-    for module in (library, media, playlists, downloads, catalog, suggestions, insights, imports, shelves, recommend, shows):
+    for module in (library, media, playlists, downloads, catalog, suggestions, insights, imports, shelves,
+                   recommend, shows):
         api.include_router(module.router)
     app.include_router(api)
 
@@ -116,7 +117,7 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
         system.throttle(f"pair:{request.client.host if request.client else ''}", 20, 600)
         if not get_ctx(request).pairing.redeem(code):
             return _page("Code expired", "<h1>That code has expired</h1><p>Codes work once, for five minutes. "
-                         "On your computer, open ChillStation ▸ Settings ▸ Connect a phone and scan the new "
+                         "On your computer, open Festi ▸ Settings ▸ Connect a phone and scan the new "
                          "code.</p>", 400)
         token = new_device(session, device_name(request.headers.get("user-agent", "")))
         response = RedirectResponse("/app/", status_code=303)
@@ -131,7 +132,7 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
     def web_app(path: str = ""):
         if settings.web_root:
             return _serve_dir(settings.web_root, path)
-        return _page("ChillStation", "<h1>The web app isn't built yet</h1><p>Run <code>npm run build</code> "
+        return _page("Festi", "<h1>The web app isn't built yet</h1><p>Run <code>npm run build</code> "
                      "in <code>apps/web</code>, or use <code>npm run dev</code> and open "
                      "<a href='http://localhost:5173/app/'>localhost:5173</a>.</p>", 503)
 

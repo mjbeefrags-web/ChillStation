@@ -5,6 +5,7 @@
  * script's own envelopes (phones, Calm mode, before the first tap).
  */
 import type { ScriptSection, ShowScript } from "./analysis/analyze";
+import { type Word, wordTimes } from "./setlist";
 import type { Section, ShowState } from "./types";
 
 /** How far ahead of a drop the build-up starts: 16 bars, but never more than ~25 s (half-time songs). */
@@ -16,6 +17,9 @@ interface Window { start: number; startBar: number; drop: number; dropBar: numbe
 /** A synced lyric line. adlib = it carries a (bracketed) ad-lib. */
 export interface LyricLine { t: number; text: string; adlib: boolean }
 
+/** How long a finished line stays up before the Band goes back to its pattern. */
+const LINGER = 8;
+
 export class ScriptDriver {
   private windows: Window[] = [];
   private lastBeat = -1;
@@ -25,6 +29,8 @@ export class ScriptDriver {
   private accents: number[];
   private lastT = -1;
   private lines: LyricLine[] = [];
+  private times: number[] = [];
+  private words: Word[][] = [];
 
   constructor(readonly script: ShowScript) {
     this.accents = [...(script.accents ?? [])];
@@ -42,9 +48,11 @@ export class ScriptDriver {
     }
   }
 
-  /** Synced lyrics: the hologram shows the current line; bracketed ad-libs become cues too. */
+  /** Synced lyrics: the Band shows the current line; bracketed ad-libs become cues too. */
   setLyrics(lines: LyricLine[]): void {
     this.lines = lines;
+    this.times = lines.map((l) => l.t);
+    this.words = lines.map((l, i) => wordTimes(l.text, l.t, lines[i + 1]?.t ?? l.t + 6));
     const extra: number[] = [];
     lines.forEach((l, i) => {
       if (!l.adlib) return;
@@ -67,10 +75,11 @@ export class ScriptDriver {
     }
     this.lastT = t;
     // Current lyric line (hidden in long gaps)
-    const li = floorIndex(this.lines.map((l) => l.t), t);
+    const li = floorIndex(this.times, t);
     const line = li >= 0 ? this.lines[li] : null;
     const lineEnd = this.lines[li + 1]?.t ?? (line ? line.t + 6 : 0);
-    s.lyric = line && line.text && t - line.t < 8 && t < lineEnd ? line.text : null;
+    s.lyric = line && line.text && t - line.t < LINGER && t < lineEnd ? line.text : null;
+    s.words = s.lyric ? this.words[li] : null;
     {
       const env = this.script.env;
       const arr = env.vocal ?? [];

@@ -131,9 +131,9 @@ export default function Visualizer({ art }: { art: string }) {
       uTime: { value: 0 },
       uBass: { value: 0 }, uMid: { value: 0 }, uTreble: { value: 0 },
       uBeat: { value: 0 }, uEnergy: { value: 0 },
-      uA: { value: readColor("--tint-3", "#1e1b28") },
-      uB: { value: readColor("--tint", "#4b3f72") },
-      uC: { value: readColor("--tint-2", "#ffb45e") },
+      uA: { value: readColor("--tint-3", "#1d2144") },
+      uB: { value: readColor("--tint", "#3f3f92") },
+      uC: { value: readColor("--tint-2", "#ffb52e") },
     };
     const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
@@ -150,13 +150,13 @@ export default function Visualizer({ art }: { art: string }) {
     resize();
 
     // re-read the album colours when the track (and so --tint) changes, easing toward them
-    const targetA = readColor("--tint-3", "#1e1b28");
-    const targetB = readColor("--tint", "#4b3f72");
-    const targetC = readColor("--tint-2", "#ffb45e");
+    const targetA = readColor("--tint-3", "#1d2144");
+    const targetB = readColor("--tint", "#3f3f92");
+    const targetC = readColor("--tint-2", "#ffb52e");
     const syncColors = () => {
-      targetA.copy(readColor("--tint-3", "#1e1b28"));
-      targetB.copy(readColor("--tint", "#4b3f72"));
-      targetC.copy(readColor("--tint-2", "#ffb45e"));
+      targetA.copy(readColor("--tint-3", "#1d2144"));
+      targetB.copy(readColor("--tint", "#3f3f92"));
+      targetC.copy(readColor("--tint-2", "#ffb52e"));
     };
     const colorTimer = window.setInterval(syncColors, 500);
 

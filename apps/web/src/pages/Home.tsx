@@ -3,6 +3,7 @@ import { useHome } from "../api/hooks";
 import { Icon } from "../components/Icon";
 import { AlbumCard, LikedCard, PlaylistCard, Tiles, TrackList } from "../components/tracks";
 import { Carousel } from "../components/Carousel";
+import { LineupBand } from "../components/LineupBand";
 import { QuickPicks } from "../components/QuickPicks";
 import { Empty, Loading, Notice } from "../components/ui";
 import { playTracks } from "../lib/actions";
@@ -41,6 +42,7 @@ export function HomePage() {
       )}
 
       {!nothing && <QuickPicks data={data} />}
+      {!nothing && <LineupBand />}
 
       {data.recent.length > 0 && (
         <section className="shelf">
@@ -92,7 +94,7 @@ export function HomePage() {
       {nothing && !starter && (
         <section className="shelf">
           <Empty title="Nothing here yet" action={<Link className="btn ghost" to="/settings">Add a music folder</Link>}>
-            Already have music files? Drop them anywhere on this page, or point ChillStation at a folder.
+            Already have music files? Drop them anywhere on this page, or point Festi at a folder.
           </Empty>
         </section>
       )}

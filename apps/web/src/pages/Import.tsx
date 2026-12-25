@@ -49,7 +49,7 @@ export function ImportPage() {
       <header className="importHead">
         <h1>Bring your music with you</h1>
         <p>Paste a playlist or album link from Spotify, Apple Music, Deezer or Anghami — or a list of songs
-          from anywhere. ChillStation finds each one and downloads it into a new playlist. No passwords, no
+          from anywhere. Festi finds each one and downloads it into a new playlist. No passwords, no
           account linking.</p>
       </header>
 

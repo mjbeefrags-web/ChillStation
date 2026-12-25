@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Motion, useVibe } from "../player/vibe";
-import { type FestivalQuality, useFestival, WORLD_NAMES } from "../festival/prefs";
+import { type FestivalQuality, isPhone, useFestival, WORLD_NAMES } from "../festival/prefs";
 import QRCode from "qrcode";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { api, type Pairing, type SystemInfo } from "../api/client";
@@ -9,6 +9,7 @@ import { Icon } from "../components/Icon";
 import { useWhatsNew } from "../components/WhatsNew";
 import { confirm, Loading, toast } from "../components/ui";
 import { plural } from "../lib/format";
+import { android } from "../lib/android";
 import { native, type DesktopSettings } from "../lib/native";
 import { offlineSupported, removeOffline, useOffline } from "../lib/offline";
 import { Link } from "react-router";
@@ -23,7 +24,7 @@ export function SettingsPage() {
       <header className="pageHead">
         <h1 className="display">Settings</h1>
         <p className="lede">Your music lives on this station. Connect your phone, add folders you already have, and set how
-          {native ? " the Windows app" : " ChillStation"} behaves.</p>
+          {native ? " the Windows app" : " Festi"} behaves.</p>
       </header>
       {native && <UpdatesSection />}
       {native && <WindowsSection />}
@@ -31,7 +32,7 @@ export function SettingsPage() {
       {local && <AccessSection system={system} />}
       {local && <DevicesSection />}
       {local && <FoldersSection />}
-      {!native && <InstallSection />}
+      {android ? <StationSection /> : !native && <InstallSection />}
       <MotionSection />
       <FestivalSection />
       <SoundSection />
@@ -74,13 +75,13 @@ function Setting({ title, children, control }: { title: string; children?: React
 // ------------------------------------------------------------------ Windows
 
 const WINDOWS: { key: keyof DesktopSettings; title: string; body: string }[] = [
-  { key: "startWithWindows", title: "Start with Windows", body: "Open ChillStation in the tray when you sign in, so your phone can always reach it." },
+  { key: "startWithWindows", title: "Start with Windows", body: "Open Festi in the tray when you sign in, so your phone can always reach it." },
   { key: "startMinimized", title: "Start in the tray", body: "Don't open the window at startup. Music keys and your phone still work." },
   { key: "closeToTray", title: "Keep playing when the window closes", body: "Closing the window hides it in the tray instead of quitting." },
   { key: "globalHotkeys", title: "Global shortcuts", body: "Ctrl+Alt+Space play or pause, Ctrl+Alt+→ / ← next or previous, Ctrl+Alt+L like, Ctrl+Alt+S search. Work from any app." },
   { key: "notifications", title: "Song notifications", body: "Show a Windows notification when a download finishes or the song changes while the window is hidden." },
-  { key: "clipboardLinks", title: "Offer to download copied links", body: "When you copy a Spotify, Apple Music or YouTube link, ChillStation offers to download it. Nothing is read unless this is on." },
-  { key: "allowPhones", title: "Let phones on this Wi-Fi connect", body: "Opens ChillStation to your home network so paired phones can stream your library. Windows may ask to allow it through the firewall." },
+  { key: "clipboardLinks", title: "Offer to download copied links", body: "When you copy a Spotify, Apple Music or YouTube link, Festi offers to download it. Nothing is read unless this is on." },
+  { key: "allowPhones", title: "Let phones on this Wi-Fi connect", body: "Opens Festi to your home network so paired phones can stream your library. Windows may ask to allow it through the firewall." },
   { key: "miniOnTop", title: "Mini player stays on top", body: "Keep the mini player above other windows." },
 ];
 
@@ -119,7 +120,7 @@ function UpdatesSection() {
     <section className="section">
       <h2>Updates</h2>
       <div className="settingList">
-        <Setting title={`ChillStation ${native!.version}`} control={
+        <Setting title={`Festi ${native!.version}`} control={
           <button className="btn ghost" type="button" disabled={checking} onClick={() => void check()}>
             <Icon name="retry" />{checking ? "Checking…" : "Check for updates"}
           </button>}>
@@ -140,7 +141,7 @@ function PairSection({ reachable }: { reachable: boolean }) {
   useEffect(() => {
     if (!pairing) return;
     setQr("");
-    if (pairing.url) void QRCode.toDataURL(pairing.url, { margin: 0, width: 360, color: { dark: "#15131c", light: "#ffffff" } }).then(setQr);
+    if (pairing.url) void QRCode.toDataURL(pairing.url, { margin: 0, width: 360, color: { dark: "#171a36", light: "#ffffff" } }).then(setQr);
     const ends = Date.now() + pairing.expires_in * 1000;
     const t = setInterval(() => {
       const s = Math.max(0, Math.round((ends - Date.now()) / 1000));
@@ -172,7 +173,7 @@ function PairSection({ reachable }: { reachable: boolean }) {
             <ol>
               <li>Join the same Wi-Fi as this computer.</li>
               <li>Point your phone's camera at the code and open the link.</li>
-              <li>Or open {pairing.urls[0]?.split("/pair")[0] ?? "this station's address"} and type <code>{pairing.code}</code></li>
+              <li>In the Android app, or another browser, open <code>{pairing.urls[0]?.split("/pair")[0].replace(/^http:\/\//, "") ?? "this station's address"}</code> and type <code>{pairing.code}</code></li>
               <li>Tap Share, then Add to Home Screen, to keep it like an app.</li>
             </ol>
             <p className="countdown">Code works once, for {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} more.</p>
@@ -215,7 +216,7 @@ function AccessSection({ system }: { system: SystemInfo }) {
         <Setting title="Secure tunnel" control={
           <a className="btn primary" href={guide} target="_blank" rel="noreferrer"><Icon name="github" />Setup guide</a>}>
           A free Cloudflare Tunnel (or Tailscale) gives your station its own https web address — no port-forwarding and no
-          monthly bill. The guide walks you through it in a few minutes, then you install ChillStation on your phone from that
+          monthly bill. The guide walks you through it in a few minutes, then you install Festi on your phone from that
           address like any app.
         </Setting>
       </div>
@@ -270,7 +271,7 @@ function FoldersSection() {
   return (
     <section className="section">
       <h2>Music on this computer</h2>
-      <p>Already have songs? Add the folder and ChillStation plays them where they are and picks up new files as they arrive.
+      <p>Already have songs? Add the folder and Festi plays them where they are and picks up new files as they arrive.
         You can also drop files anywhere in this window.</p>
       <div className="settingList">
         {folders?.map((f) => (
@@ -282,7 +283,7 @@ function FoldersSection() {
               }}>Rescan</button>
               <button className="btn ghost" type="button" onClick={async () => {
                 const removeSongs = await confirm({ title: "Stop watching this folder?", ok: "Remove folder and its songs",
-                  body: "Its songs leave your ChillStation library. The files on your computer aren't touched." });
+                  body: "Its songs leave your Festi library. The files on your computer aren't touched." });
                 if (!removeSongs) return;
                 await api.removeFolder(f.id, true);
                 invalidateLibrary();
@@ -320,6 +321,19 @@ interface InstallEvent extends Event { prompt: () => Promise<void> }
 let deferred: InstallEvent | null = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e as InstallEvent; });
 
+function StationSection() {
+  return (
+    <section className="section">
+      <h2>This phone</h2>
+      <div className="settingList">
+        <Setting title="Your station" control={<button className="btn ghost" type="button" onClick={() => android?.changeStation()}>Change</button>}>
+          Festi is playing from {location.host}. Change it if your station moved or you have another one.
+        </Setting>
+      </div>
+    </section>
+  );
+}
+
 function InstallSection() {
   const [available, setAvailable] = useState(Boolean(deferred));
   useEffect(() => {
@@ -336,7 +350,12 @@ function InstallSection() {
         ) : <span className="countdown">Use your browser's menu</span>}>
           Gets its own icon, opens without browser tabs, and your phone's lock screen shows the song.
         </Setting>
-        <Setting title="ChillStation for Windows" control={
+        <Setting title="Festi for Android" control={
+          <a className="btn ghost" href="https://github.com/mjbeefrags-web/ChillStation/releases/latest/download/Festi.apk">
+            <Icon name="phone" />Download</a>}>
+          Keeps playing with the screen off, on your own Wi-Fi too, with the song and its controls on the lock screen.
+        </Setting>
+        <Setting title="Festi for Windows" control={
           <a className="btn ghost" href="https://github.com/mjbeefrags-web/ChillStation/releases/latest" target="_blank" rel="noreferrer">
             <Icon name="windows" />Download</a>}>
           Tray, media keys from any app, a mini player, start with Windows and copying playlists to a USB stick.
@@ -380,10 +399,10 @@ function SoundSection() {
     <section className="section">
       <h2>Sound</h2>
       <div className="settingList">
-        <Setting title="ChillStation Sound" control={
-          <Switch checked={voicing !== "off"} label="ChillStation Sound" onChange={(v) => set({ voicing: v ? "rich" : "off" })} />}>
+        <Setting title="Festi Sound" control={
+          <Switch checked={voicing !== "off"} label="Festi Sound" onChange={(v) => set({ voicing: v ? "rich" : "off" })} />}>
           Loudness-matches every song, re-voices it for warmth, presence and air, keeps peaks under a true-peak ceiling,
-          and can open headphones into space. <Link className="pillLink" to="/sound"><Icon name="waves" />Open ChillStation Sound</Link> for the full controls.
+          and can open headphones into space. <Link className="pillLink" to="/sound"><Icon name="waves" />Open Festi Sound</Link> for the full controls.
         </Setting>
         <Setting title="Match loudness" control={
           <Switch checked={normalize} label="Match loudness" onChange={(v) => set({ normalize: v })} />}>
@@ -395,7 +414,7 @@ function SoundSection() {
 }
 
 function FestivalSection() {
-  const { mode, quality, world, photosafe, lyrics, surreal, set } = useFestival();
+  const { mode, quality, world, photosafe, lyrics, surreal, haptics, set } = useFestival();
   const qualities: { value: FestivalQuality; label: string }[] = [
     { value: "auto", label: "Auto" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" },
     { value: "high", label: "High" }, { value: "ultra", label: "Ultra" },
@@ -407,7 +426,7 @@ function FestivalSection() {
         <Setting title="Festival behind the app" control={
           <Switch checked={mode === "ambient"} label="Festival behind the app" onChange={(v) => set({ mode: v ? "ambient" : "off" })} />}>
           A live 3D stage plays behind everything: lights, lasers, pyro and a crowd that move with your song.
-          Open the full-screen player and pick Festival to watch the whole show.
+          Open Festival to walk into it.
         </Setting>
         <Setting title="Stage colours" control={
           <label className="select">
@@ -434,12 +453,17 @@ function FestivalSection() {
           }} />}>
           Keeps strobes to at most 3 flashes a second. Leave it on unless you're sure.
         </Setting>
-        <Setting title="Surreal drops" control={<Switch checked={surreal} label="Surreal drops" onChange={(v) => set({ surreal: v })} />}>
-          Big drops open a portal to another world (deep sea, orbit, inferno, a cathedral of light), a giant performer made of light rises behind the stage, and time freezes on the beat before the drop.
+        <Setting title="Other worlds" control={<Switch checked={surreal} label="Other worlds" onChange={(v) => set({ surreal: v })} />}>
+          On some drops the Band opens and swallows the whole field into another place: deep sea, orbit, an inferno, a cathedral of light.
         </Setting>
-        <Setting title="Lyric hologram" control={<Switch checked={lyrics} label="Lyric hologram" onChange={(v) => set({ lyrics: v })} />}>
-          Floats the line being sung over the stage in the Festival view, when the song has synced lyrics.
+        <Setting title="Words on the Band" control={<Switch checked={lyrics} label="Words on the Band" onChange={(v) => set({ lyrics: v })} />}>
+          Lights up each word on the ring over the pit as it's sung, when the song has synced lyrics.
         </Setting>
+        {"vibrate" in navigator && isPhone && (
+          <Setting title="Feel the kick" control={<Switch checked={haptics} label="Feel the kick" onChange={(v) => set({ haptics: v })} />}>
+            Your phone thumps when you land, get hit, or the drop comes in.
+          </Setting>
+        )}
       </div>
     </section>
   );

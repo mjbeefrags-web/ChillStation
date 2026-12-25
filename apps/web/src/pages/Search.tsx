@@ -58,7 +58,7 @@ function SearchHome() {
       <div className="hintGrid">
         <div className="hint"><Icon name="search" /><p><strong>Search by name</strong>Songs, albums and artists from the big catalogs.</p></div>
         <div className="hint"><Icon name="link" /><p><strong>Paste a link</strong>A Spotify or Apple Music song, album or playlist, or a YouTube video.</p></div>
-        <div className="hint"><Icon name="download" /><p><strong>Download</strong>ChillStation finds a free copy and files it into the album or a playlist.</p></div>
+        <div className="hint"><Icon name="download" /><p><strong>Download</strong>Festi finds a free copy and files it into the album or a playlist.</p></div>
       </div>
       {recent.length > 0 && (
         <section className="shelf">

@@ -1,11 +1,11 @@
-/* ChillStation service worker.
+/* Festi service worker.
  * - App shell: hashed assets cache-first, pages network-first with an offline fallback.
  * - Library data (GET /api/v1/...): network-first, falls back to the last copy.
  * - Songs saved for offline live in the "chill-offline" cache (the page adds them);
  *   we answer Range requests from that cache so seeking works without a network.
  */
-const SHELL = "chill-shell-v2";
-const DATA = "chill-data-v2";
+const SHELL = "chill-shell-v3";
+const DATA = "chill-data-v3";
 const ART = "chill-art-v2";
 const OFFLINE = "chill-offline";
 const BASE = "/app/";

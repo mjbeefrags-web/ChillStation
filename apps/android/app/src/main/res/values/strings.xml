@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Festi</string>
+    <string name="start_title">Open your station</string>
+    <string name="start_intro">Festi plays the library on your own computer. On that computer, open Festi, go to Settings and choose Connect a phone. It shows both of these.</string>
+    <string name="address_label">Address</string>
+    <string name="address_hint">192.168.1.20 or music.example.com</string>
+    <string name="code_label">Pairing code</string>
+    <string name="code_hint">Only needed the first time</string>
+    <string name="open">Open</string>
+    <string name="no_station">I don\'t have a station yet</string>
+    <string name="bad_address">That doesn\'t look like an address. It\'s a number like 192.168.1.20, or a name like music.example.com.</string>
+    <string name="unreachable">Can\'t reach %1$s. Check that Festi is running on your computer and that this phone is on the same Wi-Fi.</string>
+    <string name="bad_certificate">%1$s has a security certificate this phone doesn\'t trust, so Festi didn\'t open it.</string>
+    <string name="channel">Now playing</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="no_browser">No app on this phone can open that link.</string>
+</resources>

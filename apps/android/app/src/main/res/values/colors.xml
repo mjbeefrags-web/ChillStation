@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dusk">#171A36</color>
+    <color name="tent">#222750</color>
+    <color name="canvas">#F4F0FF</color>
+    <color name="fog">#B9BAE0</color>
+    <color name="marigold">#FFB52E</color>
+    <color name="marigold_ink">#241600</color>
+</resources>

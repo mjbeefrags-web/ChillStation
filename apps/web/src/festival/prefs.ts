@@ -1,6 +1,8 @@
 /** Festival settings (saved per device) and the one live Festival instance, for the FX pads. */
 import { create } from "zustand";
-import type { Cue, Festival, Quality } from "./festival";
+import type { Cue, Feel, Festival, Quality, Ride } from "./festival";
+import { Encore } from "./setlist";
+import type { ShowSource } from "./types";
 
 /** Kept in sync with WORLDS in festival.ts (this file must not import three.js). */
 export const WORLD_NAMES = ["Main Stage", "Neon Rave", "Inferno", "Ice Palace", "Sunset"];
@@ -21,6 +23,8 @@ interface Prefs {
   photosafe: boolean;
   lyrics: boolean; // the floating lyric hologram in the Festival view
   surreal: boolean; // portals to other worlds on drops, the giant performer, bullet-time
+  ride: Ride; // stand in the pit, get carried over it, or watch from the cameras
+  haptics: boolean; // the phone thumps with the show
 }
 
 interface FestivalState extends Prefs {
@@ -31,11 +35,11 @@ interface FestivalState extends Prefs {
 }
 
 const KEY = "chill.festival";
-const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const isPhone = typeof matchMedia !== "undefined" && (matchMedia("(max-width: 767px)").matches || matchMedia("(pointer: coarse)").matches);
 
 function load(): Prefs {
-  const base: Prefs = { mode: reduced ? "off" : "ambient", quality: "auto", world: "album", photosafe: true, lyrics: true, surreal: true };
+  const base: Prefs = { mode: reduced ? "off" : "ambient", quality: "auto", world: "album", photosafe: true, lyrics: true, surreal: true, ride: reduced ? "watch" : "pit", haptics: true };
   try {
     return { ...base, ...(JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<Prefs>) };
   } catch {
@@ -48,8 +52,8 @@ export const useFestival = create<FestivalState>((set, get) => ({
   full: false,
   set(p) {
     set(p);
-    const { mode, quality, world, photosafe, lyrics, surreal } = get();
-    localStorage.setItem(KEY, JSON.stringify({ mode, quality, world, photosafe, lyrics, surreal }));
+    const { mode, quality, world, photosafe, lyrics, surreal, ride, haptics } = get();
+    localStorage.setItem(KEY, JSON.stringify({ mode, quality, world, photosafe, lyrics, surreal, ride, haptics }));
   },
   setFull(full) { set({ full }); },
 }));
@@ -63,11 +67,45 @@ export function resolveQuality(q: FestivalQuality): Quality {
 }
 
 let active: Festival | null = null;
-export function setActiveFestival(f: Festival | null): void {
+let playing: ShowSource | null = null;
+const encore = new Encore();
+export const activeFestival = (): Festival | null => active;
+
+export function setActiveFestival(f: Festival | null, source: ShowSource | null = null): void {
   active = f;
-  // console handle for checking camera shots: chillShot("pit")
-  (window as unknown as { chillShot: (s: string) => void }).chillShot = (s) => active?.setShot(s as never);
+  playing = source;
+  encore.reset();
+  if (f) f.onFeel = feel;
+  // for checking a moment from the console: chillFest().setShot("pit")
+  (window as unknown as { chillFest: () => Festival | null }).chillFest = activeFestival;
 }
+
+/** A new song: its own running order, and nobody has asked for anything back yet. */
+export function newSong(seed: number): void {
+  encore.reset();
+  active?.newSong(seed);
+}
+
+/** Is there a drop behind us worth hearing again? */
+export function canRunBack(): boolean { return !!playing?.runBack?.(0); }
+
+/** Take the song back to just before the last drop, on the bar line. Returns how many times it's been asked for. */
+export function runItBack(): number {
+  const last = playing?.runBack?.(0);
+  if (!last) return 0;
+  const plan = playing!.runBack!(encore.levelFor(last))!;
+  playing!.jump!(plan);
+  const times = encore.took(plan);
+  if (active) active.level = times;
+  return times;
+}
+
+const THUMP: Record<Feel, number | number[]> = { land: 12, hit: 28, fall: [60, 30, 40], drop: [40, 30, 90], slam: [30, 20, 140] };
+function feel(f: Feel): void {
+  const s = useFestival.getState();
+  if (s.full && s.haptics && !reduced) navigator.vibrate?.(THUMP[f]);
+}
+
 /** Fire an effect on the running show (FX pads). */
 export function fireCue(cue: Cue): void { active?.cue(cue); }
 

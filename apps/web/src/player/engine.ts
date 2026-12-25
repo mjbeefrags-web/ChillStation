@@ -4,6 +4,7 @@
  * tray/taskbar buttons and the lock screen can drive it.
  */
 import { api } from "../api/client";
+import { android, hearAndroid } from "../lib/android";
 import { native, type NativeCommand } from "../lib/native";
 import { applyTint } from "../lib/tint";
 import { fromTrack, usePlayer, type Playable } from "./store";
@@ -73,7 +74,7 @@ export async function toggleLikeCurrent(): Promise<void> {
 interface Graph { context: AudioContext; analyser: AnalyserNode; beat: AnalyserNode; left: AnalyserNode; right: AnalyserNode; gain: GainNode }
 let analyser: Graph | null = null;
 
-/** The full "ChillStation Sound" output chain. Every stage is transparent when its setting is off. */
+/** The full "Festi Sound" output chain. Every stage is transparent when its setting is off. */
 interface Chain {
   context: AudioContext;
   fadeA: GainNode; fadeB: GainNode;                 // crossfade gains for the two elements
@@ -335,7 +336,7 @@ usePlayer.subscribe((s, prev) => {
     audio.muted = s.muted;
   }
   document.body.classList.toggle("isPlaying", s.playing);
-  if (s.current !== prev.current || s.playing !== prev.playing) pushNative();
+  if (s.current !== prev.current || s.playing !== prev.playing) { pushNative(); pushAndroid(); }
   scheduleSave();
 });
 
@@ -352,7 +353,9 @@ audio.addEventListener("timeupdate", () => {
 });
 audio.addEventListener("loadedmetadata", () => {
   if (isFinite(audio.duration)) usePlayer.setState({ duration: audio.duration });
+  pushAndroid();
 });
+audio.addEventListener("seeked", pushAndroid);
 audio.addEventListener("playing", () => usePlayer.setState({ buffering: false, playing: true }));
 audio.addEventListener("waiting", () => usePlayer.setState({ buffering: true }));
 audio.addEventListener("pause", () => {
@@ -464,6 +467,20 @@ if (native && !native.isMini) {
   native.onCommand(runCommand);
   setInterval(() => usePlayer.getState().playing && pushNative(), 1000);
 }
+
+// ------------------------------------------------------------------ Android app bridge
+
+function pushAndroid() {
+  const s = usePlayer.getState();
+  if (!android || !s.current) return;
+  android.nowPlaying(JSON.stringify({
+    title: s.current.title, artist: s.current.artist, album: s.current.album,
+    art: s.current.art ? new URL(s.current.art, location.href).href : "",
+    playing: s.playing, position: audio.currentTime, duration: audio.duration || s.current.duration || 0,
+  })); // it counts the seconds itself, so it only hears about changes
+}
+
+if (android) window.festiCommand = (command) => hearAndroid(command, runCommand, seek);
 
 // ------------------------------------------------------------------ remember where you were
 

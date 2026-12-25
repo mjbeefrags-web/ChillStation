@@ -1,5 +1,5 @@
 /**
- * "ChillStation Sound" — the settings for how the player shapes every song on the way out.
+ * "Festi Sound" — the settings for how the player shapes every song on the way out.
  * This is the one source of truth; the audio engine (engine.ts) subscribes to it and the
  * Sound page writes to it. Persisted so your voicing follows you on this device.
  *

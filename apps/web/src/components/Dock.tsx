@@ -119,7 +119,7 @@ export function Dock() {
         {current?.preview && <span className="previewTag">Preview</span>}
         <VibeChip />
         <button className="iconBtn festBtn" type="button" aria-label="Festival: watch the show full screen" title="Festival (F)"
-          disabled={!current} onClick={() => openFestival(() => setStage(true))}><Icon name="sparkles" /></button>
+          disabled={!current} onClick={() => openFestival(() => setStage(true))}><Icon name="tent" /></button>
         <SleepBadge />
         <button className="iconBtn toggle" type="button" aria-pressed={panel === "lyrics"} aria-label="Lyrics"
           disabled={!current?.id} onClick={() => togglePanel("lyrics")}><Icon name="lyrics" /></button>

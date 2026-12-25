@@ -2,183 +2,170 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#15131C">
-  <title>ChillStation: never pay for music again</title>
-  <meta name="description" content="Music nurtures the soul. Search any song on Spotify or Apple Music, download it free, and take it everywhere: the web, your Windows PC, your phone.">
-  <meta property="og:title" content="ChillStation: never pay for music again">
-  <meta property="og:description" content="Search any song, download it free, play it on every device you own. Open source.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171a36">
+  <title>Festi: your music library, with a festival inside</title>
+  <meta name="description" content="Keep your music on a computer you own and play it on every device. Then step into the pit and stand in the crowd while it plays. Free for Windows, macOS, Linux and Android.">
+  <meta property="og:title" content="Festi: your music library, with a festival inside">
+  <meta property="og:description" content="Your music on every device you own, and a festival to stand in while it plays. Free and open source.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://mjbeefrags-web.github.io/ChillStation/shots/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" as="image" href="shots/pit.webp" type="image/webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Figtree:wght@400..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Figtree:wght@400..700&display=swap">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="room" aria-hidden="true"><div class="glow"></div></div>
 
   <header class="top">
-    <a class="brand" href="#top" aria-label="ChillStation home">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7.5" opacity=".55"/><circle cx="16" cy="16" r="2.6" class="dot"/></svg>
-      ChillStation
+    <a class="brand" href="#top" aria-label="Festi home">
+      <svg class="mark" viewBox="4 1 24 30" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M14.2 27.2V13.2C14.2 8 17 5.4 22.6 5.6" stroke="#f4f0ff" stroke-width="5.4"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#171a36" stroke-width="8.6"/><path d="M7.6 12C12 13.5 18 13.5 22.8 12" stroke="#ffb52e" stroke-width="2"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#ff5470" stroke-width="2"/><path d="M7.6 16.4C12 17.9 18 17.9 22.8 16.4" stroke="#4cc9f0" stroke-width="2"/></g></svg>
+      Festi
     </a>
     <nav aria-label="Sections">
-      <a href="#download">Download</a>
-      <a href="#how">How it works</a>
-      <a href="#everywhere">Everywhere</a>
-      <a href="#windows">Windows</a>
-      <a href="#ideas">Suggest a feature</a>
-      <a class="gh" data-github href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.7.6-3.2-1.2-3.2-1.2-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.4-1.1-4.4-4.7 0-1 .4-1.9 1-2.6-.1-.3-.4-1.2.1-2.5 0 0 .8-.3 2.6 1a9 9 0 0 1 4.7 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.2.1 2.5.6.7 1 1.5 1 2.6 0 3.6-2.2 4.5-4.4 4.7.4.3.7.9.7 1.8v2.6c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg><span>GitHub</span></a>
+      <a href="#station">Open your station</a>
+      <a href="#download">Downloads</a>
+      <a class="wide" href="#how">How it works</a>
+      <a class="wide" href="#ideas">Ideas</a>
+      <a class="wide" data-github href="#">GitHub</a>
     </nav>
   </header>
 
   <main id="main">
-    <section class="hero" id="top">
+    <section class="hero" id="top" aria-label="Festi">
+      <img class="heroShot" src="shots/pit.webp" alt="The view from inside a festival crowd: hands up, a woven ring of light overhead spelling out the words of the song, and a stage of loudspeakers behind it." width="1280" height="720" fetchpriority="high">
+      <canvas class="heroRoom" hidden></canvas>
+      <div class="heroPad" tabindex="0" role="application" aria-label="The festival. W A S D to walk, drag to look round, Space to jump." hidden></div>
       <div class="heroCopy">
-        <h1>Music<br>nurtures<br>the soul.</h1>
-        <p class="lede">Never pay for music again. Search any song on Spotify or Apple Music, download it for free, and take it with you everywhere: on the web, on your PC, on your phone.</p>
+        <h1>Your music,<br>from inside the crowd</h1>
+        <p class="lede">Festi keeps your music library on a computer you own and plays it on every device. Then it puts you in the pit for it.</p>
         <div class="ctas">
-          <a class="btn primary" data-download href="#">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.4 10.4 4.4v7.1H3V5.4Zm8.4-1.1L21 3v8.5h-9.6V4.3ZM3 12.5h7.4v7.1L3 18.6v-6.1Zm8.4 0H21V21l-9.6-1.3v-7.2Z"/></svg>
-            Download for Windows
-          </a>
-          <a class="btn ghost" data-webapp href="#self-host">Use the web app</a>
-          <a class="btn ghost" data-github href="#">Get it on GitHub</a>
+          <button class="btn primary big" type="button" data-walk-in>Walk in</button>
+          <a class="btn ghost big" data-main-download href="#download">Get Festi</a>
         </div>
-        <p class="small">Free and open source. Windows 10/11, macOS (Apple silicon) and Linux x64. No account, no ads.</p>
+        <p class="small" data-walk-note>Runs here in your browser with a demo song. It has sound.</p>
       </div>
-
-      <figure class="station" aria-label="Now playing">
-        <div class="rings" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
-        <figcaption class="nowPlaying" aria-live="polite">
-          <span class="np">Now playing</span>
-          <strong data-mood>Late drive home</strong>
-          <span class="npSub">The room takes the colour of whatever's on.</span>
-        </figcaption>
-      </figure>
+      <div class="roomBar" hidden>
+        <p class="roomHow" data-room-how></p>
+        <div class="roomThumbs"><button type="button" data-push>Push</button><button type="button" class="big" data-jump>Jump</button></div>
+        <div class="roomButtons">
+          <button class="btn primary" type="button" data-run-back disabled>Run it back</button>
+          <button class="btn glass" type="button" data-carry aria-pressed="false">Carry me</button>
+          <button class="btn glass" type="button" data-leave>Leave</button>
+        </div>
+      </div>
+      <div class="roomStick" hidden aria-hidden="true"><i></i></div>
     </section>
 
-    <section class="block downloads" id="download" aria-labelledby="dl-title">
-      <h2 id="dl-title">Download ChillStation</h2>
-      <p class="intro">One app, every desktop. Download it, open it, and your library's ready — no accounts, no command line.
-        Your phone connects to it over Wi-Fi.</p>
-      <div class="dlGrid" data-dl-grid>
-        <article class="dlCard" data-platform="win">
-          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.4 10.4 4.4v7.1H3V5.4Zm8.4-1.1L21 3v8.5h-9.6V4.3ZM3 12.5h7.4v7.1L3 18.6v-6.1Zm8.4 0H21V21l-9.6-1.3v-7.2Z"/></svg>
-          <h3>Windows</h3>
-          <p class="dlFmt">10 & 11 · 64-bit · installer</p>
-          <a class="btn primary" data-dl="win" href="#">Download .exe</a>
-        </article>
-        <article class="dlCard" data-platform="mac">
-          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.3 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.9-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-1.1 2.8-2.2.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.8ZM14 5.6c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.6 1.3-.6.7-1.1 1.7-.9 2.7 1 .1 2-.4 2.6-1.1Z"/></svg>
-          <h3>macOS</h3>
-          <p class="dlFmt">Apple silicon · disk image · unsigned</p>
-          <a class="btn primary" data-dl="mac" href="#">Download .dmg</a>
-        </article>
-        <article class="dlCard" data-platform="linux">
-          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2 0-3.3 1.7-3.3 3.9 0 1.3.2 2 .2 3-.1 1-1.1 2.3-1.9 3.6-.8 1.3-1.7 2.6-1.7 4 0 .7.3 1.2.8 1.5-.1.5 0 1 .3 1.3.5.5 1.4.5 2.3.6.8.1 1.6.4 2.3.4.7 0 1.5-.3 2.3-.4.9-.1 1.8-.1 2.3-.6.3-.3.4-.8.3-1.3.5-.3.8-.8.8-1.5 0-1.4-.9-2.7-1.7-4-.8-1.3-1.8-2.6-1.9-3.6 0-1 .2-1.7.2-3C15.3 3.7 14 2 12 2Zm-1.4 4c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9Zm2.8 0c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9Zm-1.4 2.6c.8 0 1.9.6 1.9 1.1 0 .3-.6.6-1.1.9-.3.2-.6.4-.8.4s-.5-.2-.8-.4c-.5-.3-1.1-.6-1.1-.9 0-.5 1.1-1.1 1.9-1.1Z"/></svg>
-          <h3>Linux</h3>
-          <p class="dlFmt">x64 · AppImage</p>
-          <a class="btn primary" data-dl="linux" href="#">Download AppImage</a>
-        </article>
-        <article class="dlCard source" data-platform="source">
-          <svg class="dlLogo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.7.6-3.2-1.2-3.2-1.2-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.4-1.1-4.4-4.7 0-1 .4-1.9 1-2.6-.1-.3-.4-1.2.1-2.5 0 0 .8-.3 2.6 1a9 9 0 0 1 4.7 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.2.1 2.5.6.7 1 1.5 1 2.6 0 3.6-2.2 4.5-4.4 4.7.4.3.7.9.7 1.8v2.6c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg>
-          <h3>Source & Docker</h3>
-          <p class="dlFmt">Self-host anywhere · open source</p>
-          <a class="btn ghost" data-github href="#">View on GitHub</a>
-        </article>
+    <section class="block station" id="station" aria-labelledby="station-title">
+      <div>
+        <h2 id="station-title">Open your station</h2>
+        <p class="intro">Festi already running at home? Type its address and your whole library opens right here, on this phone or any browser.</p>
       </div>
-      <p class="small dlNote" data-dl-note>Free and open source under the MIT licence. No account, no ads, no telemetry.
-        Builds are published on <a data-releases href="#">GitHub Releases</a>.</p>
+      <form class="stationForm" id="station-form" novalidate>
+        <label for="station-address">Your station's address</label>
+        <div class="stationRow">
+          <input id="station-address" name="address" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="192.168.1.20 or music.example.com" aria-describedby="station-note">
+          <button class="btn primary" type="submit">Open</button>
+        </div>
+        <p class="small" id="station-note" role="status">This browser remembers it. The address stays on this device.</p>
+        <details>
+          <summary>Where do I find the address?</summary>
+          <p>In Festi on your computer, open Settings and choose Connect a phone. The address is next to the QR code. On the same Wi-Fi you can also scan that code with your camera, which pairs the phone at the same time.</p>
+          <p>Away from home, use the web address you set up with the <a data-remote href="#">free tunnel guide</a>.</p>
+        </details>
+      </form>
+    </section>
+
+    <section class="block" id="download" aria-labelledby="dl-title">
+      <h2 id="dl-title">Pick your wristband</h2>
+      <p class="intro">Put Festi on the computer that keeps your music. Then add your phone, your laptop and whatever else you listen on.</p>
+      <ul class="bands" data-bands>
+        <li><a class="band" data-dl="win" href="#">
+          <span class="bandName">Windows</span><span class="bandWhat">Windows 10 and 11. Library, downloader and player in one installer.</span><span class="bandGet">Download</span></a></li>
+        <li><a class="band" data-dl="android" href="#">
+          <span class="bandName">Android</span><span class="bandWhat">Plays your station, with lock-screen controls. Android 8 and newer.</span><span class="bandGet">Download</span></a></li>
+        <li><a class="band" data-dl="mac" href="#">
+          <span class="bandName">macOS</span><span class="bandWhat">macOS 12 and newer, on Apple silicon.</span><span class="bandGet">Download</span></a></li>
+        <li><a class="band" data-dl="linux" href="#">
+          <span class="bandName">Linux</span><span class="bandWhat">64-bit AppImage. Make it executable and run it.</span><span class="bandGet">Download</span></a></li>
+        <li><a class="band" href="#iphone">
+          <span class="bandName">iPhone</span><span class="bandWhat">No download. Add your station to the Home Screen.</span><span class="bandGet">Show me</span></a></li>
+      </ul>
+      <p class="small">Free, no account, no ads. The apps aren't signed by a store, so Windows, macOS and Android each ask you to confirm the first time. Every version is on <a data-releases href="#">GitHub Releases</a>.</p>
+    </section>
+
+    <section class="block" id="festival" aria-labelledby="fest-title">
+      <h2 id="fest-title">What happens in there</h2>
+      <p class="intro">Festi studies each song once, on your own machine. The show knows every beat and when the drop is coming, so the whole field is ready for it.</p>
+      <div class="shots">
+        <figure><img src="shots/band.webp" loading="lazy" width="960" height="540" alt="The woven ring hanging low over a packed crowd."><figcaption><strong>You're in the pit.</strong> Walk, look round, jump on the beat, push. Go down and people pick you up. Or let them carry you over everybody's heads.</figcaption></figure>
+        <figure><img src="shots/slam.webp" loading="lazy" width="960" height="540" alt="The ring has fallen and stopped just above the crowd's raised hands."><figcaption><strong>Five kinds of drop.</strong> The Band falls and stops just over your hands. The lights die a beat late. The field turns to silhouettes. You never get the same one twice in a row.</figcaption></figure>
+        <figure><img src="shots/world.webp" loading="lazy" width="960" height="540" alt="The stage seen from above under a red sky, with a giant figure made of light behind it."><figcaption><strong>Run it back.</strong> When a drop is too good, take the song back to just before it, right on the beat. It hits harder every time you ask.</figcaption></figure>
+      </div>
+      <p class="small">Photosafe is on from the start and keeps strobes under three flashes a second. If your device asks for less motion, you get a steady view.</p>
     </section>
 
     <section class="block" id="how" aria-labelledby="how-title">
-      <h2 id="how-title">Never pay for music again</h2>
-      <p class="intro">The big apps rent you music by the month. ChillStation lets you own it, without a subscription.</p>
+      <h2 id="how-title">From nothing to playing</h2>
       <ol class="steps">
-        <li>
-          <h3>Search anything</h3>
-          <p>Type a song, an album or an artist. ChillStation searches the Apple Music, Deezer and Spotify catalogs, with previews. Paste a link from any of them, or from YouTube, and it works too.</p>
-        </li>
-        <li>
-          <h3>Download it free</h3>
-          <p>One click finds a free copy, usually the official upload on YouTube. It's tagged, given its cover art and filed into the right album or a playlist you choose. Want it in 8D? That's a switch.</p>
-        </li>
-        <li>
-          <h3>Play it everywhere</h3>
-          <p>Synced lyrics, queue, shuffle, sleep timer, a visualiser and Liked songs, on your PC, in a browser, and on your phone over Wi-Fi. Save albums to your phone for the bus.</p>
-        </li>
+        <li><h3>Search for anything</h3><p>Songs, albums and artists from the Apple Music, Deezer and Spotify catalogs, with previews. A pasted link works too, YouTube included.</p></li>
+        <li><h3>Add it to your library</h3><p>Festi finds a free copy, usually the official upload on YouTube, then tags it, adds the cover and files it in the right album. Point it at the music folders you already have and it plays those as well.</p></li>
+        <li><h3>Play it on everything</h3><p>Synced lyrics, crossfade, one loudness for every song and a sound stage of its own, on your computer, in any browser and on your phone. Save albums to the phone for when there's no signal.</p></li>
       </ol>
     </section>
 
-    <section class="block" id="everywhere" aria-labelledby="everywhere-title">
-      <h2 id="everywhere-title">Take your music everywhere</h2>
-      <p class="intro">Your library lives on one computer you own. Every other device connects to it. No cloud, no account, nothing to sync.</p>
-      <div class="surfaces">
-        <article class="surface os">
-          <h3>On the OS</h3>
-          <p>The Windows app keeps your station running in the tray, so music keys work from any app and your phone can always reach it.</p>
-          <a class="link" data-download href="#">Download for Windows</a>
-        </article>
-        <article class="surface web">
-          <h3>On the web</h3>
-          <p>Open your station in any browser on the same network. Run it on a home server or a NAS with Docker and it's there 24/7.</p>
-          <a class="link" data-webapp href="#self-host">Open the web app</a>
-        </article>
-        <article class="surface phone">
-          <h3>On the phone</h3>
-          <p>Scan a QR code once and your phone is paired. Add it to your home screen, lock-screen controls included, and save albums for offline.</p>
-          <a class="link" href="#how-phone">How pairing works</a>
-        </article>
+    <section class="block phone" id="iphone" aria-labelledby="phone-title">
+      <h2 id="phone-title">Put it on your phone</h2>
+      <div class="phoneGrid">
+        <div>
+          <h3>Android</h3>
+          <ol>
+            <li>Download <a data-dl="android" href="#">Festi for Android</a> and open the file.</li>
+            <li>Your phone asks whether to allow apps from your browser. Allow it, then install.</li>
+            <li>In Festi on your computer, open Settings and choose Connect a phone. Type the address and the code it shows into the app.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>iPhone and iPad</h3>
+          <ol>
+            <li>On your computer, open Settings in Festi and choose Connect a phone.</li>
+            <li>Scan the code with the Camera app. Your library opens in Safari, already paired.</li>
+            <li>Tap Share, then Add to Home Screen. It opens like any other app from there.</li>
+          </ol>
+        </div>
       </div>
-      <p class="aside" id="how-phone">Pairing: in the app, open Settings and choose Connect a phone. Scan the code with your phone's camera. The code works once, for five minutes, and the phone gets its own key you can revoke any time.</p>
-    </section>
-
-    <section class="block windows" id="windows" aria-labelledby="windows-title">
-      <div class="windowsHead">
-        <h2 id="windows-title">Built for Windows, not just ported to it</h2>
-        <p class="intro">A browser tab can't do these. The Windows app can.</p>
-      </div>
-      <dl class="features">
-        <div><dt>Media keys from anywhere</dt><dd>Play, pause and skip from your keyboard or headset in any app, and see the song in the Windows media overlay.</dd></div>
-        <div><dt>Global shortcuts</dt><dd><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd> to play or pause, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>→</kbd> next, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd> like. Turn them off if they clash.</dd></div>
-        <div><dt>Tray and taskbar</dt><dd>Close the window and music keeps playing in the tray. Previous, play and next buttons sit on the taskbar thumbnail, and download progress fills the taskbar icon.</dd></div>
-        <div><dt>Mini player</dt><dd>A small always-on-top player for when you're working or gaming.</dd></div>
-        <div><dt>Your folders</dt><dd>Point it at the music you already have. It plays files where they are and picks up new ones as they land.</dd></div>
-        <div><dt>Copy to a USB stick</dt><dd>Send any playlist to a folder or drive, with an M3U8 file, for the car or an old MP3 player.</dd></div>
-        <div><dt>Copy a link, get the song</dt><dd>Copy a Spotify, Apple Music or YouTube link and ChillStation offers to download it. Off until you turn it on.</dd></div>
-        <div><dt>Starts with Windows</dt><dd>Signs in with you and waits in the tray. Updates download from GitHub and install when you quit.</dd></div>
-      </dl>
-      <a class="btn primary" data-download href="#">Download for Windows</a>
+      <p class="small">On your own Wi-Fi this works straight away. For the train and the gym, follow the <a data-remote href="#">free guide to reaching your station from anywhere</a>. Saving songs in the browser for offline needs that https address.</p>
     </section>
 
     <section class="block" id="self-host" aria-labelledby="self-title">
-      <h2 id="self-title">Run it your way</h2>
+      <h2 id="self-title">Run it on a server</h2>
+      <p class="intro">A home server or a NAS keeps your station open day and night. Same app, same library.</p>
       <div class="selfGrid">
         <div>
-          <h3>A home server, with Docker</h3>
-          <p>Keep your station on all the time and reach it from any browser on your network.</p>
-          <pre><code>git clone https://github.com/<span data-repo>mjbeefrags-web/ChillStation</span>
+          <h3>Docker</h3>
+          <pre tabindex="0"><code>git clone https://github.com/<span data-repo>mjbeefrags-web/ChillStation</span>
 cd ChillStation
 docker compose up -d</code></pre>
-          <p class="small">Then open http://your-server:8765 and pair this browser with the code the server prints.</p>
+          <p class="small">Open http://your-server:8765 and pair with the code the server prints.</p>
         </div>
         <div>
           <h3>From source</h3>
-          <p>Python 3.11+ and Node 20+.</p>
-          <pre><code>pip install -e backend
+          <pre tabindex="0"><code>pip install -e backend
 npm install &amp;&amp; npm run build
 python -m chillstation serve --open</code></pre>
-          <p class="small">FastAPI and SQLite on the back, React on the front. The API is documented at /api/docs.</p>
+          <p class="small">Python 3.11 or newer and Node 22. The API is documented at /api/docs.</p>
         </div>
       </div>
     </section>
 
     <section class="block ideas" id="ideas" aria-labelledby="ideas-title">
-      <h2 id="ideas-title">Suggest a feature</h2>
-      <p class="intro">ChillStation is built in the open. Tell us what would make it better, and vote for what you want most.</p>
+      <h2 id="ideas-title">What should Festi do next?</h2>
+      <p class="intro">Festi is built in the open. Send an idea, or vote for one you'd use.</p>
       <div class="ideasGrid">
         <form class="ideaForm" id="idea-form" novalidate>
           <label>What kind?
@@ -189,7 +176,7 @@ python -m chillstation serve --open</code></pre>
             </select>
           </label>
           <label>In one line
-            <input name="title" required minlength="4" maxlength="120" placeholder="Crossfade between songs" autocomplete="off">
+            <input name="title" required minlength="4" maxlength="120" placeholder="Two friends in the same pit" autocomplete="off">
           </label>
           <label><span>Details <small>(optional)</small></span>
             <textarea name="body" rows="4" maxlength="2000" placeholder="What would you use it for?"></textarea>
@@ -201,9 +188,9 @@ python -m chillstation serve --open</code></pre>
         <div class="board">
           <div class="boardHead">
             <h3>Most wanted</h3>
-            <div class="sort" role="tablist" aria-label="Sort ideas">
-              <button type="button" role="tab" aria-selected="true" data-sort="top">Top</button>
-              <button type="button" role="tab" aria-selected="false" data-sort="new">New</button>
+            <div class="sort" role="group" aria-label="Sort ideas">
+              <button type="button" aria-pressed="true" data-sort="top">Top</button>
+              <button type="button" aria-pressed="false" data-sort="new">New</button>
             </div>
           </div>
           <ol class="ideaList" id="idea-list"><li class="placeholder">Loading ideas…</li></ol>
@@ -214,31 +201,35 @@ python -m chillstation serve --open</code></pre>
     <section class="block faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Questions</h2>
       <details>
+        <summary>Is this ChillStation?</summary>
+        <p>Yes. ChillStation is called Festi from version 3. If you have it installed, the update brings the new name and look and your library stays exactly where it is.</p>
+      </details>
+      <details>
         <summary>Is it really free?</summary>
         <p>Yes. It's open source under the MIT licence. There's no account, no ads and nothing to upgrade to.</p>
       </details>
       <details>
+        <summary>Can I use it without installing anything?</summary>
+        <p>You can walk around the festival on this page. Your own library needs one computer that runs Festi and keeps the files. Every other device only needs a browser.</p>
+      </details>
+      <details>
         <summary>Where do the songs come from?</summary>
-        <p>Search results and cover art come from the public Apple Music, Deezer and Spotify catalogs. The audio comes from free sources, mostly official uploads on YouTube, downloaded with yt-dlp.</p>
+        <p>Search results and cover art come from the public Apple Music, Deezer and Spotify catalogs. The audio comes from free public sources, mostly official uploads on YouTube, fetched with yt-dlp. No music ships with Festi.</p>
       </details>
       <details>
         <summary>Is downloading music this way legal?</summary>
-        <p>It depends on where you live. In many countries, making personal copies of music you have the right to listen to is fine, and sharing or selling them isn't. ChillStation is a tool for your own library. Check the law where you are and support artists you love: buy merch, go to shows.</p>
+        <p>It depends on where you live. In many countries, making personal copies of music you have the right to listen to is fine, and sharing or selling them isn't. Festi is a tool for your own library. Check the law where you are and support artists you love: buy merch, go to shows.</p>
       </details>
       <details>
-        <summary>Does it work on a Mac or Linux?</summary>
-        <p>The web app and server run anywhere Python or Docker does. Desktop builds are available for Windows 10/11 x64, macOS 12+ on Apple silicon, and Linux x64. They are unsigned for now, so Windows and macOS show a first-launch warning.</p>
-      </details>
-      <details>
-        <summary>What about iPhone and Android?</summary>
-        <p>Pair your phone and add ChillStation to your home screen. It runs like an app, with lock-screen controls. Saving albums for offline needs the station to be served over HTTPS, for example behind Tailscale or a reverse proxy.</p>
+        <summary>Will the festival run on my device?</summary>
+        <p>Anything from the last few years with a normal graphics chip. Festi picks a quality for your device and you can change it in Settings. On an old phone, choose Watch and Low.</p>
       </details>
     </section>
   </main>
 
   <footer class="foot">
-    <p><strong>ChillStation</strong>. Music nurtures the soul.</p>
-    <p><a data-github href="#">Source on GitHub</a> <a data-releases href="#">Releases</a> <a href="#ideas">Suggest a feature</a></p>
+    <p class="footName">Festi</p>
+    <p><a data-github href="#">Source on GitHub</a><a data-releases href="#">Releases</a><a href="#ideas">Ideas</a></p>
   </footer>
 
   <script type="module" src="/src/main.ts"></script>

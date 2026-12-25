@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>ChillStation · Festival Lab</title>
+  <title>Festi festival lab</title>
   <meta name="theme-color" content="#05040a" />
   <style>
     html, body { margin: 0; height: 100%; background: #05040a; color: #eeeaf4; font: 500 14px/1.4 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
-    #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    #stage { touch-action: none; outline: none; position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
     .panel { position: fixed; z-index: 2; background: rgba(8, 6, 14, .62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 16px; }
     #hud { top: max(12px, env(safe-area-inset-top)); left: 12px; padding: 12px 14px; min-width: 220px; font: 600 12px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; }
     #hud .sec { font: 800 22px/1.1 system-ui, sans-serif; letter-spacing: -.01em; text-transform: uppercase; }
@@ -59,6 +59,8 @@
     </span>
     <span class="sep"></span>
     <select id="world" title="World"></select>
+    <select id="ride" title="Where you are"><option value="pit">In the pit</option><option value="carry">Carry me</option><option value="watch">Watch</option></select>
+    <button id="runBack">Run it back</button>
     <select id="shot" title="Camera">
       <option value="auto">🎥 Auto camera</option><option value="foh">Front of house</option><option value="pit">In the pit</option><option value="crowd">In the crowd</option>
       <option value="drone">Drone</option><option value="side">Side stage</option><option value="wide">Far back</option>

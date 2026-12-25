@@ -60,7 +60,7 @@ const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const current = rootPkg.version;
 const version = nextVersion(current, bump);
 const tag = `v${version}`;
-console.log(`\nChillStation release: ${current} → ${version}  (branch ${branch})`);
+console.log(`\nFesti release: ${current} → ${version}  (branch ${branch})`);
 
 if (run(`git tag -l ${tag}`)) fail(`Tag ${tag} already exists.`);
 
@@ -92,7 +92,7 @@ if (dryRun) {
 //    `--follow-tags`, which would silently build nothing.
 run("git add -A");
 run(`git commit -m "Release ${tag}"`);
-run(`git tag -a ${tag} -m "ChillStation ${tag}"`);
+run(`git tag -a ${tag} -m "Festi ${tag}"`);
 console.log(`\nPushing ${branch}…`);
 run(`git push origin ${branch}`, { stdio: "inherit" });
 console.log(`Pushing ${tag}…`);

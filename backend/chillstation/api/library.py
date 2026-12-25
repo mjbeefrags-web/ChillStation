@@ -158,7 +158,7 @@ def delete_track(track_id: int, session: Session = Depends(get_db), ctx: Context
     if album and not session.scalar(select(Track.id).where(Track.album_id == album.id).limit(1)):
         session.delete(album)
     session.commit()
-    if owned_file:  # only files ChillStation created; imported folders are never touched
+    if owned_file:  # only files Festi created; imported folders are never touched
         path.unlink(missing_ok=True)
     ctx.events.publish("library", {"reason": "delete", "track_id": track_id})
 

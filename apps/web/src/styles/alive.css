@@ -6,8 +6,8 @@
    Only transform, opacity and small shadows change per frame, and nothing flashes the screen.
    ========================================================================== */
 
-@property --tint-2 { syntax: "<color>"; inherits: true; initial-value: #ffb45e; }
-@property --tint-3 { syntax: "<color>"; inherits: true; initial-value: #1e1b28; }
+@property --tint-2 { syntax: "<color>"; inherits: true; initial-value: #ffb52e; }
+@property --tint-3 { syntax: "<color>"; inherits: true; initial-value: #1d2144; }
 @property --swing { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --swell { syntax: "<number>"; inherits: true; initial-value: .22; }
 @property --kick { syntax: "<number>"; inherits: true; initial-value: .05; }

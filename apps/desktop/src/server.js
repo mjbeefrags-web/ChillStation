@@ -1,4 +1,4 @@
-// Starts and stops the ChillStation server (FastAPI) that the window talks to.
+// Starts and stops the Festi server (FastAPI) that the window talks to.
 // Packaged: the PyInstaller build in resources/server. Development: `python -m chillstation`.
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
@@ -30,7 +30,7 @@ function portFree(port, host = "127.0.0.1") {
 
 async function pickPort(preferred) {
   for (let p = preferred; p < preferred + 20; p++) if (await portFree(p)) return p;
-  throw new Error("No free port for the ChillStation server.");
+  throw new Error("No free port for the Festi server.");
 }
 
 class Server {

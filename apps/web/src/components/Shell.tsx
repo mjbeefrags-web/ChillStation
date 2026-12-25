@@ -11,6 +11,7 @@ import { Art, Mosaic } from "./tracks";
 const NAV = [
   { to: "/", label: "Home", icon: "home", end: true },
   { to: "/search", label: "Search", icon: "search" },
+  { to: "/festival", label: "Festival", icon: "tent" },
   { to: "/library", label: "Your library", icon: "library" },
   { to: "/downloads", label: "Downloads", icon: "download" },
 ];
@@ -32,7 +33,7 @@ export function Sidebar() {
     <nav className="sidebar" aria-label="Main">
       <Link className="brand" to="/">
         <Icon name="logo" className="brandMark" />
-        <span className="brandName">ChillStation</span>
+        <span className="brandName">Festi</span>
       </Link>
       <div className="nav">
         {NAV.map((n) => (
@@ -172,13 +173,19 @@ export function Topbar() {
   );
 }
 
+/** On a phone. Downloads are the round button at the top. */
+const TABS = [
+  { to: "/", label: "Home", icon: "home" },
+  { to: "/search", label: "Search", icon: "search" },
+  { to: "/festival", label: "Festival", icon: "tent" },
+  { to: "/library", label: "Library", icon: "library" },
+  { to: "/settings", label: "Settings", icon: "settings" },
+];
+
 export function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
-      {[...NAV.slice(0, 3), { to: "/downloads", label: "Downloads", icon: "download" }, { to: "/settings", label: "Settings", icon: "settings" }]
-        .map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === "/"}><Icon name={n.icon} />{n.label.replace("Your ", "")}</NavLink>
-        ))}
+      {TABS.map((n) => <NavLink key={n.to} to={n.to} end={n.to === "/"}><Icon name={n.icon} />{n.label}</NavLink>)}
     </nav>
   );
 }

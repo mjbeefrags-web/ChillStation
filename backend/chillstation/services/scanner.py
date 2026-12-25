@@ -104,7 +104,7 @@ def scan_folder(settings: Settings, session: Session, folder: Path,
 def save_upload(settings: Settings, session: Session, filename: str, stream) -> Track | None:
     suffix = Path(filename).suffix.lower()
     if suffix not in AUDIO_EXTENSIONS:
-        raise ValueError(f"{filename} isn't an audio file ChillStation can play.")
+        raise ValueError(f"{filename} isn't an audio file Festi can play.")
     target = unique_path(settings.media_root / "uploads", safe_name(Path(filename).stem), suffix)
     with open(target, "wb") as out:
         shutil.copyfileobj(stream, out, length=1024 * 1024)

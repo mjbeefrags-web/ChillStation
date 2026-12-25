@@ -1,4 +1,4 @@
-# Reach your ChillStation from anywhere
+# Reach your Festi from anywhere
 
 Pairing a phone works great on your home Wi‑Fi. This guide opens your station to the
 **internet** — so you can play your library on the train, at work, on mobile data,
@@ -30,10 +30,10 @@ Your station is only as safe as its password, so set one **before** you expose i
    CHILL_PUBLIC_URL=https://music.yourname.example
    ```
 
-3. Restart ChillStation. In **Settings → Access from anywhere**, "Station password"
+3. Restart Festi. In **Settings → Access from anywhere**, "Station password"
    should now read **Set ✓**.
 
-> **Why this is safe:** ChillStation refuses to treat a request as "trusted local" unless
+> **Why this is safe:** Festi refuses to treat a request as "trusted local" unless
 > both the connection *and* the `Host` header are loopback. A tunnel carries your real
 > hostname, so visitors over the internet are never auto‑trusted — they must sign in with
 > the password. Keep the password secret and this stays locked down.
@@ -68,7 +68,7 @@ subdomain you point at Cloudflare). No port‑forwarding, no static IP.
    cloudflared tunnel route dns chillstation music.yourname.example
    ```
 
-5. Run it, pointing at your local ChillStation (default port `8765`):
+5. Run it, pointing at your local Festi (default port `8765`):
 
    ```
    cloudflared tunnel run --url http://localhost:8765 chillstation
@@ -87,14 +87,14 @@ subdomain you point at Cloudflare). No port‑forwarding, no static IP.
 Simplest and most private: your phone and your station join one encrypted network and
 talk directly. The trade‑off is that every device that listens must run Tailscale.
 
-1. Install Tailscale on the computer running ChillStation and on your phone
+1. Install Tailscale on the computer running Festi and on your phone
    (https://tailscale.com/download), and sign in to the same account on both. It's free
    for personal use.
 
 2. On the station, note its Tailscale address — either the `100.x.x.x` IP or the
    MagicDNS name (e.g. `my-pc.tailnet-name.ts.net`) from the Tailscale admin console.
 
-3. Make ChillStation listen beyond loopback so Tailscale can reach it:
+3. Make Festi listen beyond loopback so Tailscale can reach it:
    - **Desktop app:** Settings → turn on **“Let phones on this Wi‑Fi connect.”**
    - **Server:** start with `CHILL_HOST=0.0.0.0` (Tailscale keeps it private to your
      tailnet; don't also forward the port on your router).
@@ -129,7 +129,7 @@ You get an app icon, a full‑screen player, lock‑screen controls, and — on 
   and your library.
 - **Remove devices you no longer use** in Settings → Connected devices; each stays signed
   in until you do.
-- **Downloads are for personal listening.** ChillStation finds audio from public sources;
+- **Downloads are for personal listening.** Festi finds audio from public sources;
   respect the law where you live and the terms of the sites it downloads from.
 - Prefer **Tailscale** if you want nobody but your own devices to be able to reach the
   station at all; prefer **Cloudflare Tunnel** if you want a normal web link you can open

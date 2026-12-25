@@ -85,7 +85,7 @@ export function trackMenu(track: Track, opts: { playlistId?: number } = {}): Men
   }
   items.push({ label: "Delete from library", icon: "trash", danger: true, onSelect: async () => {
     const ok = await confirm({ title: `Delete ${track.title}?`, ok: "Delete song",
-      body: track.source === "import" ? "It's removed from ChillStation. The file in your music folder stays." :
+      body: track.source === "import" ? "It's removed from Festi. The file in your music folder stays." :
         "The song and its downloaded file are removed from this computer." });
     if (!ok) return;
     await api.deleteTrack(track.id).then(() => { invalidateLibrary(); toast(`Deleted ${track.title}`); })

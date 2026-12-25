@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ChillStation",
+    "title": "Festi",
     "description": "Your music library, downloader and player.",
-    "version": "2.0.3"
+    "version": "2.2.1"
   },
   "paths": {
     "/api/v1/health": {
@@ -2008,6 +2008,104 @@
         }
       }
     },
+    "/api/v1/shelves/{kind}/popular": {
+      "get": {
+        "tags": [
+          "shelves"
+        ],
+        "summary": "Popular",
+        "operationId": "popular_api_v1_shelves__kind__popular_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PopularItem"
+                  },
+                  "title": "Response Popular Api V1 Shelves  Kind  Popular Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shelves/{kind}/popular/{index}": {
+      "post": {
+        "tags": [
+          "shelves"
+        ],
+        "summary": "Add Popular",
+        "description": "Queue one popular show (its latest full episode) or book as a download.",
+        "operationId": "add_popular_api_v1_shelves__kind__popular__index__post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfSeedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shelves/{kind}/seed": {
       "post": {
         "tags": [
@@ -2165,6 +2263,79 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shows/{track_id}": {
+      "get": {
+        "tags": [
+          "shows"
+        ],
+        "summary": "Get Show",
+        "operationId": "get_show_api_v1_shows__track_id__get",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "shows"
+        ],
+        "summary": "Put Show",
+        "operationId": "put_show_api_v1_shows__track_id__put",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -3556,6 +3727,39 @@
         },
         "type": "object",
         "title": "PlaylistUpdate"
+      },
+      "PopularItem": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "search": {
+            "type": "string",
+            "title": "Search"
+          },
+          "album": {
+            "type": "string",
+            "title": "Album"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "title",
+          "by",
+          "search",
+          "album"
+        ],
+        "title": "PopularItem"
       },
       "PortraitOut": {
         "properties": {

@@ -2,7 +2,7 @@
   "name": "chillstation",
   "private": true,
   "version": "2.2.1",
-  "description": "Music nurtures the soul. Never pay for music again.",
+  "description": "Your music library, with a festival inside.",
   "workspaces": [
     "apps/web",
     "apps/site",
@@ -14,6 +14,7 @@
     "dev:server": "python -m chillstation serve --data-dir data",
     "build": "npm run build -w apps/web && npm run build -w apps/site",
     "typecheck": "npm run typecheck -w apps/web && npm run typecheck -w apps/site",
+    "test": "npm test -w apps/web && npm test -w apps/site",
     "gen:api": "npm run gen:api -w apps/web",
     "desktop": "npm run start -w apps/desktop",
     "dist:win": "npm run dist -w apps/desktop",

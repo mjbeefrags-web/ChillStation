@@ -4,20 +4,22 @@
  * device on the station) gives exact beats, bars, sections and drops known in advance.
  */
 import { api } from "../api/client";
-import { analyserIfReady, audio } from "../player/engine";
+import { analyserIfReady, audio, seek } from "../player/engine";
 import { type Playable, upcoming, usePlayer } from "../player/store";
 import { LiveAnalysis } from "./liveSong";
 import { type LyricLine, ScriptDriver } from "./scriptDriver";
+import { type RunBack, runBackPlan } from "./setlist";
 import { showScriptFor } from "./showScript";
 import type { ShowSource, ShowState } from "./types";
 
 export class AppSource implements ShowSource {
-  readonly label = "ChillStation player";
+  readonly label = "Festi player";
   private live = new LiveAnalysis(null, () => audio.currentTime, () => usePlayer.getState().playing && !audio.paused);
   private connected: AnalyserNode | null = null;
   private driver: ScriptDriver | null = null;
   private forKey: string | null = null;
   private unsub: () => void;
+  private pending: RunBack | null = null;
 
   constructor() {
     this.track(usePlayer.getState().current);
@@ -32,6 +34,7 @@ export class AppSource implements ShowSource {
   /** Load (or analyse) the show script for the song now playing, then warm up the next one. */
   private track(t: Playable | null): void {
     this.driver = null;
+    this.pending = null;
     this.forKey = t?.key ?? null;
     if (!t) return;
     void showScriptFor(t).then((script) => {
@@ -51,7 +54,20 @@ export class AppSource implements ShowSource {
   /** Is a show script driving the show right now? */
   get scripted(): boolean { return this.driver !== null; }
 
+  runBack(level: number): RunBack | null {
+    const s = this.driver?.script;
+    return s ? runBackPlan(s.downbeats, s.drops, audio.currentTime, level) : null;
+  }
+
+  jump(plan: RunBack): void { this.pending = plan; }
+
   update(dt: number): ShowState {
+    const plan = this.pending;
+    if (plan && audio.currentTime >= plan.at) {
+      this.pending = null;
+      // carry over the few milliseconds we're past the bar line, so the beat never trips
+      if (audio.currentTime - plan.at < 1) seek(plan.to + (audio.currentTime - plan.at));
+    }
     // The vibe engine connects Web Audio after the first tap; pick it up as soon as it exists.
     const graph = analyserIfReady();
     const beat = graph && graph.context.state === "running" ? graph.beat : null;
@@ -68,6 +84,7 @@ export class AppSource implements ShowSource {
       s.scripted = false;
       s.accent = false;
       s.lyric = null;
+      s.words = null;
       s.vocal = s.mid;
     }
     return s;

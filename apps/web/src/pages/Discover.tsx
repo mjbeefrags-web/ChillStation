@@ -34,7 +34,7 @@ export function DiscoverPage() {
     return (
       <div className="page">
         <Empty title="Discover grows with you">
-          Play and download a few songs, and ChillStation starts building mixes and finding new music made for you.
+          Play and download a few songs, and Festi starts building mixes and finding new music made for you.
         </Empty>
       </div>
     );
@@ -48,7 +48,7 @@ export function DiscoverPage() {
         <p className="lede">
           {rec?.has_taste
             ? "Mixes and songs picked from everything you play — all worked out on your own machine, no account, no tracking."
-            : "A head start while ChillStation learns what you love. The more you play, the sharper this gets."}
+            : "A head start while Festi learns what you love. The more you play, the sharper this gets."}
         </p>
       </header>
 

@@ -140,4 +140,4 @@ def check_access(request: Request, session: Session, auth_mode: str, trust_local
         return "local"
     if current_device(request, session):
         return "device"
-    raise HTTPException(401, "This device isn't paired with your ChillStation yet.")
+    raise HTTPException(401, "This device isn't paired with your Festi yet.")

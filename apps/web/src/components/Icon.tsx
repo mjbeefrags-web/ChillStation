@@ -10,11 +10,13 @@ export function Icon({ name, className = "icon", title }: { name: IconName; clas
   );
 }
 
-const SPRITE = `<symbol id="i-logo" viewBox="0 0 32 32">
-    <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.2"/>
-    <circle cx="16" cy="16" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".55"/>
-    <circle cx="16" cy="16" r="2.6" fill="currentColor"/>
-  </symbol>
+const SPRITE = `<symbol id="i-logo" viewBox="4 1 24 30"><g fill="none" stroke-linecap="round">
+    <path d="M14.2 27.2V13.2C14.2 8 17 5.4 22.6 5.6" stroke="#f4f0ff" stroke-width="5.4"/>
+    <path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#171a36" stroke-width="8.6"/>
+    <path d="M7.6 12C12 13.5 18 13.5 22.8 12" stroke="#ffb52e" stroke-width="2"/>
+    <path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#ff5470" stroke-width="2"/>
+    <path d="M7.6 16.4C12 17.9 18 17.9 22.8 16.4" stroke="#4cc9f0" stroke-width="2"/></g></symbol>
+  <symbol id="i-tent" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7V3.2l3.6 1.3L12 6"/><path d="M12 7C10.4 11 7 14 3.4 15.4V20h17.2v-4.6C17 14 13.6 11 12 7Z"/><path d="M9.4 20c1.5-1.6 2.3-3.7 2.6-6.2.3 2.5 1.1 4.6 2.6 6.2"/></g></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3v10.5a3 3 0 1 1-2-2.83V6.2l-8 1.7v8.1a3 3 0 1 1-2-2.83V5.5L19 3Z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M4 10.2 12 4l8 6.2V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.8Z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.8 4.8"/></g></symbol>

@@ -138,7 +138,7 @@ def portrait(session: Session = Depends(get_db)):
 
     if len(tracks) < 5:
         return PortraitOut(name="A library in the making", tagline="Play a few more songs",
-                           portrait="Your portrait appears once ChillStation has heard a little of what you love. "
+                           portrait="Your portrait appears once Festi has heard a little of what you love. "
                                     "Play some music and come back.",
                            traits=[], top_artists=[], keywords=[], color="#7a64d8", energy=0.4, enough_data=False)
 

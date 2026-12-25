@@ -1,46 +1,105 @@
 /** The physical festival: stage, screens, lights, lasers, crowd, confetti, sky. All procedural. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { FIELD } from "./body";
 
 export interface Palette { a: THREE.Color; b: THREE.Color; c: THREE.Color }
 
 // ------------------------------------------------------------------ stage structure
 
-/** Truss arch, deck, speaker stacks, wing towers. Returns the group and useful anchor points. */
-export function buildStage(): { group: THREE.Group; trussY: number; deckY: number; lipZ: number; width: number } {
+const CAB_VERT = /* glsl */ `
+  attribute float aSeed; varying vec2 vUv; varying vec3 vN; varying float vSeed; varying float vY;
+  void main() { vUv = uv; vN = normalize(mat3(instanceMatrix) * normal); vSeed = aSeed;
+    vec4 w = instanceMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * modelViewMatrix * w; }`;
+const CAB_FRAG = /* glsl */ `
+  uniform float uBass, uKick, uLevel, uTime; uniform vec3 uA, uB; varying vec2 vUv; varying vec3 vN; varying float vSeed; varying float vY;
+  void main() {
+    vec3 c = vec3(0.006, 0.006, 0.011) + 0.014 * uLevel + max(0.0, vN.y) * mix(uA, uB, 0.5) * 0.12 * uLevel;
+    if (vN.z > 0.5) {                                   // the front: two cones that move with the bass
+      vec2 p = vec2(vUv.x * 2.0, vUv.y); vec2 q = vec2(fract(p.x) - 0.5, p.y - 0.5) * 2.0;
+      float push = uKick * 0.10 + uBass * 0.05;
+      float r = length(q) * (1.0 - push);
+      float cone = smoothstep(0.86, 0.8, r), cap = smoothstep(0.32, 0.28, r), rubber = smoothstep(0.09, 0.0, abs(r - 0.8));
+      vec3 tone = mix(uA, uB, 0.5 + 0.5 * sin(vY * 0.35 + vSeed * 3.0));
+      float light = 0.5 + 0.5 * dot(normalize(q + 0.001), vec2(0.3, 0.9));
+      c += cone * tone * (0.03 + light * (1.0 - r) * 0.12 + uKick * 0.10) * uLevel;
+      c += rubber * tone * (0.12 + uKick * 0.85) * uLevel;
+      c += cap * tone * (0.05 + uBass * 0.3 + uKick * 0.35) * uLevel;
+      c *= step(0.03, vUv.x) * step(vUv.x, 0.97) * step(0.04, vUv.y) * step(vUv.y, 0.96) * 0.9 + 0.1;
+    }
+    gl_FragColor = vec4(c, 1.0);
+  }`;
+
+export interface StageBuild { group: THREE.Group; trussY: number; deckY: number; lipZ: number; width: number; update(o: { t: number; bass: number; kick: number; level: number }): void }
+
+/** A wall of loudspeakers climbing either side of the screen, and a runway into the middle of the crowd. */
+export function buildStage(pal: Palette): StageBuild {
   const g = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({ color: 0x1b1a22, metalness: 0.8, roughness: 0.45 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0b0a10, metalness: 0.2, roughness: 0.9 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0c0b14, metalness: 0.2, roughness: 0.9 });
   const width = 44, trussY = 22, deckY = 2.2, lipZ = 6;
-  const parts: THREE.BufferGeometry[] = [];
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
-    const b = new THREE.BoxGeometry(w, h, d);
-    b.translate(x, y, z);
-    parts.push(b);
-  };
-  // towers + top truss (lattice look from a few bars)
-  for (const sx of [-1, 1]) {
-    for (const dx of [-0.6, 0.6]) for (const dz of [-0.6, 0.6]) box(0.18, trussY, 0.18, sx * width / 2 + dx, trussY / 2, dz);
-    for (let y = 1; y < trussY; y += 1.6) box(1.4, 0.1, 0.1, sx * width / 2, y, 0.6);
+
+  // speakers: each column its own height, tallest beside the screen, bending round the crowd at the ends
+  const cabs: THREE.Matrix4[] = [];
+  const W = 2.5, CH = 1.35, m = new THREE.Matrix4();
+  for (const side of [-1, 1]) for (let c = 0; c < 10; c++) {
+    const x = 15.4 + c * W * 0.98;
+    const top = Math.max(4, 25 - c * 1.7 + Math.sin(c * 2.3 + side) * 3.2);
+    const turn = -side * Math.max(0, c - 2) * 0.07;
+    const z = -4.5 + Math.pow(c / 9, 2) * 9;
+    for (let y = 0; y < top; y += CH) {
+      const out = Math.sin(c * 5.1 + y * 1.7 + side) * 0.28;
+      cabs.push(m.clone().compose(new THREE.Vector3(side * x, y + CH / 2, z + out), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(W * 0.97, CH * 0.96, 2)));
+    }
   }
-  for (const dy of [-0.6, 0.6]) for (const dz of [-0.6, 0.6]) box(width + 1.4, 0.18, 0.18, 0, trussY + dy, dz);
-  for (let x = -width / 2; x < width / 2; x += 1.6) box(0.1, 1.3, 0.1, x, trussY, 0.6);
-  // mid truss for lights
-  for (const dz of [-0.4, 0.4]) box(width * 0.8, 0.14, 0.14, 0, trussY - 6, 3 + dz);
+  const mat = new THREE.ShaderMaterial({ vertexShader: CAB_VERT, fragmentShader: CAB_FRAG, uniforms: { uBass: { value: 0 }, uKick: { value: 0 }, uLevel: { value: 1 }, uTime: { value: 0 }, uA: { value: pal.a }, uB: { value: pal.b } } });
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  box.setAttribute("aSeed", new THREE.InstancedBufferAttribute(Float32Array.from(cabs, () => Math.random()), 1));
+  const wall = new THREE.InstancedMesh(box, mat, cabs.length);
+  cabs.forEach((c, i) => wall.setMatrixAt(i, c));
+  wall.frustumCulled = false;
+  g.add(wall);
+
+  // two bars for the lights
+  const parts: THREE.BufferGeometry[] = [];
+  const bar = (w: number, h: number, d: number, x: number, y: number, z: number) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); parts.push(b); };
+  for (const dy of [-0.35, 0.35]) bar(width, 0.12, 0.12, 0, trussY + dy, 0.6);
+  for (let x = -width / 2; x <= width / 2; x += 1.8) bar(0.07, 0.8, 0.07, x, trussY, 0.6);
+  bar(width * 0.8, 0.14, 0.14, 0, trussY - 6, 3);
   g.add(new THREE.Mesh(mergeGeometries(parts), metal));
-  // deck + speaker stacks + DJ booth
+
   const deck = new THREE.Mesh(new THREE.BoxGeometry(width + 10, deckY, 16), dark);
   deck.position.set(0, deckY / 2, -1);
   g.add(deck);
-  for (const sx of [-1, 1]) {
-    const stack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 9, 3), dark);
-    stack.position.set(sx * (width / 2 + 4.5), deckY + 4.5, 4);
-    g.add(stack);
+
+  // the runway and the island at the end of it, edged with light
+  const high = 1.45, half = FIELD.runway, end = FIELD.islandZ;
+  const run = new THREE.Mesh(new THREE.BoxGeometry(half * 2, high, end - lipZ), dark);
+  run.position.set(0, high / 2, (end + lipZ) / 2);
+  const island = new THREE.Mesh(new THREE.CylinderGeometry(FIELD.islandR, FIELD.islandR, high, 48), dark);
+  island.position.set(0, high / 2, end);
+  g.add(run, island);
+  const edge = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const meet = end - Math.sqrt(FIELD.islandR ** 2 - half ** 2);
+  for (const side of [-1, 1]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, meet - lipZ), edge);
+    strip.position.set(side * half, high - 0.1, (meet + lipZ) / 2);
+    g.add(strip);
   }
-  const booth = new THREE.Mesh(new THREE.BoxGeometry(6, 1.4, 2), new THREE.MeshStandardMaterial({ color: 0x15141c, emissive: 0x111122 }));
-  booth.position.set(0, deckY + 0.7, 2.5);
-  g.add(booth);
-  return { group: g, trussY, deckY, lipZ, width };
+  const gap = Math.asin(half / FIELD.islandR);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(FIELD.islandR, 0.04, 6, 72, Math.PI * 2 - gap * 2), edge);
+  rim.rotation.set(Math.PI / 2, 0, -Math.PI / 2 + gap);
+  rim.position.set(0, high - 0.1, end);
+  g.add(rim);
+
+  return {
+    group: g, trussY, deckY, lipZ, width,
+    update({ t, bass, kick, level }) {
+      const u = mat.uniforms;
+      u.uTime.value = t; u.uBass.value = bass; u.uKick.value = kick; u.uLevel.value = Math.max(0.06, level);
+      edge.color.copy(pal.c).multiplyScalar((0.35 + kick * 0.9) * Math.max(0.08, level));
+    },
+  };
 }
 
 // ------------------------------------------------------------------ LED wall
@@ -213,96 +272,6 @@ export class Strobes {
       m.position.set(((i + 0.5) / 10 - 0.5) * stage.width, stage.trussY + 1.2, 1.2);
       this.group.add(m);
     }
-  }
-}
-
-// ------------------------------------------------------------------ crowd
-
-export class Crowd {
-  readonly bodies: THREE.InstancedMesh;
-  readonly arms: THREE.InstancedMesh;
-  readonly lights: THREE.Points;
-  private base: Float32Array; // x, y, z, phase, height, hands, lag per person
-  private m = new THREE.Matrix4();
-  private q = new THREE.Quaternion();
-  private e = new THREE.Euler();
-  private v = new THREE.Vector3();
-  private s = new THREE.Vector3();
-  handsUp = 0; // 0..1 how much of the crowd has hands up
-  lightsOn = 0;
-  /** 0..1 everyone gets down low (the last bar before a drop). */
-  crouch = 0;
-  private armM = new THREE.Matrix4();
-  private tmp = new THREE.Matrix4();
-
-  constructor(readonly count: number) {
-    const body = new THREE.CapsuleGeometry(0.32, 0.9, 3, 8);
-    body.translate(0, 0.8, 0);
-    const head = new THREE.SphereGeometry(0.23, 8, 6);
-    head.translate(0, 1.72, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x07060b, roughness: 0.9, metalness: 0.1 });
-    this.bodies = new THREE.InstancedMesh(mergeGeometries([body, head]), mat, count);
-    const armL = new THREE.CapsuleGeometry(0.07, 0.75, 2, 6);
-    armL.translate(0, 0.38, 0);
-    armL.rotateZ(0.35);
-    armL.translate(-0.28, 1.4, 0);
-    const armR = armL.clone();
-    armR.scale(-1, 1, 1);
-    this.arms = new THREE.InstancedMesh(mergeGeometries([armL, armR]), mat, count);
-    this.base = new Float32Array(count * 7);
-    const lp = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      // denser near the stage, fanning out behind
-      const z = 9 + Math.pow(Math.random(), 1.4) * 70;
-      const halfW = 18 + z * 0.55;
-      let x = (Math.random() * 2 - 1) * halfW;
-      // keep a little pocket free where the pit camera stands (1.5, 21), so we see past heads, not into them
-      if (Math.abs(x - 1.5) < 1.1 && z > 19.6 && z < 22.6) x += x < 1.5 ? -1.2 : 1.2;
-      const h = 0.88 + Math.random() * 0.24;
-      this.base.set([x, 0, z, Math.random() * Math.PI * 2, h, Math.random(), Math.random() * 0.15], i * 7);
-      lp.set([x + 0.2, 2.6 * h, z], i * 3);
-    }
-    const lg = new THREE.BufferGeometry();
-    lg.setAttribute("position", new THREE.BufferAttribute(lp, 3));
-    this.lights = new THREE.Points(lg, new THREE.PointsMaterial({
-      color: 0xfff2d0, size: 0.16, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
-    }));
-    this.bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.bodies.frustumCulled = this.arms.frustumCulled = false;
-  }
-
-  update(t: number, beatPhase: number, energy: number, kick: number, jump: number): void {
-    for (let i = 0; i < this.count; i++) {
-      const o = i * 7;
-      const x = this.base[o], z = this.base[o + 2], ph = this.base[o + 3], h = this.base[o + 4], hands = this.base[o + 5], lag = this.base[o + 6];
-      const p = (beatPhase - lag + 1) % 1;
-      const bob = Math.pow(Math.max(0, Math.sin(p * Math.PI)), 2) * (0.08 + energy * 0.22);
-      // jumps: a wave rolling back from the stage, so the field ripples instead of moving as one
-      const wave = (beatPhase - z * 0.004 - lag * 0.5 + 2) % 1;
-      const hop = jump * (0.5 + kick * 0.5) * Math.pow(Math.max(0, Math.sin(wave * Math.PI)), 1.5) * (0.35 + hands * 0.45);
-      const low = this.crouch * (0.55 + hands * 0.25);
-      this.v.set(x, bob * (1 - this.crouch) + hop, z);
-      this.e.set(low * 0.5, Math.sin(t * 0.7 + ph) * 0.3, Math.sin(t * 2 + ph) * 0.05 * energy);
-      this.q.setFromEuler(this.e);
-      this.s.set(h, h * (1 - low * 0.45), h);
-      this.m.compose(this.v, this.q, this.s);
-      this.bodies.setMatrixAt(i, this.m);
-      const up = hands < this.handsUp ? 1 : 0;
-      this.s.set(h, h * up + 0.0001, h);
-      this.m.compose(this.v, this.q, this.s);
-      if (up && energy > 0.2) {
-        // fist pumps: arms rock forward on the beat, pivoting at the shoulders
-        const pump = Math.sin(((beatPhase - lag + 1) % 1) * Math.PI * 2) * 0.35 * energy;
-        const sh = 1.4; // shoulder height in the model, before scaling
-        this.armM.makeTranslation(0, sh, 0).multiply(this.tmp.makeRotationX(pump)).multiply(this.tmp.makeTranslation(0, -sh, 0));
-        this.m.multiply(this.armM);
-      }
-      this.arms.setMatrixAt(i, this.m);
-    }
-    this.bodies.instanceMatrix.needsUpdate = true;
-    this.arms.instanceMatrix.needsUpdate = true;
-    (this.lights.material as THREE.PointsMaterial).opacity = this.lightsOn * (0.75 + 0.25 * Math.sin(t * 3));
   }
 }
 

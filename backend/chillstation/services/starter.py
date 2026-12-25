@@ -1,6 +1,6 @@
 """Starter library for fresh installs.
 
-No audio ships with ChillStation. When a new install starts with an empty
+No audio ships with Festi. When a new install starts with an empty
 library, these albums are queued so there's something to play within minutes.
 Turn it off with CHILL_STARTER=0.
 """

@@ -4,12 +4,20 @@
  *
  * Arrangement (bars): intro 4 · build 8 · DROP 16 · break 8 · build 8 · DROP 16 → loops.
  */
+import { type RunBack, runBackPlan, wordTimes } from "./setlist";
 import { Bands, emptyState, type Section, type ShowSource, type ShowState } from "./types";
 
 const BPM = 126;
 const BEAT = 60 / BPM;
 const SIXTEENTH = BEAT / 4;
 const PLAN: [Section, number][] = [["intro", 4], ["build", 8], ["drop", 16], ["break", 8], ["build", 8], ["drop", 16]];
+/** Words for the Band, by section: [bar inside the section, line]. */
+const LINES: Partial<Record<Section, [number, string][]>> = {
+  intro: [[0, "come in, it's open"]],
+  build: [[0, "find a spot"], [2, "a bit closer"], [4, "everybody get low"], [6, "wait for it"]],
+  drop: [[0, "now"], [4, "run it back"], [8, "hands where the lights are"], [12, "one more time"]],
+  break: [[0, "hold your lights up"], [4, "look how many of us there are"]],
+};
 const LOOP_BARS = PLAN.reduce((a, [, n]) => a + n, 0);
 // A minor-ish progression, one root per bar (Hz, bass octave).
 const ROOTS = [55, 43.65, 65.41, 49];
@@ -25,7 +33,7 @@ export function sectionAtBar(bar: number): { section: Section; into: number; len
 }
 
 export class DemoTrack implements ShowSource {
-  readonly label = "Demo show · 126 BPM";
+  readonly label = "Demo set, 126 BPM";
   readonly ctx: AudioContext;
   readonly analyser: AnalyserNode;
   private master: GainNode;
@@ -82,6 +90,22 @@ export class DemoTrack implements ShowSource {
   stop(): void {
     clearInterval(this.timer);
     void this.ctx.close();
+  }
+
+  runBack(level: number): RunBack | null {
+    const now = this.ctx.currentTime - this.startAt, bars = Math.ceil(now / (BEAT * 4)) + 2;
+    const downbeats = Array.from({ length: bars }, (_, i) => i * 4 * BEAT);
+    const drops = downbeats.filter((_, i) => { const s = sectionAtBar(i); return s.section === "drop" && s.into === 0; }).map((t) => ({ t }));
+    return runBackPlan(downbeats, drops, now, level);
+  }
+
+  jump(plan: RunBack): void {
+    // The notes are scheduled ahead of time, so just move the clock's zero when the line arrives.
+    const wait = plan.at - (this.ctx.currentTime - this.startAt);
+    window.setTimeout(() => {
+      this.startAt += plan.at - plan.to;
+      this.scheduledUntil = Math.ceil((this.ctx.currentTime - this.startAt) / SIXTEENTH);
+    }, Math.max(0, wait * 1000 - 40));
   }
 
   /** Skip so the next drop lands in ~2 bars (handy when testing). */
@@ -267,6 +291,10 @@ export class DemoTrack implements ShowSource {
     s.sectionStart = s.onBar && (this.lastSection !== sec.section || sec.into === 0);
     const kickNow = s.onBeat && (sec.section === "drop" || (sec.section === "build" && !(sec.into === sec.len - 1 && beat % 4 >= 2)) || (sec.section === "intro" && beat % 2 === 0));
     s.kick = kickNow ? 1 : s.kick * Math.pow(0.5, dt / 0.11);
+    const line = LINES[sec.section]?.filter(([b]) => b <= sec.into).at(-1);
+    s.lyric = line && sec.into - line[0] < 2 ? line[1] : null;
+    if (!s.lyric) s.words = null;
+    else if (s.onBar || !s.words) { const from = (bar - sec.into + line![0]) * 4 * BEAT; s.words = wordTimes(s.lyric, from, from + BEAT * 6); }
     this.lastBeat = beat;
     this.lastBar = bar;
     this.lastSection = sec.section;

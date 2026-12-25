@@ -66,7 +66,7 @@ export function SuggestPage() {
     <div className="page">
       <header className="pageHead">
         <h1 className="display">Suggest a feature</h1>
-        <p className="lede">ChillStation is built in the open. Tell us what would make it better, and vote for the ideas you want most.</p>
+        <p className="lede">Festi is built in the open. Tell us what would make it better, and vote for the ideas you want most.</p>
       </header>
       <div className="suggestGrid">
         <div>
@@ -96,7 +96,7 @@ export function SuggestPage() {
                 </article>
               ))}
             </div>
-          ) : <Empty title="No ideas yet">Be the first. What should ChillStation do next?</Empty>}
+          ) : <Empty title="No ideas yet">Be the first. What should Festi do next?</Empty>}
         </div>
         <form className="suggestForm" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <h2>Your idea</h2>

@@ -62,7 +62,7 @@ def serve(args) -> None:
         settings.host = "0.0.0.0"
     app = create_app(settings)
     url = f"http://127.0.0.1:{settings.port}/app/"
-    print(f"ChillStation {__import__('chillstation').__version__} on {url}  (data: {settings.data_dir})",
+    print(f"Festi {__import__('chillstation').__version__} on {url}  (data: {settings.data_dir})",
           flush=True)
     if args.open:
         webbrowser.open(url)
@@ -98,7 +98,7 @@ def openapi(args) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="chillstation", description="ChillStation music server")
+    parser = argparse.ArgumentParser(prog="chillstation", description="Festi music server")
     sub = parser.add_subparsers(dest="command")
 
     p = sub.add_parser("serve", help="Run the server (default)")

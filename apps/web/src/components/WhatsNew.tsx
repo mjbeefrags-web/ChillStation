@@ -13,22 +13,20 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "2.2.0",
+  version: "3.0.0",
   slides: [
-    { art: "hello", title: "Welcome to ChillStation 2.2",
-      say: "Hey, it's Nova again. This one is big. The festival behind your music just learned to perform. Let me show you." },
-    { art: "sync", title: "The stage knows your song",
-      say: "Every song is now studied once, right on your device. The show knows every beat, every chorus, and exactly when the drop is coming, so the lights build up before it lands, not after." },
-    { art: "pit", title: "Step into the pit",
-      say: "There's a new camera right in the crowd. Hands up all around you, everyone crouching for the last bar, then jumping when it drops. The camera cuts on the beat, and leans in with the kick." },
-    { art: "portal", title: "Drops open portals",
-      say: "On a big drop, time freezes for a beat. Then a portal takes the whole festival to another world. Into orbit, under the sea, into an inferno. And a giant performer made of light rises behind the stage." },
-    { art: "lyrics", title: "Ad-libs and lyrics, live",
-      say: "When a song has synced lyrics, the line floats over the stage like a hologram. And when the artist shouts an ad-lib, the whole rig answers. Flames, beams, the works." },
-    { art: "shelf", title: "Podcasts and audiobooks",
-      say: "Podcasts and Audiobooks now have a Popular row. Joe Rogan, Call Her Daddy, Huberman and more, plus free classic audiobooks read by LibriVox volunteers. One tap adds them." },
-    { art: "tune", title: "Make it yours", rows: ["Surreal drops", "Lyric hologram", "Quality", "Photosafe"],
-      say: "It's all in Settings, under Festival. Switch off the surreal drops or the lyrics if you like, and Photosafe still keeps the strobes gentle. Okay. Turn it up!" },
+    { art: "hello", title: "ChillStation is now Festi",
+      say: "Hey, it's Nova. New name, new look, same library. Your songs, your playlists and your likes are all right where you left them. Let me show you what's new." },
+    { art: "pit", title: "You're in the pit now",
+      say: "The festival isn't something you watch any more. You're standing in it. Walk around, look anywhere, jump on the beat, push, get pushed. And if you go down, people pick you up." },
+    { art: "portal", title: "No two drops the same",
+      say: "There are five kinds of drop now. A giant woven band hangs over the pit. Sometimes it falls and stops just over your hands. Sometimes it opens up and swallows the whole field into another world." },
+    { art: "sync", title: "Run it back",
+      say: "When a drop is too good, hit Run it back. The song jumps to just before it, right on the beat, and it hits harder. Do it again, and it hits harder again." },
+    { art: "shelf", title: "Your own line-up",
+      say: "The Festival tab is a poster made from your library. The more songs you have by someone, the bigger their name. Tap a name to play their set." },
+    { art: "tune", title: "Your phone too", rows: ["Android app", "Two-thumb controls", "Feel the kick", "Photosafe"],
+      say: "There's an Android app, and the whole thing works with two thumbs. If you'd rather just watch, pick Watch. Photosafe is still on, so the lights stay gentle. See you in there." },
   ],
 };
 
@@ -160,13 +158,13 @@ function Tour() {
   const words = slide.say.split(/\s+/);
 
   return (
-    <div className="whatsNew" role="dialog" aria-modal="true" aria-label="What's new in ChillStation">
+    <div className="whatsNew" role="dialog" aria-modal="true" aria-label="What's new in Festi">
       <div className="wnCard">
         <div className={`wnScene art-${slide.art}`} key={i} aria-hidden="true"><SceneArt art={slide.art} rows={slide.rows} /></div>
         <div className="wnHost">
           <Nova talking={talking} mouth={mouth} />
           <div className="wnBubble">
-            <span className="wnKicker">What's new · {i + 1}/{slides.length}</span>
+            <span className="wnKicker">What's new, {i + 1} of {slides.length}</span>
             <h2 key={`t${i}`}>{slide.title}</h2>
             <p className="wnCaption" aria-live="polite">
               {words.map((w, n) => <span key={n} className={n <= word ? "said" : ""}>{w} </span>)}
@@ -210,13 +208,13 @@ function Nova({ talking, mouth }: { talking: boolean; mouth: React.RefObject<SVG
       <defs>
         <linearGradient id="novaHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff5fa2" /><stop offset="1" stopColor="#7a4dff" /></linearGradient>
         <linearGradient id="novaTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a2350" /><stop offset="1" stopColor="#120f24" /></linearGradient>
-        <radialGradient id="novaGlow"><stop offset="0" stopColor="#ffb45e" stopOpacity=".55" /><stop offset="1" stopColor="#ffb45e" stopOpacity="0" /></radialGradient>
+        <radialGradient id="novaGlow"><stop offset="0" stopColor="#ffb52e" stopOpacity=".55" /><stop offset="1" stopColor="#ffb52e" stopOpacity="0" /></radialGradient>
       </defs>
       <circle cx="80" cy="86" r="78" fill="url(#novaGlow)" className="novaHalo" />
       <g className="novaBody">
         <path d="M22 180c4-34 28-52 58-52s54 18 58 52z" fill="url(#novaTop)" />
         <path d="M66 128h28l-4 14H70z" fill="#c98a6b" />
-        <path d="M60 140l20 18 20-18" fill="none" stroke="#ffb45e" strokeWidth="3" strokeLinecap="round" />
+        <path d="M60 140l20 18 20-18" fill="none" stroke="#ffb52e" strokeWidth="3" strokeLinecap="round" />
         <g className="novaHead">
           <path d="M34 80c-4-40 18-62 46-62s52 22 46 62c-2 22 6 40 10 50-18 6-30-6-34-20H58c-4 14-16 26-34 20 4-10 12-28 10-50z" fill="url(#novaHair)" />
           <ellipse cx="80" cy="80" rx="31" ry="37" fill="#e0a487" />
@@ -320,7 +318,7 @@ function SceneArt({ art, rows }: { art: Slide["art"]; rows?: string[] }) {
     );
   }
   if (art === "shelf") {
-    const tiles = ["JR", "CH", "HL", "DO", "LF", "TP", "JA", "SH", "MA"];
+    const tiles = ["Drums", "Bass", "You", "Night", "Loud", "Gold", "Field", "Late", "Pit"];
     return (
       <div className="wnShelf">
         {tiles.map((t, n) => <span key={t} style={{ ["--n" as string]: n }}>{t}<i>+</i></span>)}

@@ -13,7 +13,7 @@ export function Gate({ status, message, onDone }: { status: number; message: str
     return (
       <div className="gate">
         <div className="gateCard">
-          <div className="brand"><Icon name="logo" className="brandMark" /><span className="brandName">ChillStation</span></div>
+          <div className="brand"><Icon name="logo" className="brandMark" /><span className="brandName">Festi</span></div>
           <h1>Can't reach your station</h1>
           <p>{message} If you use the Windows app, make sure it's open. On a phone, check you're on the same Wi-Fi.</p>
           <button className="btn primary big" type="button" onClick={onDone}>Try again</button>
@@ -39,9 +39,9 @@ export function Gate({ status, message, onDone }: { status: number; message: str
     <div className="gate">
       <div className="ambient" aria-hidden="true"><div className="ambientGlow" /></div>
       <div className="gateCard">
-        <div className="brand"><Icon name="logo" className="brandMark" /><span className="brandName">ChillStation</span></div>
+        <div className="brand"><Icon name="logo" className="brandMark" /><span className="brandName">Festi</span></div>
         <h1>Connect this device</h1>
-        <p>On the computer running ChillStation, open Settings and choose <strong>Connect a phone</strong>. Scan the QR code,
+        <p>On the computer running Festi, open Settings and choose <strong>Connect a phone</strong>. Scan the QR code,
           or type the code it shows here.</p>
         <form onSubmit={(e) => { e.preventDefault(); location.assign(`/pair?code=${encodeURIComponent(code.replace(/[^a-z0-9]/gi, "").toUpperCase())}`); }}>
           <label className="field">

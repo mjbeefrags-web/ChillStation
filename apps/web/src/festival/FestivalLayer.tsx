@@ -8,7 +8,8 @@ import { Aura } from "../components/Aura";
 import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
 import { useVibe } from "../player/vibe";
-import { resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
+import { newSong, reduced, resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
+import { seedOf } from "./setlist";
 import type { ShowState } from "./types";
 
 const canWebGL = typeof document !== "undefined" && webglAvailable();
@@ -55,11 +56,13 @@ function FestivalCanvas() {
     void Promise.all([import("./festival"), import("./appSource")]).then(([{ Festival }, { AppSource }]) => {
       if (disposed) return;
       const prefs = useFestival.getState();
-      const fest = new Festival(canvas, { quality: resolveQuality(prefs.quality), photosafe: prefs.photosafe, ambient: !prefs.full });
+      const fest = new Festival(canvas, { quality: resolveQuality(prefs.quality), photosafe: prefs.photosafe, ambient: !prefs.full, ride: prefs.ride, gentle: reduced });
       fest.lyrics = prefs.lyrics;
       fest.surreal = prefs.surreal;
       const source = new AppSource();
-      setActiveFestival(fest);
+      setActiveFestival(fest, source);
+      const nowOn = (key: string | undefined) => { if (key) newSong(seedOf(key)); };
+      nowOn(usePlayer.getState().current?.key);
 
       const applyWorld = () => {
         const { world } = useFestival.getState();
@@ -71,12 +74,16 @@ function FestivalCanvas() {
 
       const onPalette = () => { if (useFestival.getState().world === "album") applyWorld(); };
       addEventListener("chill:palette", onPalette);
-      const unPlayer = usePlayer.subscribe((s, prev) => { if (s.current?.art !== prev.current?.art) fest.setArt(s.current?.art || null); });
+      const unPlayer = usePlayer.subscribe((s, prev) => {
+        if (s.current?.art !== prev.current?.art) fest.setArt(s.current?.art || null);
+        if (s.current?.key !== prev.current?.key) nowOn(s.current?.key);
+      });
       const unPrefs = useFestival.subscribe((s, prev) => {
         if (s.world !== prev.world) applyWorld();
         if (s.photosafe !== prev.photosafe) fest.photosafe = s.photosafe;
         if (s.lyrics !== prev.lyrics) fest.lyrics = s.lyrics;
         if (s.surreal !== prev.surreal) fest.surreal = s.surreal;
+        if (s.ride !== prev.ride) fest.ride = s.ride;
         if (s.full !== prev.full) fest.setAmbient(!s.full);
       });
       const onResize = () => fest.resize();

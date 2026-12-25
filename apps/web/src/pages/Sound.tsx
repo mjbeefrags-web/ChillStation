@@ -1,5 +1,5 @@
 /**
- * ChillStation Sound — the page where the station's voice lives. Loudness-matches every song,
+ * Festi Sound — the page where the station's voice lives. Loudness-matches every song,
  * re-voices it, keeps the peaks safe, and (on headphones) opens it into space. Everything here is
  * transparent when off, and the Hold-to-compare button lets you hear exactly what it's doing.
  */
@@ -52,7 +52,7 @@ export function SoundPage() {
   return (
     <div className="page">
       <header className="pageHead">
-        <h1 className="display"><Icon name="waves" /> ChillStation Sound</h1>
+        <h1 className="display"><Icon name="waves" /> Festi Sound</h1>
         <p className="lede">The station doesn't just play your music — it voices it. Every song is matched to one loudness,
           re-voiced, kept under a true-peak ceiling, and (on headphones) opened into space. Leave it all on, or hear the
           difference with Hold to compare.</p>

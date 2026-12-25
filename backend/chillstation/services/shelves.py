@@ -1,6 +1,6 @@
 """Curated starting points for the podcast, audiobook and esoteric shelves.
 
-No audio ships with ChillStation. These are opt-in: when a listener taps "Add starter
+No audio ships with Festi. These are opt-in: when a listener taps "Add starter
 picks", each entry is queued as a download that searches YouTube for a public upload.
 What turns up depends on what's available there; the listener can always paste a
 specific YouTube link from Search instead.

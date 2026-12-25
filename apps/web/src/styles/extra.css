@@ -13,7 +13,7 @@
 
 /* sections & settings */
 .section { margin-top: 40px; max-width: 860px; }
-.section > h2 { font: 700 var(--step-3)/1.1 var(--font-display); font-variation-settings: "opsz" 48, "wdth" 90; letter-spacing: -.015em; margin: 0 0 6px; }
+.section > h2 { font: 750 var(--step-3)/1.1 var(--font-display); font-stretch: 100%; letter-spacing: -.015em; margin: 0 0 6px; }
 .section > p { color: var(--fog); margin: 0 0 18px; max-width: 64ch; }
 .settingList { display: grid; border-radius: var(--r-panel); background: color-mix(in srgb, var(--dusk-2) 70%, transparent); overflow: hidden; }
 .setting { display: flex; align-items: center; gap: 18px; padding: 16px 20px; }
@@ -43,7 +43,7 @@
 .gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px; position: relative; z-index: 1; }
 .gateCard { width: min(440px, 100%); padding: 32px; border-radius: 24px; background: color-mix(in srgb, var(--dusk) 90%, transparent); border: 1px solid var(--haze); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9); }
 .gateCard .brand { padding: 0 0 22px; }
-.gateCard h1 { font: 750 var(--step-4)/1 var(--font-display); font-variation-settings: "opsz" 72, "wdth" 85; letter-spacing: -.02em; margin: 0 0 10px; }
+.gateCard h1 { font: 750 var(--step-4)/1 var(--font-display); font-stretch: 100%; letter-spacing: -.02em; margin: 0 0 10px; }
 .gateCard p { color: var(--fog); margin: 0 0 20px; }
 .gateCard .btn { width: 100%; }
 .gateCard .error { color: var(--danger); font-size: var(--step--1); margin: -6px 0 12px; }

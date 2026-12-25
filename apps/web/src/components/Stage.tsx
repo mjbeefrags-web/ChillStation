@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import type { Cue } from "../festival/festival";
-import { fireCue, useFestival } from "../festival/prefs";
+import { useFestival } from "../festival/prefs";
 import { setLiked } from "../lib/actions";
 import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
 import { Controls, sleepMenu, Timeline } from "./Dock";
 import { Icon } from "./Icon";
+import { PitControls } from "./PitControls";
 import { Lyrics } from "./SidePanel";
 import { Art } from "./tracks";
 import { openMenu } from "./ui";
@@ -13,13 +13,6 @@ import { openMenu } from "./ui";
 const Visualizer = lazy(() => import("./Visualizer"));
 type View = "festival" | "art" | "lyrics" | "visualizer";
 const VIEWS: View[] = ["festival", "art", "lyrics", "visualizer"];
-const PADS: { cue: Cue; label: string; color: string }[] = [
-  { cue: "pyro", label: "🔥 Pyro", color: "#ff7a2e" },
-  { cue: "fireworks", label: "🎆 Fireworks", color: "#ffd34e" },
-  { cue: "confetti", label: "🎊 Confetti", color: "#ff4fa3" },
-  { cue: "lasers", label: "⟋ Lasers", color: "#39ff88" },
-];
-
 function savedView(): View {
   const v = localStorage.getItem("chill.stage") as View | null;
   return v && VIEWS.includes(v) ? v : "festival";
@@ -70,11 +63,7 @@ export default function Stage() {
       </div>
       <div className="stageBody">
         {view === "festival" ? (
-          <div className="fxPads" role="group" aria-label="Fire an effect">
-            {PADS.map((p) => (
-              <button key={p.cue} type="button" className="fxPad" style={{ ["--pad" as string]: p.color }} onClick={() => fireCue(p.cue)}>{p.label}</button>
-            ))}
-          </div>
+          <PitControls />
         ) : view === "lyrics" ? <Lyrics big /> : view === "visualizer" ? null : (
           <div className="stageArtWrap"><div className="stageArt"><Art src={current.art} name={current.title} /></div></div>
         )}
@@ -82,7 +71,7 @@ export default function Stage() {
       <div className="stageInfo">
         <div className="stageTitles">
           <h2>{current.title}</h2>
-          <p>{current.artist}{current.album ? `, ${current.album}` : ""}</p>
+          <p>{[current.artist, current.album].filter(Boolean).join(", ")}</p>
         </div>
         <div className="controls">
           <button className="iconBtn" type="button" aria-label="Sleep timer" onClick={(e) => openMenu(sleepMenu(), e.currentTarget)}>

@@ -2,8 +2,8 @@
   "name": "@chillstation/desktop",
   "private": true,
   "version": "2.2.1",
-  "description": "ChillStation for Windows",
-  "author": "ChillStation",
+  "description": "Festi: your music library, with a festival inside",
+  "author": "Festi",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -23,13 +23,13 @@
     "electron": "^39.0.0",
     "electron-builder": "^26.0.0"
   },
-  "productName": "ChillStation",
+  "productName": "Festi",
   "homepage": "https://github.com/mjbeefrags-web/ChillStation",
   "license": "MIT",
   "build": {
     "appId": "com.chillstation.desktop",
-    "productName": "ChillStation",
-    "copyright": "ChillStation contributors",
+    "productName": "Festi",
+    "copyright": "Festi contributors",
     "directories": {
       "output": "release",
       "buildResources": "assets"
@@ -59,7 +59,7 @@
         }
       ],
       "icon": "assets/icon.ico",
-      "artifactName": "ChillStation-Setup.exe",
+      "artifactName": "Festi-Setup.exe",
       "fileAssociations": [
         {
           "ext": [
@@ -88,13 +88,13 @@
       ],
       "icon": "assets/icon-512.png",
       "category": "public.app-category.music",
-      "artifactName": "ChillStation.dmg"
+      "artifactName": "Festi.dmg"
     },
     "dmg": {
-      "title": "ChillStation"
+      "title": "Festi"
     },
     "linux": {
-      "executableName": "chillstation",
+      "executableName": "festi",
       "target": [
         {
           "target": "AppImage",
@@ -106,11 +106,11 @@
       "icon": "assets/icon-512.png",
       "category": "AudioVideo",
       "synopsis": "Self-hosted music library, downloader and player",
-      "artifactName": "ChillStation.${ext}"
+      "artifactName": "Festi.${ext}"
     },
     "protocols": [
       {
-        "name": "ChillStation link",
+        "name": "Festi link",
         "schemes": [
           "chillstation"
         ]
@@ -122,9 +122,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "ChillStation",
+      "shortcutName": "Festi",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "ChillStation-Setup.exe"
+      "artifactName": "Festi-Setup.exe"
     },
     "publish": [
       {

@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [chillstation-rebuild, main]
-    paths: [apps/site/**, .github/workflows/pages.yml]
+    paths: [apps/site/**, apps/web/src/festival/**, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
