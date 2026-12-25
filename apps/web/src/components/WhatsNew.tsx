@@ -13,20 +13,18 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.0.0",
+  version: "3.1.0",
   slides: [
-    { art: "hello", title: "ChillStation is now Festi",
-      say: "Hey, it's Nova. New name, new look, same library. Your songs, your playlists and your likes are all right where you left them. Let me show you what's new." },
-    { art: "pit", title: "You're in the pit now",
-      say: "The festival isn't something you watch any more. You're standing in it. Walk around, look anywhere, jump on the beat, push, get pushed. And if you go down, people pick you up." },
-    { art: "portal", title: "No two drops the same",
-      say: "There are five kinds of drop now. A giant woven band hangs over the pit. Sometimes it falls and stops just over your hands. Sometimes it opens up and swallows the whole field into another world." },
-    { art: "sync", title: "Run it back",
-      say: "When a drop is too good, hit Run it back. The song jumps to just before it, right on the beat, and it hits harder. Do it again, and it hits harder again." },
-    { art: "shelf", title: "Your own line-up",
-      say: "The Festival tab is a poster made from your library. The more songs you have by someone, the bigger their name. Tap a name to play their set." },
-    { art: "tune", title: "Your phone too", rows: ["Android app", "Two-thumb controls", "Feel the kick", "Photosafe"],
-      say: "There's an Android app, and the whole thing works with two thumbs. If you'd rather just watch, pick Watch. Photosafe is still on, so the lights stay gentle. See you in there." },
+    { art: "hello", title: "Every song has its own show",
+      say: "Hey, it's Nova. The festival just got a lot bigger. Festi listens to each song and builds it a show of its own: lights, screens, cameras and big moments, all timed to the recording." },
+    { art: "stage", title: "A whole new stage",
+      say: "There's a giant screen at the back, towers of screens at the sides, and dancers moving on the beat. Look up and you'll catch galaxies, black holes and purple supernovas." },
+    { art: "show", title: "Filmed like a live stream",
+      say: "The show is filmed from eighteen angles, from the pit to the back of the field. Let it cut between them, or pick your own." },
+    { art: "tune", title: "Run it yourself", rows: ["Every cue on a timeline", "Flames, fireworks, blackout", "Change any song's show", "Play a headline set"],
+      say: "Open the control desk from the Festival tab. You can see every cue, take over by hand, change a song's show, or play a headline set made from your own library." },
+    { art: "pit", title: "It stays out of your way",
+      say: "The festival doesn't play behind the app any more. Watch its button instead. The ring builds up to the drop, so you know when to jump in. Photosafe is on, and it now watches the whole picture. See you in there." },
   ],
 };
 
