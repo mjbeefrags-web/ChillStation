@@ -99,7 +99,7 @@ def solve(P, T):
     g = lambda k, d=0.0: np.broadcast_to(np.asarray(P.get(k, d), float), (T,))
     v3 = lambda k, d: np.stack([np.broadcast_to(np.asarray(c, float), (T,)) for c in P.get(k, d)], -1)
     hp = HEAD["hips"] + v3("hip", (0, 0, 0))
-    R = rz(g("yaw")) @ rx(g("pitch")) @ ry(g("roll"))
+    R = rz(g("yaw")) @ rx(g("pitch")) @ ry(g("roll")) @ rz(g("turn"))
     out["hips"] = (R, hp)
 
     def child(n, local):
@@ -145,9 +145,12 @@ def solve(P, T):
         fy, fp = g(f"fy{n}", 0.12) * side, g(f"fp{n}")
         start = HH + mv(HR, HEAD[f"thigh.{n}"] - HEAD["hips"])
         FR = rz(fy) @ rx(fp)
-        # going up on the toes lifts the ankle
-        foot[:, 2] += np.sin(np.clip(fp, 0, 1.2)) * 0.11
-        pole = mv(rz(fy * 0.8 + g("yaw") * 0.35), np.array([side * 0.12, -1.0, 0.15])) + 0
+        if "air" in P:  # nothing to stand on: the feet go where the hips go, and are given from the hips
+            foot = HH + mv(HR, np.stack([side * f[:, 0], -f[:, 1], f[:, 2]], -1)); FR = HR @ FR; pole = mv(HR, np.array([side * 0.12, -1.0, 0.15]))
+        else:
+            # going up on the toes lifts the ankle
+            foot[:, 2] += np.sin(np.clip(fp, 0, 1.2)) * 0.11
+            w = g("round"); pole = mv(rz(w + (fy - w) * 0.8 + (g("yaw") - w) * 0.35), np.array([side * 0.12, -1.0, 0.15])) + 0
         l1 = np.linalg.norm(TAIL[f"thigh.{n}"] - HEAD[f"thigh.{n}"]); l2 = np.linalg.norm(TAIL[f"shin.{n}"] - HEAD[f"shin.{n}"])
         mid, end = two_bone(start, foot, pole, l1, l2)
         P0 = np.array([[0.0, -1.0, 0.0]])

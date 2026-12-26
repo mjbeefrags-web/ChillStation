@@ -1,9 +1,9 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { useCatalogAlbum } from "../api/hooks";
 import { CatalogRows, DownloadOptions, previewOf, startDownload, useJobsByKey } from "../components/downloads";
 import { Hero } from "../components/collection";
 import { Icon } from "../components/Icon";
-import { Art } from "../components/tracks";
+import { Art, ArtistLink } from "../components/tracks";
 import { Loading, Notice } from "../components/ui";
 import { plural, runtime, sourceLabel } from "../lib/format";
 import { usePlayer } from "../player/store";
@@ -22,7 +22,7 @@ export function CatalogAlbumPage() {
   return (
     <div className="page collection">
       <Hero art={<div className="heroArt"><Art src={album.artwork} name={album.title} /></div>} title={album.title}
-        by={<><Link to={`/search?q=${encodeURIComponent(album.artist)}`}>{album.artist}</Link>
+        by={<><ArtistLink name={album.artist} />
           {album.year && <span className="heroYear">{album.year}</span>}</>}
         stats={`${plural(album.tracks.length, "song")}, ${runtime(album.duration)}, from ${sourceLabel(album.source)}`} />
       <div className="actions">

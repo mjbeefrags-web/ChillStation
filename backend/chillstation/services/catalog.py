@@ -9,12 +9,15 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 from functools import wraps
 from urllib.parse import parse_qs, urlparse
 
 import requests
 
 TIMEOUT = 8
+# Anything holding Deezer previews: their links stop working after 15 minutes.
+PREVIEW_LIFE = 300
 UA = {"User-Agent": "Mozilla/5.0 (ChillStation personal music player)", "Accept-Language": "en-US,en;q=0.9"}
 # Words that mark a re-recording or edit rather than the original song
 VARIANTS = ("remix", "acoustic", "instrumental", "karaoke", "cover", "live", "version", "sped up",
@@ -46,6 +49,7 @@ def ttl_cache(seconds, maxsize=256):
             return value
 
         wrapper.cache_clear = store.clear
+        wrapper.seconds = seconds
         return wrapper
     return decorate
 
@@ -268,6 +272,142 @@ def spotify_link(kind, spotify_id):
     return {"type": kind, "name": name, "artist": owner, "artwork": art, "tracks": tracks}
 
 
+# --------------------------------------------------------------- one artist
+
+# In brackets these mean a different recording. Anything else in brackets (a guest, a remaster) is the same song.
+_OTHER_TAKES = re.compile(r"\b(remix|live|acoustic|instrumental|karaoke|sped up|slowed|demo)\b")
+
+
+def name_key(text):
+    """Compare names in any alphabet."""
+    return re.sub(r"[\W_]+", " ", (text or "").casefold()).strip()
+
+
+def song_key(title):
+    """One song under the slightly different titles three services give it."""
+    text = (title or "").casefold()
+    text = re.sub(r"[(\[].*?[)\]]", lambda m: m.group() if _OTHER_TAKES.search(m.group()) else " ", text)
+    head, dash, tail = text.partition(" - ")
+    if dash and not _OTHER_TAKES.search(tail):
+        text = head
+    text = re.sub(r"\s(feat|ft)\.?\s.*", " ", text)
+    return name_key(text) or name_key(title)
+
+
+def first_artist(name):
+    return re.split(r"\s*(?:,|&|\bfeat\.?|\bft\.?|\bwith\b|\bx\b|;|/)\s*", name, maxsplit=1, flags=re.I)[0].strip()
+
+
+def is_by(name, credit, title=""):
+    """Whether somebody made a song or is a guest on it."""
+    guests = re.search(r"\b(?:feat|ft|with)\b\.?(.*)", title or "", re.I)
+    return any(f" {name_key(name)} " in f" {name_key(part)} " for part in (credit, guests.group(1) if guests else ""))
+
+
+@ttl_cache(21600)
+def deezer_artist(name):
+    """The artist by exactly this name. A song by several people opens the first of them."""
+    for attempt in dict.fromkeys([name, first_artist(name)]):
+        if not attempt:
+            continue
+        found = _get_json("https://api.deezer.com/search/artist", {"q": attempt, "limit": 10}).get("data", [])
+        same = [a for a in found if name_key(a.get("name")) == name_key(attempt)]
+        if not same and not attempt.isascii():
+            # The same person, spelled in another alphabet.
+            same = [a for a in found[:1] if (a.get("nb_fan") or 0) > 10_000]
+        if same:
+            best = max(same, key=lambda a: a.get("nb_fan") or 0)
+            return {"id": best["id"], "name": best["name"], "fans": best.get("nb_fan") or 0,
+                    "picture": best.get("picture_xl") or best.get("picture_big") or ""}
+    raise CatalogError("That artist isn't in the public catalogs.")
+
+
+@ttl_cache(PREVIEW_LIFE)
+def deezer_top(artist_id, limit=20):
+    data = _get_json(f"https://api.deezer.com/artist/{artist_id}/top", {"limit": limit})
+    return [_deezer_track(i) for i in data.get("data", [])]
+
+
+@ttl_cache(21600)
+def deezer_albums(artist_id, limit=50):
+    data = _get_json(f"https://api.deezer.com/artist/{artist_id}/albums", {"limit": limit})
+    albums = [{"key": f"deezer:{a['id']}", "source": "deezer", "title": a.get("title", ""), "artist": "",
+               "artwork": a.get("cover_xl") or a.get("cover_big") or "", "artwork_small": a.get("cover_medium") or "",
+               "year": _year(a.get("release_date"))} for a in data.get("data", []) if a.get("record_type") == "album"]
+    return sorted(albums, key=lambda a: a["year"] or 0, reverse=True)
+
+
+@ttl_cache(21600)
+def apple_top(name, limit=20):
+    """Apple lists an artist's songs most popular first."""
+    found = _get_json("https://itunes.apple.com/search", {"term": name, "entity": "musicArtist", "limit": 5})
+    same = [a for a in found.get("results", []) if name_key(a.get("artistName")) == name_key(name)]
+    if not same:
+        raise CatalogError("That artist isn't on Apple Music.")
+    data = _get_json("https://itunes.apple.com/lookup", {"id": same[0]["artistId"], "entity": "song", "limit": limit})
+    return [_apple_track(i) for i in data.get("results", []) if i.get("kind") == "song"]
+
+
+@ttl_cache(21600)
+def spotify_top(deezer_id):
+    """Spotify's public artist page lists ten songs. Wikidata knows which page belongs to which Deezer artist."""
+    query = f'SELECT ?s WHERE {{ ?a wdt:P2722 "{int(deezer_id)}"; wdt:P1902 ?s }} LIMIT 1'
+    rows = _get_json("https://query.wikidata.org/sparql", {"format": "json", "query": query})
+    rows = (rows.get("results") or {}).get("bindings") or []
+    if not rows:
+        raise CatalogError("No Spotify page is known for that artist.")
+    return spotify_link("artist", rows[0]["s"]["value"])["tracks"]
+
+
+def _same_song(a, b):
+    """The same recording with its name spelled another way: nearly the same name, and the same length."""
+    x, y = song_key(a["title"]), song_key(b["title"])
+    if x == y:
+        return True
+    if not a.get("duration") or not b.get("duration") or abs(a["duration"] - b["duration"]) > 3:
+        return False
+    return re.findall(r"\d+", x) == re.findall(r"\d+", y) and SequenceMatcher(None, x, y).ratio() >= 0.7
+
+
+def combine_charts(charts, limit=10):
+    """One top ten out of several. The first few places count most, and so does being on more than one list."""
+    lists = sum(1 for tracks in charts.values() if tracks) or 1
+    songs = {}
+    for source, tracks in charts.items():
+        place = 0
+        for track in tracks:
+            key = song_key(track["title"])
+            if key not in songs:
+                key = next((k for k, e in songs.items()
+                            if source not in e["ranks"] and _same_song(e["track"], track)), key)
+            entry = songs.setdefault(key, {"track": track, "ranks": {}, "points": 0})
+            if source in entry["ranks"]:
+                continue  # the same song again as a radio edit
+            place += 1
+            entry["ranks"][source] = place
+            entry["points"] += 1 / (place + 3)
+            if not entry["track"].get("artwork") and track.get("artwork"):
+                entry["track"] = track
+    best = sorted(songs.values(), key=lambda e: (-e["points"] * len(e["ranks"]) / lists, min(e["ranks"].values())))
+    return [{**e["track"], "ranks": e["ranks"]} for e in best[:limit]]
+
+
+def artist(name):
+    who = deezer_artist(name)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = {"spotify": pool.submit(spotify_top, who["id"]), "apple": pool.submit(apple_top, who["name"]),
+                "deezer": pool.submit(deezer_top, who["id"]), "albums": pool.submit(deezer_albums, who["id"])}
+        got = {}
+        for key, job in jobs.items():
+            try:
+                got[key] = job.result()
+            except (CatalogError, KeyError, TypeError, ValueError):
+                got[key] = []
+    albums = [{**a, "artist": who["name"]} for a in got.pop("albums")]
+    sources = [s for s, tracks in got.items() if tracks]
+    return {**who, "sources": sources, "songs": combine_charts(got), "albums": albums}
+
+
 # --------------------------------------------------------------- dispatching
 
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
@@ -323,7 +463,7 @@ def resolve_link(url):
     raise CatalogError("That link isn't from Spotify, Apple Music, Deezer or YouTube.")
 
 
-@ttl_cache(3600)
+@ttl_cache(PREVIEW_LIFE)
 def album_details(key):
     source, _, album_id = key.partition(":")
     if source == "itunes":
@@ -338,7 +478,7 @@ def album_details(key):
     raise CatalogError("Unknown album.")
 
 
-@ttl_cache(300)
+@ttl_cache(PREVIEW_LIFE)
 def search(term):
     """Songs from Apple and Deezer merged and de-duplicated, plus Apple albums."""
     jobs = {}

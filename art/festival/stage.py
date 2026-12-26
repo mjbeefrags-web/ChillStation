@@ -13,14 +13,16 @@ from mathutils.bvhtree import BVHTree
 import people as P
 import look as K
 
-STEEL, DECK, BLACK, CONE, GLOW, RIB, EMBER, CLOTH, CASE, WALL, GRILLE, HAZARD, LAMP, RAIL, DUST = range(15)
-SHOW = {STEEL: (.16, .16, .18), DECK: (.03, .03, .035), BLACK: (.02, .02, .025), CONE: (.09, .09, .10), GLOW: (1, .25, .6), RIB: (.11, .10, .11), EMBER: (1, .3, .05), CLOTH: (.02, .015, .03), CASE: (.05, .05, .06), WALL: (.22, .21, .21), GRILLE: (.04, .04, .045), HAZARD: (.8, .55, .05), LAMP: (1, .9, .7), RAIL: (.3, .3, .32), DUST: (.8, .8, .8)}
+STEEL, DECK, BLACK, CONE, GLOW, RIB, EMBER, CLOTH, CASE, WALL, GRILLE, HAZARD, LAMP, RAIL, DUST, ROCK, SKIN, MACHINE, EYE, GOLD, TUBE = range(21)
+SHOW = {ROCK: (.20, .13, .10), SKIN: (.42, .36, .33), MACHINE: (.10, .10, .12), EYE: (1, .1, .02), GOLD: (1, .7, .15), TUBE: (1, .05, .05), STEEL: (.16, .16, .18), DECK: (.03, .03, .035), BLACK: (.02, .02, .025), CONE: (.09, .09, .10), GLOW: (1, .25, .6), RIB: (.11, .10, .11), EMBER: (1, .3, .05), CLOTH: (.02, .015, .03), CASE: (.05, .05, .06), WALL: (.22, .21, .21), GRILLE: (.04, .04, .045), HAZARD: (.8, .55, .05), LAMP: (1, .9, .7), RAIL: (.3, .3, .32), DUST: (.8, .8, .8)}
 FAR = 100.0  # metres a stored coordinate of 1 stands for
 parts = []
 
 
 def V(x, y, z): return Vector((x, -z, y))
-def add(ob, mat): P.paint(ob, mat); parts.append(ob); return ob
+def add(ob, mat, part=0):
+    """part: what it moves with. 0 the stage, 1 the head, 2 its jaw, 3 and 4 the two hands."""
+    P.paint(ob, mat); ob.data.attributes.new("part", "FLOAT", "POINT").data.foreach_set("value", np.full(len(ob.data.vertices), part, float)); parts.append(ob); return ob
 def box(x, y, z, w, h, d, mat, bevel=0.0, turn=0.0, tip=0.0): return add(P.box(V(x, y, z), (w, d, h), "box", (tip, 0, turn), bevel), mat)
 def rod(a, b, r, mat, seg=6): return add(P.tube([(V(*a), r, r), (V(*b), r, r)], seg, up=(.3, .9, .2)), mat)
 
@@ -85,7 +87,20 @@ def barrier(a, b, step=1.25):
         c = a + d * (i + .5); box(c.x, .56, c.z, d.length * .97, 1.0, .05, RAIL, 0, t); box(c.x, 1.10, c.z, d.length * .99, .09, .12, RAIL, .02, t); q = Vector((-d.z, 0, d.x)).normalized() * -.45; box(c.x + q.x, .06, c.z + q.z, d.length * .97, .05, .95, RAIL, 0, t)
 
 
-def everything():
+def ribcage():
+    # --- the ribs, front to back, and the spine they hang from
+    for k, (z, reach) in enumerate(((-12.6, 7.5), (-7.6, 6.2), (-2.6, 5.0), (2.4, 3.8))):
+        for s in (-1, 1): rib(s, z, reach, k)
+    sp = curve([(0, 31.0, -14), (0, 32.2, -8), (0, 32.7, -1), (0, 31.8, 5), (0, 29.6, 8.5)], 20)
+    for i, c in enumerate(sp):
+        w = 1.0 + .55 * math.sin(i / 20 * math.pi); d = (sp[min(i + 1, 20)] - sp[max(i - 1, 0)]).normalized(); a = c + d * .42; q = lambda p: V(*p)
+        add(P.tube([(q(c - d * .42), w * .55, w * .45, 2.6), (q(c - d * .2), w * .82, w * .62, 2.6), (q(c + d * .2), w * .82, w * .62, 2.6), (q(a), w * .55, w * .45, 2.6)], 12, up=(1, 0, 0)), RIB)
+        for s in (-1, 1): add(P.tube([(q(c + Vector((s * w * .7, 0, 0))), .22, .18), (q(c + Vector((s * w * 1.5, -.35, 0))), .16, .12), (q(c + Vector((s * w * 2.3, -.1, 0))), .04, .04)], 7, up=(0, 1, .1)), RIB)
+        add(P.tube([(q(c + Vector((0, .3, 0))), .20, .16), (q(c + Vector((0, w * 1.35, -.35))), .03, .03)], 6, up=(1, 0, 0)), RIB); box(c.x, c.y - w * .60, c.z, .5, .12, .34, EMBER)
+
+
+def everything(which):
+    ribs = which == "ribcage"
     hw = 27.0
     # --- the deck: a skirt of ribs and light, tape along the lip, stairs, a drain for the flames
     box(0, 1.08, -1, hw * 2, 2.16, 15.9, DECK, .03)
@@ -106,15 +121,7 @@ def everything():
     for a in np.linspace(gap + .12, 2 * math.pi - gap - .12, 26): box(math.sin(a) * (R - .02), .70, end - math.cos(a) * (R - .02), .22, 1.3, .14, STEEL, .02, turn=a)
     # --- barriers: along the front, down both sides of the runway, round the island
     for s in (-1, 1): barrier((s * 4.3, 0, 9.9), (s * 30, 0, 9.9)) if s > 0 else barrier((s * 30, 0, 9.9), (s * 4.3, 0, 9.9)); 
-    # --- the ribs, front to back, and the spine they hang from
-    for k, (z, reach) in enumerate(((-12.6, 7.5), (-7.6, 6.2), (-2.6, 5.0), (2.4, 3.8))):
-        for s in (-1, 1): rib(s, z, reach, k)
-    sp = curve([(0, 31.0, -14), (0, 32.2, -8), (0, 32.7, -1), (0, 31.8, 5), (0, 29.6, 8.5)], 20)
-    for i, c in enumerate(sp):
-        w = 1.0 + .55 * math.sin(i / 20 * math.pi); d = (sp[min(i + 1, 20)] - sp[max(i - 1, 0)]).normalized(); a = c + d * .42; q = lambda p: V(*p)
-        add(P.tube([(q(c - d * .42), w * .55, w * .45, 2.6), (q(c - d * .2), w * .82, w * .62, 2.6), (q(c + d * .2), w * .82, w * .62, 2.6), (q(a), w * .55, w * .45, 2.6)], 12, up=(1, 0, 0)), RIB)
-        for s in (-1, 1): add(P.tube([(q(c + Vector((s * w * .7, 0, 0))), .22, .18), (q(c + Vector((s * w * 1.5, -.35, 0))), .16, .12), (q(c + Vector((s * w * 2.3, -.1, 0))), .04, .04)], 7, up=(0, 1, .1)), RIB)
-        add(P.tube([(q(c + Vector((0, .3, 0))), .20, .16), (q(c + Vector((0, w * 1.35, -.35))), .03, .03)], 6, up=(1, 0, 0)), RIB); box(c.x, c.y - w * .60, c.z, .5, .12, .34, EMBER)
+    if ribs: ribcage()
     # --- rigging: two bars across, four legs, and the pieces that tie them together
     truss((-22, 22, .6), (22, 22, .6)); truss((-17.6, 16, 3), (17.6, 16, 3), .55); truss((-22, 22, -6.5), (22, 22, -6.5), .55, 1.8)
     for s in (-1, 1):
@@ -127,7 +134,7 @@ def everything():
         array(s * 18.8, 5.4, 21.4, 19, s * -.06); array(s * 24.6, 4.0, 19.4, 15, s * -.30)
         for c in range(7):
             for r in range(2): cabinet(s * (7.0 + c * 1.95), .52 + r * 1.02, 8.35, 1.88, 1.0, 1.3)
-        for c in range(6):
+        for c in range(6 if ribs else 0):
             top = [15.5, 17.5, 13.2, 14.6, 9.6, 6.8][c]; x, z = s * (31.6 + c * 2.42), -1.5 + (c / 5) ** 2 * 7.5; y = 0
             while y < top: cabinet(x, y + .68, z + .22 * math.sin(c * 5.1 + y * 1.7 + s), 2.36, 1.32, 1.9, -s * (.06 + c * .075)); y += 1.36
     # --- risers and the desk
@@ -148,7 +155,7 @@ def everything():
         box(x, y + h * .72, z, w * 1.006, .04, d * 1.006, STEEL, 0, t)
     case(12.2, 2.2, .2, 1.7, .92, .85, .12)
     for i in range(3): add(P.tube([(V(11.9 + i * .22, 3.128, .06 + i * .03), .055, .004), (V(12.06 + i * .22, 3.128, .34 + i * .03), .055, .004)], 6, up=(0, 0, 1)), DUST)
-    case(20.4, 2.2, -3.4, 1.4, 1.0, 1.0, .3); case(20.6, 3.2, -3.4, 1.2, .7, .9, .1); case(-20.3, 2.2, -2.2, 1.6, 1.2, 1.0, -.2); case(-19.2, 2.2, -4.4, 1.1, .8, .9, .4); case(18.6, 2.2, -5.2, 1.0, 1.5, .9)
+    if ribs: case(20.4, 2.2, -3.4, 1.4, 1.0, 1.0, .3); case(20.6, 3.2, -3.4, 1.2, .7, .9, .1); case(-20.3, 2.2, -2.2, 1.6, 1.2, 1.0, -.2); case(-19.2, 2.2, -4.4, 1.1, .8, .9, .4); case(18.6, 2.2, -5.2, 1.0, 1.5, .9)
     # --- monitors along the lip
     for x in (-13.2, -8.4, -4.9, 4.9, 8.4, 13.2): box(x, 2.40, 6.35, 1.0, .42, .62, BLACK, .03, 0, .55); box(x, 2.50, 6.14, .84, .03, .40, GRILLE, 0, 0, .55)
     # --- delay towers out in the field
@@ -158,8 +165,13 @@ def everything():
             for y in (3, 6.5, 10): box(s * x, y, z - .8, 1.5, .08, .06, GLOW)
 
 
-def build(here):
-    parts.clear(); everything(); ob = P.join(parts, "The Ribcage"); me = ob.data; P.fix_normals(ob); me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(62)); print("STAGE", len(me.vertices), "points", sum(len(p.vertices) - 2 for p in me.polygons), "triangles")
+NAMES = {"ribcage": ("The Ribcage", "festival-stage.blend", "stage.pack"), "summit": ("The Summit", "festival-summit.blend", "summit.pack")}
+
+
+def build(here, which="ribcage"):
+    parts.clear(); everything(which)
+    if which == "summit": import summit; summit.build()
+    ob = P.join(parts, NAMES[which][0]); me = ob.data; P.fix_normals(ob); me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(62)); print("STAGE", len(me.vertices), "points", sum(len(p.vertices) - 2 for p in me.polygons), "triangles")
     # how much of the sky each point can see, the floor included
     bvh_ob = ob.copy(); bvh_ob.data = me.copy(); bpy.context.scene.collection.objects.link(bvh_ob); g = P.mesh("ground", [(-90, -110, 0), (90, -110, 0), (90, 60, 0), (-90, 60, 0)], [(0, 1, 2, 3)]); all_ = P.join([bvh_ob, g], "shade"); bvh = BVHTree.FromObject(all_, bpy.context.evaluated_depsgraph_get()); P.drop(all_)
     rays = 28; z = np.sqrt(1 - (np.arange(rays) + .5) / rays); a = np.pi * (1 + 5 ** .5) * np.arange(rays); dirs = [Vector((math.sqrt(1 - q * q) * math.cos(b), math.sqrt(1 - q * q) * math.sin(b), q)) for q, b in zip(z, a)]
@@ -174,15 +186,15 @@ def build(here):
     for i, e in enumerate(ramp): e.color = (*SHOW.get(i, (.5, .5, .5)), 1)
     c = K.studio(cam=(9, -58, 9), at=(0, 0, 14), lens=30)
     for l in [o for o in bpy.data.objects if o.type == "LIGHT"]: l.data.energy *= 90; l.data.size = 14; l.location *= 7
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, "festival-stage.blend"), compress=True); export(here)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, NAMES[which][1]), compress=True); export(here, which)
 
 
-def export(here):
-    ob = bpy.data.objects["The Ribcage"]; me = ob.data; me.calc_loop_triangles(); nl = len(me.loops); vi = np.empty(nl, int); me.loops.foreach_get("vertex_index", vi); cn = np.empty(nl * 3); me.corner_normals.foreach_get("vector", cn); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); tri = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get("loops", tri)
-    m, ao = np.empty(len(me.vertices)), np.empty(len(me.vertices)); me.attributes["mat"].data.foreach_get("value", m); me.attributes["ao"].data.foreach_get("value", ao); swap = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], -1)
-    n8 = np.rint(swap(cn.reshape(-1, 3)) * 127).astype(np.int8); key = np.concatenate([vi[:, None], n8.astype(int)], 1); u, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True); back = back.reshape(-1); pos = np.zeros((len(u), 4), np.int16); pos[:, :3] = np.rint(swap(co.reshape(-1, 3))[vi[first]] / FAR * 32767); nor = np.zeros((len(u), 4), np.int8); nor[:, :3] = n8[first]; paint = np.zeros((len(u), 4), np.uint8); paint[:, 0] = np.rint(m[vi[first]]); paint[:, 1] = np.rint(ao[vi[first]] * 255)
+def export(here, which="ribcage"):
+    ob = bpy.data.objects[NAMES[which][0]]; me = ob.data; me.calc_loop_triangles(); nl = len(me.loops); vi = np.empty(nl, int); me.loops.foreach_get("vertex_index", vi); cn = np.empty(nl * 3); me.corner_normals.foreach_get("vector", cn); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); tri = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get("loops", tri)
+    m, ao = np.empty(len(me.vertices)), np.empty(len(me.vertices)); me.attributes["mat"].data.foreach_get("value", m); me.attributes["ao"].data.foreach_get("value", ao); part = np.empty(len(me.vertices)); me.attributes["part"].data.foreach_get("value", part); swap = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], -1)
+    n8 = np.rint(swap(cn.reshape(-1, 3)) * 127).astype(np.int8); key = np.concatenate([vi[:, None], n8.astype(int)], 1); u, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True); back = back.reshape(-1); pos = np.zeros((len(u), 4), np.int16); pos[:, :3] = np.rint(swap(co.reshape(-1, 3))[vi[first]] / FAR * 32767); nor = np.zeros((len(u), 4), np.int8); nor[:, :3] = n8[first]; paint = np.zeros((len(u), 4), np.uint8); paint[:, 0] = np.rint(m[vi[first]]); paint[:, 1] = np.rint(ao[vi[first]] * 255); paint[:, 2] = np.rint(part[vi[first]])
     idx = back[tri].astype(np.uint32); blobs, head, size = [], {"scale": FAR, "vertices": len(u), "indices": len(idx)}, 0
     for name, d in (("position", pos), ("normal", nor), ("paint", paint), ("index", idx)): b = d.tobytes(); head[name] = size; blobs.append(b); size += len(b)
-    j = json.dumps(head, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); out = os.path.normpath(os.path.join(here, "..", "..", "apps", "web", "src", "festival", "assets", "stage.pack"))
+    j = json.dumps(head, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); out = os.path.normpath(os.path.join(here, "..", "..", "apps", "web", "src", "festival", "assets", NAMES[which][2]))
     with open(out, "wb") as f: f.write(gzip.compress(b"FEST" + struct.pack("<I", len(j)) + j + b"".join(blobs), 9, mtime=0))
-    print("OUT stage.pack", len(u), "points", len(idx) // 3, "triangles", round(size / 1e6, 2), "MB")
+    print("OUT", NAMES[which][2], len(u), "points", len(idx) // 3, "triangles", round(size / 1e6, 2), "MB")

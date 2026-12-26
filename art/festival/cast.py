@@ -10,10 +10,11 @@ import people as P
 import rig as R
 import look as K
 
-HELD = {P.METAL, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE, P.PHONE}
+HELD = {P.METAL, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE, P.PHONE, P.FLARE, P.FOAM, P.HAMMER, P.FLAG}
+TOYS = (P.FLARE, P.FOAM, P.HAMMER, P.FLAG)
 # who holds what, and how many triangles they get close up, in the middle and far away
 CAST = {"artist": ((15000, 3200), {P.METAL, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE}), "dancer": ((6500, 1500), set()), "dancer2": ((6500, 1500), set())}
-CAST |= {f"fan{i}": ((4600, 850, 170), {P.PHONE, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE}) for i in range(1, 7)}
+CAST |= {f"fan{i}": ((4600, 850, 170), {P.PHONE, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE, *TOYS}) for i in range(1, 7)}
 SCALE = 2.4  # metres a stored coordinate of 1 stands for
 
 
@@ -26,17 +27,26 @@ def only(ob, name, keep):
     bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(~np.array([keep(x) for x in m]))[0]], context="VERTS"); bm.to_mesh(c.data); bm.free(); return c
 
 
+def repaint(lo, full):
+    """Thinning a mesh averages its material numbers, and halfway from glove to skin is a bottle. Give every point the material of the nearest original one."""
+    from mathutils.kdtree import KDTree
+    m = np.rint(value(full, "mat")); kd = KDTree(len(m)); [kd.insert(v.co, v.index) for v in full.data.vertices]; kd.balance()
+    lo.data.attributes["mat"].data.foreach_set("value", np.array([m[kd.find(v.co)[1]] for v in lo.data.vertices], np.float32)); return lo
+
+
 def build(here, cache):
     sc = bpy.context.scene; r = R.armature("Rig"); mat = K.material(); kit = bpy.data.collections.new("Export"); sc.collection.children.link(kit)
     for name, (levels, holds) in CAST.items():
         with bpy.data.libraries.load(os.path.join(cache, name + ".blend")) as (a, b): b.objects = [name]
         full = b.objects[0]; full.name = "full"; sc.collection.objects.link(full); full.modifiers.clear(); full.parent = None
         if name == "artist": [setattr(d, "value", P.TRIM) for d, v in zip(full.data.attributes["mat"].data, full.data.vertices) if round(d.value) == P.METAL and abs(v.co.x) < .12 and .94 < v.co.z < 1.06]  # a buckle isn't a microphone
+        if name.startswith("fan"):
+            t = P.toys(); [P.skin(o, r, rigid="hand.R") for o in t]; full = P.join([full] + t, "full")
         for k, tris in enumerate(levels):
-            body = only(full, "body", lambda m: m not in HELD); lo = P.thin(body, tris, "lo"); bits = [lo]
+            body = only(full, "body", lambda m: m not in HELD); lo = repaint(P.thin(body, tris, "lo"), body); bits = [lo]
             for h in sorted(holds):
-                if k == 2 and h != P.PHONE: continue
-                p = only(full, "prop", lambda m: m == h); n = sum(len(q.vertices) - 2 for q in p.data.polygons); want = {0: 170 if name == "artist" else 90, 1: 40, 2: 12}[k]; t = P.thin(p, min(n, want), "held"); P.drop(p); bits.append(t)
+                if k == 2 and h != P.PHONE and h not in TOYS: continue
+                p = only(full, "prop", lambda m: m == h); n = sum(len(q.vertices) - 2 for q in p.data.polygons); want = {0: 170 if name == "artist" else 260 if h in TOYS else 90, 1: 90 if h in TOYS else 40, 2: 18 if h in TOYS else 12}[k]; t = P.thin(p, min(n, want), "held"); repaint(t, p); P.drop(p); bits.append(t)
             o = P.join(bits, f"{name}.{k}") if len(bits) > 1 else lo; o.name = o.data.name = f"{name}.{k}"; P.drop(body)
             for col in list(o.users_collection): col.objects.unlink(o)
             kit.objects.link(o); o.modifiers.clear(); o.modifiers.new("Armature", "ARMATURE").object = r; o.data.materials.clear(); o.data.materials.append(mat); print("LOD", o.name, len(o.data.vertices), sum(len(q.vertices) - 2 for q in o.data.polygons))

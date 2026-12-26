@@ -7,8 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import present
 from ..models import Track
-from ..schemas import CatalogAlbumDetail, CatalogSearchOut, LinkOut
+from ..schemas import ArtistOut, CatalogAlbumDetail, CatalogSearchOut, LinkOut
 from ..services import catalog
 from .deps import access, get_db
 
@@ -53,3 +54,27 @@ def album(key: str, session: Session = Depends(get_db)):
         song["owned"] = song["key"] in owned
     data["duration"] = sum(t.get("duration") or 0 for t in data["tracks"])
     return CatalogAlbumDetail(**data)
+
+
+@router.get("/artist", response_model=ArtistOut)
+def artist(name: str = Query(min_length=1, max_length=200), session: Session = Depends(get_db)):
+    """An artist: the songs of theirs you have, and the ten the public services play most."""
+    error = ""
+    try:
+        data = copy.deepcopy(catalog.artist(name.strip()))
+    except catalog.CatalogError as exc:
+        error, data = str(exc), {"name": name.strip()}
+
+    def theirs(t: Track) -> bool:
+        credit = t.artist or (t.album.artist if t.album else "")
+        return any(catalog.is_by(n, credit, t.title) for n in (name, data["name"]))
+
+    mine = present.tracks_out(filter(theirs, session.scalars(present.playable("music"))))
+    if error and not mine:
+        raise HTTPException(404, error)
+    have = {catalog.song_key(t.title): t for t in mine}
+    owned = _owned(session)
+    for song in data.get("songs", []):
+        song["track"] = have.get(catalog.song_key(song["title"]))
+        song["owned"] = song["track"] is not None or song["key"] in owned
+    return ArtistOut(**data, library=mine)

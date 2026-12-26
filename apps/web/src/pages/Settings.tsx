@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Motion, useVibe } from "../player/vibe";
+import { SET_NAMES, type SetChoice } from "../festival/sets";
 import { type FestivalQuality, isPhone, useFestival, WORLD_NAMES } from "../festival/prefs";
 import QRCode from "qrcode";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
@@ -414,7 +415,7 @@ function SoundSection() {
 }
 
 function FestivalSection() {
-  const { quality, world, photosafe, lyrics, surreal, vice, haptics, liveSound, set } = useFestival();
+  const { quality, world, stand, photosafe, lyrics, surreal, vice, haptics, liveSound, set } = useFestival();
   const qualities: { value: FestivalQuality; label: string }[] = [
     { value: "auto", label: "Auto" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" },
     { value: "high", label: "High" }, { value: "ultra", label: "Ultra" },
@@ -423,6 +424,16 @@ function FestivalSection() {
     <section className="section">
       <h2>Festival</h2>
       <div className="settingList">
+        <Setting title="Stage" control={
+          <label className="select">
+            <select value={stand} aria-label="Stage" onChange={(e) => set({ stand: e.target.value as SetChoice })}>
+              <option value="auto">Picked by the album</option>
+              {Object.entries(SET_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <Icon name="chev-down" />
+          </label>}>
+          Astroworld plays on the Summit: a mountain with a tunnel of light and a giant inside it. Everything else plays in the Ribcage. Pick one to use it for every song.
+        </Setting>
         <Setting title="Stage colours" control={
           <label className="select">
             <select value={world} aria-label="Stage colours" onChange={(e) => set({ world: e.target.value })}>

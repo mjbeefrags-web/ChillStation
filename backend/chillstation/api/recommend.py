@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from .. import present
-from ..schemas import DiscoverOut, Mix, RecommendOut, TracksOut
+from ..schemas import Because, DiscoverOut, Mix, NewFrom, RecommendOut, TracksOut
 from ..services import recommend
 from .deps import access, get_db
 
@@ -26,7 +26,12 @@ def recommendations(session: Session = Depends(get_db)):
             tracks=present.tracks_out(m["tracks"]))
         for m in recommend.mixes(session)
     ]
-    return RecommendOut(has_taste=taste.has_signal, songs=present.tracks_out(songs), mixes=mixes)
+    because = [
+        Because(track=present.tracks_out([b["track"]])[0], plays=b["plays"], last_played=b["last_played"],
+                songs=present.tracks_out(b["songs"]))
+        for b in recommend.because(session)
+    ]
+    return RecommendOut(has_taste=taste.has_signal, songs=present.tracks_out(songs), mixes=mixes, because=because)
 
 
 @router.get("/next", response_model=TracksOut)
@@ -41,4 +46,5 @@ def next_up(
 
 @router.get("/discover", response_model=DiscoverOut)
 def discover(limit: int = Query(default=24, ge=1, le=60), session: Session = Depends(get_db)):
-    return DiscoverOut(songs=recommend.discover(session, limit=limit))
+    groups = recommend.discover(session, limit=limit)
+    return DiscoverOut(songs=[s for g in groups for s in g["songs"]], because=[NewFrom(**g) for g in groups])

@@ -23,8 +23,12 @@ const WATCH = /* glsl */ `
 const HOLD = /* glsl */ `
   uniform sampler2D tNow, tWas; varying vec2 vUv;
   void main() {
-    vec4 c = texture2D(tNow, vUv), s = texture2D(tWas, vUv);
-    float held = smoothstep(2.35, 2.8, s.b) * 0.92, gain = mix(1.0, min(1.0, (s.a + 0.02) / (s.g + 0.02)), held);
+    vec4 c = texture2D(tNow, vUv); float gain = 0.0, all = 0.0;
+    for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {       // a wide soft edge: patches with hard ones look like stains
+      vec2 d = vec2(float(x), float(y)) * 1.25; vec4 s = texture2D(tWas, vUv + d / vec2(64.0, 36.0)); float w = exp(-dot(d, d) * 0.16);
+      gain += w * mix(1.0, min(1.0, (s.a + 0.02) / (s.g + 0.02)), smoothstep(2.1, 2.8, s.b) * 0.92); all += w;
+    }
+    gain /= all;
     gl_FragColor = vec4(c.rgb * pow(max(gain, 0.0), 1.0 / 2.2), c.a);
   }`;
 

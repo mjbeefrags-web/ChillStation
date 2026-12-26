@@ -1,3 +1,4 @@
+import { JUMPS, landsAt, LEDGES, plunge } from "./jumps";
 import { describe, expect, it } from "vitest";
 import { FORMATIONS, LIGHTS, SHOTS } from "../show/plan";
 import { place } from "./choreo";
@@ -52,7 +53,7 @@ describe("cameras", () => {
 });
 
 describe("the camera for what nobody planned", () => {
-  const hero = { x: 0, y: 2.2, z: 3, face: 0.2 }, idle = { acting: null, invasion: -1, dive: -1, hero, gentle: false };
+  const hero = { x: 0, y: 2.2, z: 3, face: 0.2 }, idle = { acting: null, invasion: -1, leap: null, plunge: null, hero, gentle: false };
   it("leaves the show's own cameras alone when nothing is going on", () => expect(moment(idle)).toBeNull());
   it("goes to the slab when the performer does, and can see them and the wall", () => {
     const v = moment({ ...idle, acting: "a.wall", hero: { x: -13.42, y: 2.2, z: 1.2, face: -1.57 } })!;
@@ -62,9 +63,15 @@ describe("the camera for what nobody planned", () => {
     for (const face of [0, 1.5, -2]) { const v = moment({ ...idle, acting: "x.smoke", hero: { ...hero, face } })!; expect((v.pos[0] - hero.x) * Math.sin(face) + (v.pos[2] - hero.z) * Math.cos(face)).toBeGreaterThan(1.5); }
   });
   it("watches the stage fill up, gives the show back in the middle, and is there for the jump off it", () => { expect(moment({ ...idle, invasion: 3 })).not.toBeNull(); expect(moment({ ...idle, invasion: 10 })).toBeNull(); expect(moment({ ...idle, invasion: 15 })).not.toBeNull(); });
-  it("follows a dive all the way without a jolt, over people's heads", () => {
-    let last = moment({ ...idle, dive: 0 })!;
-    for (let w = 0; w < 1; w += 1 / 190) { const v = moment({ ...idle, dive: w })!; expect(v.pos[1]).toBeGreaterThan(2.6); if (Math.abs(w - 0.45) > 0.01) expect(Math.hypot(v.pos[0] - last.pos[0], v.pos[2] - last.pos[2]), `${w}`).toBeLessThan(0.6); last = v; }
+  it("stands still and turns to follow somebody jumping, over people's heads, from every ledge", () => {
+    for (const way of JUMPS) for (const from of LEDGES) {
+      const who = { way, from, wait: 0, lane: 0 }, at = landsAt(who), a = moment({ ...idle, leap: { who, t: at - 1.2 } })!, b = moment({ ...idle, leap: { who, t: at + 1 } })!;
+      expect(a.pos).toEqual(b.pos); expect(a.pos[1]).toBeGreaterThan(2.6); expect(a.look).not.toEqual(b.look); expect(Math.hypot(b.pos[0] - b.look[0], b.pos[2] - b.look[2])).toBeGreaterThan(2);
+    }
+  });
+  it("goes with the performer when they jump in", () => {
+    const at = (t: number) => { const g = plunge(t, "flip", 1)!; return moment({ ...idle, hero: { x: g.x, y: g.y, z: g.z, face: g.face }, plunge: { way: "flip", side: 1, t } }); };
+    expect(at(0.5)!.id).toBe("plunge"); expect(at(5)!.id).toBe("carried"); expect(at(5)!.pos[1]).toBeGreaterThan(4); expect(at(11.5)).toBeNull();
   });
   it("holds still for people who asked for less motion", () => { for (const acting of ["a.wall", "x.line", "a.fists"]) expect(moment({ ...idle, acting, gentle: true })!.shake).toBe(0); });
 });

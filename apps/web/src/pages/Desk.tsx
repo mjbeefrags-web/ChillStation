@@ -18,6 +18,7 @@ import { type Edit, matchPack } from "../show/book";
 import { CONCEPT } from "../show/concepts";
 import { clock, cueSheet } from "../show/cuesheet";
 import { loadBook, nextTrack, planHeadline, rehearse, showFor, useBook, useLive } from "../show/live";
+import { FEELINGS } from "../show/feeling";
 import { type Cue, FORMATIONS, type Lane, LIGHTS, MOVES, SCREENS, SHOT_NAME, SHOTS, SKIES, STATE_LANES, type Treatment } from "../show/plan";
 import { type Pack, readPack, songKey, writePack } from "../show/treatment";
 import "../styles/desk.css";
@@ -25,11 +26,12 @@ import "../styles/desk.css";
 /** What each lane can be held at. Cameras have their own picker. */
 const HOLDS: [Lane, readonly string[]][] = [
   ["light", LIGHTS], ["screen", SCREENS], ["sky", SKIES], ["laser", ["off", "fan", "sheet", "tunnel", "burst"]],
-  ["dancers", FORMATIONS.flatMap((f) => (f === "off" ? ["off:still"] : MOVES.map((m) => `${f}:${m}`)))], ["crowd", ["wait", "bounce", "hands", "rise", "down", "jump", "pit", "lights"]],
+  ["dancers", FORMATIONS.flatMap((f) => (f === "off" ? ["off:still"] : MOVES.map((m) => `${f}:${m}`)))], ["crowd", ["wait", "bounce", "hands", "rise", "down", "jump", "pit", "bliss", "both", "lights"]],
+  ["mood", FEELINGS],
 ];
 const FIRE: [Lane, string, string, number][] = [
   ["pyro", "flames", "Flames", 1.5], ["pyro", "co2", "Cold smoke", 1.5], ["pyro", "fireworks", "Fireworks", 3], ["pyro", "confetti", "Confetti", 5],
-  ["wild", "surfer", "Crowd surfers", 6], ["wild", "dive", "Stage dive", 6], ["wild", "invade", "Stage invasion", 6], ["wild", "slab", "Head to the wall", 6], ["wild", "fists", "Fists", 6], ["wild", "indulge", "18+ scene", 6], ["wild", "flare", "Flare", 6], ["wild", "meteor", "Meteor", 6], ["wild", "wave", "Crowd wave", 6],
+  ["wild", "blackhole", "Black hole", 4], ["wild", "surfer", "Crowd surfers", 6], ["wild", "dive", "Stage dive", 6], ["wild", "plunge", "Singer jumps in", 14], ["wild", "invade", "Stage invasion", 6], ["wild", "slab", "Head to the wall", 6], ["wild", "fists", "Fists", 6], ["wild", "edge", "Front row", 6], ["wild", "indulge", "18+ scene", 6], ["wild", "flare", "Flare", 6], ["wild", "meteor", "Meteor", 6], ["wild", "wave", "Crowd wave", 6],
 ];
 
 function save(name: string, text: string, type: string): void {

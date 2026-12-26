@@ -1,5 +1,6 @@
 /** Lab only: put a song's show at any moment, without sound and without waiting for it. */
 import { compileShow } from "../show/compile";
+import type { ShowPart } from "../show/album";
 import { ShowRunner } from "../show/runner";
 import { autoTreatment, songKey } from "../show/treatment";
 import type { Treatment } from "../show/plan";
@@ -8,13 +9,14 @@ import type { Festival } from "./festival";
 import { SilentSong } from "./silent";
 
 /** `?song=1`: the saved analysis of library song 1, with its own treatment if it has one. */
-export async function openSong(fest: Festival, id: string, over: Partial<Treatment> = {}): Promise<SilentSong> {
+export async function openSong(fest: Festival, id: string, over: Partial<Treatment> = {}, part: ShowPart | undefined = undefined): Promise<SilentSong> {
   const script = (await (await fetch(`/api/v1/shows/${id}`)).json()) as ShowScript;
-  const [track] = (await (await fetch(`/api/v1/tracks?ids=${id}`)).json()) as { title: string; artist: string }[];
+  const [track] = (await (await fetch(`/api/v1/tracks?ids=${id}`)).json()) as { title: string; artist: string; album?: string; album_id: number; track_number: number }[];
   const saved = await fetch(`/api/v1/shows/${id}/plan`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { treatment?: Treatment } | null;
   const key = songKey(track.title, track.artist), treatment = { ...(saved?.treatment ?? autoTreatment(key, script)), ...over };
-  fest.play(new ShowRunner(compileShow({ key, title: track.title, artist: track.artist }, script, treatment, { act: 5, night: 0 })));
+  fest.play(new ShowRunner(compileShow({ key, title: track.title, artist: track.artist }, script, treatment, { act: part === "open" ? 1 : part === "close" ? 7 : 5, night: 0, slot: track.album_id * 7 + track.track_number - 1, show: part === undefined ? null : { part, no: track.track_number, of: 17 } })));
   fest.setWorld("show");
+  fest.setAlbum(track.album);
   return new SilentSong(track.title, script);
 }
 

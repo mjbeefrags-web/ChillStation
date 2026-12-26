@@ -1,10 +1,10 @@
-import type { Mix } from "../api/client";
+import type { Because, Mix } from "../api/client";
 import { useDiscover, useRecommend } from "../api/hooks";
 import { CatalogRows } from "../components/downloads";
 import { Icon } from "../components/Icon";
-import { TrackList } from "../components/tracks";
+import { Art, ArtistLink, Tiles, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
-import { plural } from "../lib/format";
+import { ago } from "../lib/format";
 import { fromTrack, usePlayer } from "../player/store";
 
 function MixCard({ mix }: { mix: Mix }) {
@@ -18,8 +18,32 @@ function MixCard({ mix }: { mix: Mix }) {
         <span className="cardPlay"><Icon name="play" /></span>
       </button>
       <span className="cardTitle">{mix.title}</span>
-      <span className="cardSub">Because you listened</span>
+      <span className="cardSub">{mix.tracks.length} songs, shuffled</span>
     </div>
+  );
+}
+
+/** One song you played, and what goes with it. */
+function BecauseShelf({ because }: { because: Because }) {
+  const { track, songs, plays } = because;
+  const label = `Because you listened to ${track.title}`;
+  return (
+    <section className="shelf because">
+      <div className="becauseHead">
+        <span className="becauseArt"><Art src={track.art} name={track.title} /></span>
+        <div>
+          <h2 className="shelfTitle"><span>Because you listened to</span> {track.title}</h2>
+          <p>
+            <ArtistLink name={track.artist} />, {plays === 1 ? "played" : `played ${plays} times, last`} {ago(because.last_played)}
+          </p>
+        </div>
+        <button className="btn ghost" type="button"
+          onClick={() => usePlayer.getState().playList([track, ...songs].map(fromTrack), 0, { label })}>
+          <Icon name="play" />Play all
+        </button>
+      </div>
+      <Tiles tracks={songs} label={label} />
+    </section>
   );
 }
 
@@ -47,14 +71,16 @@ export function DiscoverPage() {
         <h1 className="display">Made for you</h1>
         <p className="lede">
           {rec?.has_taste
-            ? "Mixes and songs picked from everything you play — all worked out on your own machine, no account, no tracking."
+            ? "Mixes and songs picked from everything you play, all worked out on your own machine, with no account."
             : "A head start while Festi learns what you love. The more you play, the sharper this gets."}
         </p>
       </header>
 
+      {rec?.because.map((b) => <BecauseShelf key={b.track.id} because={b} />)}
+
       {rec && rec.mixes.length > 0 && (
         <section className="shelf">
-          <div className="shelfHead"><h2 className="shelfTitle">Because you listened</h2></div>
+          <div className="shelfHead"><h2 className="shelfTitle">Your artist mixes</h2></div>
           <div className="cards">{rec.mixes.map((m) => <MixCard key={m.id} mix={m} />)}</div>
         </section>
       )}
@@ -75,7 +101,7 @@ export function DiscoverPage() {
       <section className="shelf">
         <div className="shelfHead">
           <h2 className="shelfTitle">New for you</h2>
-          <span className="queueNote">fresh from artists you love</span>
+          <span className="queueNote">songs you don't have yet</span>
         </div>
         {discover.isLoading ? <Loading label="Finding new music" />
           : discover.error ? <Notice title="Couldn't reach the catalogs">{discover.error.message}</Notice>
@@ -85,8 +111,12 @@ export function DiscoverPage() {
             </Empty>
           ) : (
             <>
-              <p className="lede" style={{ marginTop: 0 }}>{plural(discover.data.songs.length, "song")} you don't own yet.</p>
-              <CatalogRows songs={discover.data.songs} />
+              {discover.data.because.map((g) => (
+                <div className="newFrom" key={g.artist}>
+                  <h3>Because you listen to <ArtistLink name={g.artist} /></h3>
+                  <CatalogRows songs={g.songs} />
+                </div>
+              ))}
             </>
           )}
       </section>

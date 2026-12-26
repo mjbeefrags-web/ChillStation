@@ -7,7 +7,7 @@ import type { Frame } from "./runner";
 
 export interface Heard { section: Section; sectionBar: number; sectionBars: number; beat: number; /** First frame of this part. */ start: boolean; /** Drops before this one. */ drops: number }
 
-const CUTS: ShotId[] = ["foh", "pit", "long", "behind", "jib", "crowd", "stage", "heli", "cable", "side", "fisheye", "drone", "orbit", "phone", "wide", "truss", "rail"];
+const CUTS: ShotId[] = ["foh", "pit", "long", "behind", "jib", "crowd", "stage", "heli", "cable", "side", "fisheye", "drone", "orbit", "phone", "wide", "truss", "rail", "faces", "swoop", "flares", "crew", "flyover", "toys", "close", "skim", "mosh", "reveal", "surfcam"];
 
 export function improvise(t: Treatment, h: Heard): Frame {
   const { section: s, sectionBar: b } = h, drop = s === "drop", quiet = s === "intro" || s === "break" || s === "outro";

@@ -41,3 +41,12 @@ export function isLink(text: string): boolean {
 export function sourceLabel(source: string): string {
   return { apple: "Apple Music", deezer: "Deezer", spotify: "Spotify" }[source] ?? source;
 }
+
+export const artistUrl = (name: string) => `/artist/${encodeURIComponent(name)}`;
+
+/** "today", "yesterday", "4 days ago". */
+export function ago(iso: string, now = new Date()): string {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.max(0, Math.round((day(now) - day(new Date(iso))) / 86_400_000));
+  return days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+}

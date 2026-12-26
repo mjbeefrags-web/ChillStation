@@ -8,6 +8,7 @@ import { SCREENS, type LiveLook, type ScreenId, type ShotId } from "../show/plan
 import { LIVE_LOOKS } from "../show/plan";
 import type { Palette } from "./fixtures";
 import { NOISE, SPACE } from "./glsl";
+import type { SetId } from "./sets";
 
 // ------------------------------------------------------------------ picture programs
 
@@ -136,6 +137,8 @@ export class Screens {
   readonly feed: THREE.WebGLRenderTarget; readonly feedCam = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 400);
   private bright = { value: 1 }; private sideBright = { value: 1 }; private mixU = { value: 1 };
   private program: ScreenId = "cover";
+  /** What hangs only on one of the stages. */
+  private only: Record<SetId, THREE.Object3D[]> = { ribcage: [], summit: [] };
   private frame = 0;
 
   constructor(private renderer: THREE.WebGLRenderer, pal: Palette, tier: ScreenTier) {
@@ -157,6 +160,7 @@ export class Screens {
     back.position.set(0, 17.5, -15);
     this.group.add(back);
     back.layers.enable(1); // the cameras can see the screen they feed: that's the endless picture-in-picture
+    this.only.ribcage.push(back);
     this.floor();
     // --- twelve towers curving out round the field, and the wings either side of the stage
     const shape = new THREE.PlaneGeometry(3, 8.4);
@@ -166,7 +170,33 @@ export class Screens {
       m.rotation.y = -side * (a + 0.12);
       const back_ = new THREE.Mesh(new THREE.BoxGeometry(3.3, 8.7, 0.3), new THREE.ShaderMaterial({ vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: BACK_FRAG }));
       back_.position.z = -0.2; m.add(back_);
-      this.group.add(m);
+      this.group.add(m); this.only.ribcage.push(m);
+    }
+    this.summit();
+    this.use("ribcage");
+  }
+
+  /** What is on screen, for anything else that wants to show it. */
+  get picture(): THREE.Texture { return this.now.texture; }
+  use(id: SetId): void { for (const [k, list] of Object.entries(this.only)) for (const o of list) o.visible = k === id; }
+
+  /** The mountain's screens: a round one at the far end of the tunnel, like an eye, and two tall ones leaning in the rocks. */
+  private summit(): void {
+    const eye = new THREE.Mesh(new THREE.CircleGeometry(8.0, 64), new THREE.ShaderMaterial({
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform sampler2D uNow; uniform float uBr, uB, uKick; uniform vec3 uC; varying vec2 vUv;
+        void main() { vec2 g = vec2(150.0), uv = (floor(vUv * g) + 0.5) / g, q = uv - 0.5; float d = length(q) * 2.0;
+          vec3 c = texture2D(uNow, 0.5 + q * vec2(0.4667, 1.0) * 0.96).rgb; c /= 1.0 + 0.45 * max(c.r, max(c.g, c.b));
+          float pupil = smoothstep(0.20 + 0.05 * uKick, 0.27 + 0.05 * uKick, d), rim = exp(-pow(abs((d - 0.30 - 0.05 * uKick) / 0.045), 2.0)) + exp(-pow(abs((d - 0.93) / 0.03), 2.0));
+          vec2 f = fract(vUv * g) - 0.5; float far = clamp(length(fwidth(vUv * g)) * 1.3, 0.0, 1.0), led = mix(smoothstep(0.62, 0.25, length(f)) * 1.35, 0.82, far);
+          gl_FragColor = vec4((c * mix(0.12, 1.0, pupil) + uC * rim * (0.5 + uKick)) * led * uBr, 1.0); }`,
+      uniforms: { uNow: { value: this.now.texture }, uBr: this.bright, uB: this.u.uB, uKick: this.u.uKick, uC: this.u.uC },
+    }));
+    eye.position.set(0, 11.5, -27.2); eye.layers.enable(1); this.group.add(eye); this.only.summit.push(eye);
+    const tall = new THREE.PlaneGeometry(12.2, 24.2);
+    for (const side of [-1, 1]) {
+      const mat = this.towerMat(0, side); mat.uniforms.uWide.value = 0.235; mat.uniforms.uCrop.value = 0.42; (mat.uniforms.uSlice.value as THREE.Vector2).set(side < 0 ? 0.03 : 0.735, 0); mat.uniforms.uLive.value = side < 0 ? 1 : 0;
+      const m = new THREE.Mesh(tall, mat); m.position.set(side * 37, 13.6, 2); m.rotation.set(0, -side * 0.38, -side * 0.1); this.group.add(m); this.only.summit.push(m);
     }
   }
 
@@ -206,10 +236,10 @@ export class Screens {
   private towerMat(k: number, side: number): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
       vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `${NOISE} uniform float uT, uBr; uniform vec3 uA, uC; ${GRADE} uniform sampler2D uNow; uniform vec2 uSlice; uniform float uLive; varying vec2 vUv;
-        void main() { vec2 g = vec2(60.0, 168.0); vec2 uv = (floor(vUv * g) + 0.5) / g; vec3 live = graded(vec2(0.5 + (uv.x - 0.5) * 0.22 + uSlice.y, 0.04 + uv.y * 0.92)); vec3 pic = texture2D(uNow, vec2(uSlice.x + uv.x * 0.09, uv.y)).rgb;
+      fragmentShader: `${NOISE} uniform float uT, uBr; uniform vec3 uA, uC; ${GRADE} uniform sampler2D uNow; uniform vec2 uSlice; uniform float uLive, uWide, uCrop; varying vec2 vUv;
+        void main() { vec2 g = vec2(60.0, 168.0); vec2 uv = (floor(vUv * g) + 0.5) / g; vec3 live = graded(vec2(0.5 + (uv.x - 0.5) * uCrop + uSlice.y, 0.04 + uv.y * 0.92)); vec3 pic = texture2D(uNow, vec2(uSlice.x + uv.x * uWide, uv.y)).rgb;
           vec2 f = fract(vUv * g) - 0.5; float far = clamp(length(fwidth(vUv * g)) * 1.3, 0.0, 1.0); gl_FragColor = vec4(mix(pic, live, uLive) * mix(smoothstep(0.62, 0.25, length(f)) * 1.35, 0.82, far) * uBr, 1.0); }`,
-      uniforms: { uT: this.u.uT, uBr: this.sideBright, uA: this.u.uA, uC: this.u.uC, uFeed: this.u.uFeed, uLook: this.u.uLook, uNow: { value: this.now.texture }, uSlice: { value: new THREE.Vector2(side < 0 ? 0.42 - k * 0.075 : 0.5 + k * 0.075, 0) }, uLive: { value: k % 2 ? 0 : 1 } },
+      uniforms: { uT: this.u.uT, uBr: this.sideBright, uA: this.u.uA, uC: this.u.uC, uFeed: this.u.uFeed, uLook: this.u.uLook, uNow: { value: this.now.texture }, uSlice: { value: new THREE.Vector2(side < 0 ? 0.42 - k * 0.075 : 0.5 + k * 0.075, 0) }, uLive: { value: k % 2 ? 0 : 1 }, uWide: { value: 0.09 }, uCrop: { value: 0.22 } },
     });
   }
 

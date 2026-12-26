@@ -7,8 +7,7 @@ import { Aura } from "../components/Aura";
 import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
 import type { Ride } from "./festival";
-import { newSong, reduced, resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
-import { seedOf } from "./setlist";
+import { reduced, resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
 import type { ShowState } from "./types";
 
 const canWebGL = typeof document !== "undefined" && webglAvailable();
@@ -74,8 +73,6 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
       fest.vice = prefs.vice;
       const source = new AppSource();
       setActiveFestival(fest, source);
-      const nowOn = (key: string | undefined) => { if (key) newSong(seedOf(key)); };
-      nowOn(usePlayer.getState().current?.key);
       const detach = attachShow(fest);
 
       const applyWorld = () => {
@@ -84,16 +81,19 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
         else fest.setWorld(world);
       };
       applyWorld();
+      const stand = () => fest.setAlbum(usePlayer.getState().current?.album, useFestival.getState().stand);
+      stand();
       fest.setArt(usePlayer.getState().current?.art || null);
 
       const onPalette = () => { if (useFestival.getState().world === "album") applyWorld(); };
       addEventListener("chill:palette", onPalette);
       const unPlayer = usePlayer.subscribe((s, prev) => {
         if (s.current?.art !== prev.current?.art) fest.setArt(s.current?.art || null);
-        if (s.current?.key !== prev.current?.key) nowOn(s.current?.key);
+        if (s.current?.album !== prev.current?.album) stand();
       });
       const unPrefs = useFestival.subscribe((s, prev) => {
         if (s.world !== prev.world) applyWorld();
+        if (s.stand !== prev.stand) stand();
         if (s.photosafe !== prev.photosafe) fest.photosafe = s.photosafe;
         if (s.lyrics !== prev.lyrics) fest.lyrics = s.lyrics;
         if (s.surreal !== prev.surreal) fest.surreal = s.surreal;

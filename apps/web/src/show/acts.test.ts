@@ -40,6 +40,7 @@ describe("from one song to the next", () => {
   it("drops into silence before something much harder", () => expect(pickTransition(s(90, 4), s(140, 9)).kind).toBe("silence"));
   it("lets a hard song ring out into a soft one", () => expect(pickTransition(s(140, 9), s(82, 3)).kind).toBe("afterglow"));
   it("goes through the tunnel when nothing matches", () => expect(pickTransition(s(100, 7), s(133, 7)).kind).toBe("tunnel"));
-  it("ends an act with a blackout", () => expect(pickTransition(s(100, 7, 3), s(133, 7, 4)).kind).toBe("blackout"));
+  it("ends an act with a blackout", () => expect(pickTransition(s(100, 7, 3), s(133, 6, 4)).kind).toBe("blackout"));
+  it("brings the next act in on fire when it's a hard one", () => { expect(pickTransition(s(100, 7, 3), s(133, 9, 4)).kind).toBe("ember"); expect(pickTransition(s(100, 7, 3), s(133, 5, 4)).kind).toBe("blackout"); });
   it("always says how long and why", () => { const x = pickTransition(s(100, 7), s(133, 7)); expect(x.seconds).toBeGreaterThan(0); expect(x.why.length).toBeGreaterThan(8); });
 });

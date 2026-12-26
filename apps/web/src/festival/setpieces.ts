@@ -41,6 +41,14 @@ const SLAB_FRAG = /* glsl */ `
   void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float rough = fbm3(vW * 0.7); vec3 q = abs(vL) * 2.0; float edge = max(min(smoothstep(0.965, 1.0, q.x), smoothstep(0.985, 1.0, q.y)), max(min(smoothstep(0.965, 1.0, q.x), smoothstep(0.9, 1.0, q.z)), min(smoothstep(0.985, 1.0, q.y), smoothstep(0.9, 1.0, q.z))));
     vec3 c = vec3(0.018, 0.017, 0.024) * (0.5 + rough) + uA * max(0.0, dot(n, normalize(vec3(-0.5, 0.2, 0.8)))) * 0.10 * rough + uB * pow(abs(1.0 - max(0.0, dot(n, v))), 3.0) * 0.35; gl_FragColor = vec4((c + uC * edge * (0.4 + uKick * 1.4)) * uLevel, 1.0); }`;
 
+const DECK = 2.2;
+/** The sides of the platform: dark steel, with light climbing up it. */
+const RAM_VERT = "varying vec3 vW; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }";
+const RAM_FRAG = /* glsl */ `
+  uniform vec3 uA, uB, uC; uniform float uKick, uLevel, uUp; varying vec3 vW; varying vec3 vN;
+  void main() { float h = vW.y - 2.2, along = abs(vN.x) > 0.5 ? vW.z : vW.x; float v = abs(fract((h - abs(along) * 0.55 - uUp * 0.8) / 1.5) - 0.5), line = smoothstep(0.10, 0.05, v), glow = smoothstep(0.42, 0.0, v) * 0.16;
+    float panel = smoothstep(0.02, 0.05, abs(fract(along / 1.1) - 0.5)); vec3 c = vec3(0.012, 0.012, 0.017) * panel + mix(uA, uB, clamp(h / 9.0, 0.0, 1.0)) * (line * (0.45 + uKick * 0.8) + glow) * panel; gl_FragColor = vec4(c * uLevel, 1.0); }`;
+
 const FAR_VERT = /* glsl */ `
   attribute float aSeed; uniform float uLevel, uT, uPx, uB; varying float vA; void main() { vec4 v = modelViewMatrix * vec4(position, 1.0); float wave = 0.5 + 0.5 * sin(length(position.xz) * 0.09 - uB * 3.14159); vA = uLevel * (0.25 + 0.75 * wave) * step(fract(aSeed * 7.0), uLevel + 0.1) * (0.6 + 0.4 * sin(uT * (1.0 + aSeed * 3.0) + aSeed * 90.0)); gl_PointSize = clamp(uPx * 0.55 / -v.z, 1.0, 5.0); gl_Position = projectionMatrix * v; }`;
 const FAR_FRAG = "uniform vec3 uC; varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(mix(uC, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.5, 0.0, d) * vA, 1.0); }";
@@ -49,12 +57,12 @@ export class SetPieces {
   readonly group = new THREE.Group();
   /** 0..1, how far in each idea is. */
   readonly level: Record<ConceptId, number> = Object.fromEntries(CONCEPTS.map((c) => [c, 0])) as Record<ConceptId, number>;
-  /** Height of the performer's platform above the deck. */
-  lift = 0;
+  /** Height of the performer's platform above the deck, and how fast it is going up. */
+  lift = 0; climbing = 0;
   /** Everything else on the stage, so it can rock. */
   rock = 0;
   private u: Record<string, THREE.IUniform>;
-  private fire: THREE.Mesh; private crack: THREE.Mesh; private slabs: THREE.Mesh; private far: THREE.Points; private mirror: THREE.Group; private platform: THREE.Mesh; private rim: THREE.MeshBasicMaterial;
+  private fire: THREE.Mesh; private crack: THREE.Mesh; private slabs: THREE.Mesh; private far: THREE.Points; private mirror: THREE.Group; private platform: THREE.Group; private stages: THREE.Mesh[] = []; private rim: THREE.MeshBasicMaterial; private ram: THREE.ShaderMaterial;
   private fireUp = { value: 0 }; private slabUp = { value: 0 }; private farUp = { value: 0 }; private go = { value: 0 }; private crackUp = { value: 0 };
   private crackSince = 0;
 
@@ -78,10 +86,13 @@ export class SetPieces {
     this.far = new THREE.Points(fg, new THREE.ShaderMaterial({ vertexShader: FAR_VERT, fragmentShader: FAR_FRAG, uniforms: { uLevel: this.farUp, uT: u.uT, uB: u.uB, uC: u.uC, uPx: u.uPx }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.far.frustumCulled = false; this.group.add(this.far);
     this.mirror = crowd.overhead(); this.mirror.visible = false; if (rich) this.group.add(this.mirror);
-    // --- the performer's platform
+    // --- the performer's platform: three stages that slide out of each other, each with a rim of light, and a deck on top
     this.rim = new THREE.MeshBasicMaterial({ toneMapped: false });
-    this.platform = new THREE.Mesh(new THREE.BoxGeometry(5, 1, 4.2), new THREE.MeshStandardMaterial({ color: 0x0c0b12, roughness: 0.7, metalness: 0.4 }));
-    for (const [w, d, x, z] of [[5.05, 0.05, 0, 2.1], [5.05, 0.05, 0, -2.1], [0.05, 4.2, 2.5, 0], [0.05, 4.2, -2.5, 0]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), this.rim); e.position.set(x, 0.49, z); this.platform.add(e); }
+    this.ram = new THREE.ShaderMaterial({ vertexShader: RAM_VERT, fragmentShader: RAM_FRAG, uniforms: { uA: u.uA, uB: u.uB2, uC: u.uC, uKick: u.uKick, uLevel: u.uLevel, uUp: { value: 0 } } });
+    this.platform = new THREE.Group(); this.platform.position.set(MARK.x, DECK, MARK.z);
+    const ring = (w: number, d: number, on: THREE.Object3D, y: number) => { for (const [sx, sz, x, z] of [[w + 0.06, 0.06, 0, d / 2], [w + 0.06, 0.06, 0, -d / 2], [0.06, d, w / 2, 0], [0.06, d, -w / 2, 0]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.07, sz), this.rim); e.position.set(x, y, z); on.add(e); } };
+    for (const [w, d] of [[4.6, 3.8], [4.0, 3.2], [3.4, 2.6]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d).translate(0, 0.5, 0), this.ram), g = new THREE.Group(); g.add(m); ring(w, d, g, 0); this.stages.push(m); this.platform.add(g); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(5, 0.22, 4.2), new THREE.MeshStandardMaterial({ color: 0x0c0b12, roughness: 0.7, metalness: 0.4 })); ring(5, 4.2, top, 0.09); top.name = "top"; this.platform.add(top);
     this.platform.traverse((o) => o.layers.enable(1)); this.group.add(this.platform);
   }
 
@@ -92,7 +103,7 @@ export class SetPieces {
   }
 
   /** `want`: how much of each idea should be there now (0 = none). */
-  update(o: { t: number; dt: number; beat: number; kick: number; level: number; px: number; calm: boolean; want: Partial<Record<ConceptId, number>>; rise: number; screens: Screens }): void {
+  update(o: { t: number; dt: number; beat: number; kick: number; level: number; px: number; calm: boolean; want: Partial<Record<ConceptId, number>>; rise: number; /** The performer is on it. */ aboard: boolean; screens: Screens }): void {
     const { dt, want, screens } = o, u = this.u, L = this.level;
     u.uT.value = o.t; u.uB.value = o.beat; u.uKick.value = o.kick; u.uLevel.value = Math.max(0.12, Math.min(1.2, o.level)); u.uPx.value = o.px;
     for (const c of CONCEPTS) { const to = want[c] ?? 0; L[c] += (to - L[c]) * (1 - Math.exp(-dt / (to > L[c] ? (c === "earthquake" || c === "collapse" ? 0.35 : 0.9) : 0.8))); if (L[c] < 0.004 && !to) L[c] = 0; }
@@ -105,9 +116,12 @@ export class SetPieces {
     screens.doors.value = L.giant; screens.portal.value = L.portal; screens.glitch.value = L.collapse * 0.12 + L.earthquake * o.kick * 0.03;
     screens.fall.value += ((want.collapse ? 1 : 0) - screens.fall.value) * (1 - Math.exp(-dt / (want.collapse ? 1.5 : 1.1)));
     this.rock = o.calm ? 0 : (L.earthquake * (0.012 + o.kick * 0.02) + L.collapse * 0.018) * Math.sin(o.t * 9);
-    const up = Math.max(L.ascension * 6.5, o.rise * 2.4, L.void * 1.2);
-    this.lift += (up - this.lift) * (1 - Math.exp(-dt / 1.1));
-    const h = 0.12 + this.lift; this.platform.scale.y = h; this.platform.position.set(MARK.x, 2.2 + h / 2 - 0.1, MARK.z);
+    // up nine metres and more, slowly off the ground, slowly to a stop, and only once they are standing on it
+    const up = o.aboard ? Math.max(want.ascension ? 10 : 0, o.rise ? 7 + o.rise * 2.5 : 0, want.void ? 1.2 : 0) : 0, w = 0.95;
+    for (let left = Math.min(dt, 0.2); left > 0; left -= 0.02) { const h = Math.min(0.02, left); this.climbing += (w * w * (up - this.lift) - 2 * w * this.climbing) * h; this.lift = Math.max(0, this.lift + this.climbing * h); }
+    const each = this.lift / this.stages.length;
+    this.stages.forEach((m, i) => { m.scale.y = Math.max(0.001, each); m.parent!.position.y = each * i; m.parent!.visible = this.lift > 0.05; });
+    this.platform.getObjectByName("top")!.position.y = this.lift - 0.095; this.ram.uniforms.uUp.value = this.lift;
     this.rim.color.copy(u.uC.value as THREE.Color).multiplyScalar((0.4 + o.kick * 1.1) * u.uLevel.value);
   }
 }

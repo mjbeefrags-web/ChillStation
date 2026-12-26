@@ -4,6 +4,8 @@
  * compiled from the treatment and the song's own analysis). Pure types, no three.js.
  */
 import type { SectionLabel } from "../festival/analysis/analyze";
+import type { ShowPart } from "./album";
+import type { Steps } from "./steps";
 
 export const PLAN_VERSION = 1;
 
@@ -26,21 +28,23 @@ export type LiveLook = (typeof LIVE_LOOKS)[number];
 export const LIGHTS = ["dark", "low", "wash", "single", "sweep", "fan", "converge", "chase", "silhouette", "pulse", "cage", "search", "halo"] as const;
 export type LightId = (typeof LIGHTS)[number];
 
-export const SHOTS = ["foh", "long", "pit", "rail", "crowd", "wide", "side", "stage", "behind", "jib", "cable", "drone", "heli", "fisheye", "phone", "dancer", "orbit", "truss"] as const;
+export const SHOTS = ["foh", "long", "pit", "rail", "crowd", "wide", "side", "stage", "behind", "jib", "cable", "drone", "heli", "fisheye", "phone", "dancer", "orbit", "truss", "faces", "close", "soar", "flyover", "reveal", "skim", "swoop", "mosh", "flares", "toys", "surfcam", "crew"] as const;
 export type ShotId = (typeof SHOTS)[number];
 
 /** What each angle is called where people choose one. */
 export const SHOT_NAME: Record<ShotId, string> = {
   foh: "Front of house", long: "Long lens", pit: "Pit", rail: "Barrier", crowd: "In the crowd", wide: "Back of the field", side: "Wings", stage: "On stage, handheld",
-  behind: "Behind the performer", jib: "Crane", cable: "Cable cam", drone: "Drone", heli: "Helicopter", fisheye: "Fisheye", phone: "Somebody's phone", dancer: "With the dancers", orbit: "Orbit", truss: "Up in the lights",
+  behind: "Behind the performer", jib: "Crane", cable: "Cable cam", drone: "Drone", heli: "Helicopter", fisheye: "Fisheye", phone: "Somebody's phone", dancer: "With the dancers", orbit: "Orbit", truss: "Up in the lights", faces: "The front row", close: "Close-up",
+  soar: "Up with the performer", flyover: "Drone over the crowd", reveal: "Drone pulling away", skim: "Drone skimming the hands", swoop: "Drone diving in", mosh: "Edge of the mosh pit", flares: "Flares", toys: "What they brought", surfcam: "Crowd surfer's view", crew: "With one crew",
 };
 
-export const MOVES = ["still", "bounce", "stomp", "headbang", "wave", "reach", "robot", "circle", "jump", "float", "kneel"] as const;
+export const MOVES = ["still", "bounce", "stomp", "headbang", "wave", "reach", "robot", "circle", "jump", "float", "kneel", "march", "push",
+  "lasso", "mill", "box", "kick", "glide", "shake", "bow", "crawl", "lock", "roof", "slam", "spin", "tide", "pump", "skank", "wings", "climb", "tilt"] as const;
 export type MoveId = (typeof MOVES)[number];
-export const FORMATIONS = ["off", "line", "wedge", "columns", "ring", "scatter", "runway", "altar"] as const;
+export const FORMATIONS = ["off", "line", "wedge", "columns", "ring", "scatter", "runway", "altar", "crews"] as const;
 export type FormationId = (typeof FORMATIONS)[number];
 
-export const FX = ["none", "trails", "kaleido", "melt", "glitch", "vhs", "thermal", "fisheye", "tunnel"] as const;
+export const FX = ["none", "trails", "kaleido", "melt", "glitch", "vhs", "thermal", "fisheye", "tunnel", "blackhole"] as const;
 export type FxId = (typeof FX)[number];
 
 export type LightStyle = "hard" | "silk" | "cage" | "backlit" | "search" | "fire";
@@ -72,7 +76,7 @@ export interface Treatment {
   by?: "hand" | "auto";
 }
 
-export const LANES = ["light", "laser", "screen", "sky", "stage", "pyro", "camera", "crowd", "dancers", "fx", "sound", "wild"] as const;
+export const LANES = ["light", "laser", "screen", "sky", "stage", "pyro", "camera", "crowd", "dancers", "fx", "sound", "wild", "mood"] as const;
 export type Lane = (typeof LANES)[number];
 
 export interface Cue {
@@ -106,10 +110,15 @@ export interface ShowPlan {
   sections: PlanSection[];
   drops: { t: number; strength: number; concept: ConceptId | null }[];
   cues: Cue[];
+  /** The moves this song has to itself. */
+  steps: Steps;
+  /** Where it comes in an album played as one show. null: it is just being played. */
+  show: InShow | null;
 }
+export interface InShow { part: ShowPart; no: number; of: number }
 
 /** Lanes where a cue is a state that lasts until the next one. On the others a cue is an event. */
-export const STATE_LANES: ReadonlySet<Lane> = new Set<Lane>(["light", "laser", "screen", "sky", "camera", "dancers", "crowd"]);
+export const STATE_LANES: ReadonlySet<Lane> = new Set<Lane>(["light", "laser", "screen", "sky", "camera", "dancers", "crowd", "mood"]);
 
 /** Small deterministic random: same seed, same show. */
 export function rng(seed: number): () => number {

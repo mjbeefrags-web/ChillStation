@@ -6,7 +6,7 @@ import type { Transition } from "./transitions";
 
 export const clock = (t: number, fine = false): string => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${fine ? s.toFixed(2).padStart(5, "0") : String(Math.floor(s)).padStart(2, "0")}`; };
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ");
-const HEAD: Partial<Record<Lane, string>> = { light: "Light", laser: "Laser", screen: "Screen", sky: "Sky", stage: "Stage", pyro: "Pyro", camera: "Camera", crowd: "Crowd", dancers: "Dancers", fx: "Picture", sound: "Sound" };
+const HEAD: Partial<Record<Lane, string>> = { light: "Light", laser: "Laser", screen: "Screen", sky: "Sky", stage: "Stage", pyro: "Pyro", camera: "Camera", crowd: "Crowd", dancers: "Dancers", fx: "Picture", sound: "Sound", mood: "Feeling" };
 
 export function cueSheet(p: ShowPlan, next?: { title: string; transition: Transition }): string {
   const t = p.treatment, of = (l: Lane) => p.cues.filter((c) => c.lane === l), names = (l: Lane) => [...new Set(of(l).map((c) => c.kind))];

@@ -650,6 +650,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/artist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Artist
+         * @description An artist: the songs of theirs you have, and the ten the public services play most.
+         */
+        get: operations["artist_api_v1_catalog_artist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suggestions": {
         parameters: {
             query?: never;
@@ -892,6 +912,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shows/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All Plans */
+        get: operations["all_plans_api_v1_shows_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shows/{track_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Plan */
+        put: operations["put_plan_api_v1_shows__track_id__plan_put"];
+        post?: never;
+        /** Delete Plan */
+        delete: operations["delete_plan_api_v1_shows__track_id__plan_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shows/{track_id}": {
         parameters: {
             query?: never;
@@ -961,6 +1016,142 @@ export interface components {
              * @default music
              */
             kind: string;
+        };
+        /** ArtistOut */
+        ArtistOut: {
+            /** Name */
+            name: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+            /**
+             * Fans
+             * @default 0
+             */
+            fans: number;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /**
+             * Songs
+             * @default []
+             */
+            songs: components["schemas"]["ArtistSong"][];
+            /**
+             * Albums
+             * @default []
+             */
+            albums: components["schemas"]["CatalogAlbum"][];
+            /**
+             * Library
+             * @default []
+             */
+            library: components["schemas"]["TrackOut"][];
+        };
+        /** ArtistSong */
+        ArtistSong: {
+            /**
+             * Key
+             * @default
+             */
+            key: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Artist
+             * @default
+             */
+            artist: string;
+            /**
+             * Album
+             * @default
+             */
+            album: string;
+            /**
+             * Album Artist
+             * @default
+             */
+            album_artist: string;
+            /**
+             * Album Id
+             * @default
+             */
+            album_id: string;
+            /**
+             * Artwork
+             * @default
+             */
+            artwork: string;
+            /**
+             * Artwork Small
+             * @default
+             */
+            artwork_small: string;
+            /** Duration */
+            duration?: number | null;
+            /**
+             * Track Number
+             * @default 0
+             */
+            track_number: number | null;
+            /** Year */
+            year?: number | null;
+            /**
+             * Preview
+             * @default
+             */
+            preview: string;
+            /**
+             * Explicit
+             * @default false
+             */
+            explicit: boolean;
+            /**
+             * Popularity
+             * @default 0
+             */
+            popularity: number;
+            /**
+             * Owned
+             * @default false
+             */
+            owned: boolean;
+            /**
+             * Ranks
+             * @default {}
+             */
+            ranks: {
+                [key: string]: number;
+            };
+            track?: components["schemas"]["TrackOut"] | null;
+        };
+        /**
+         * Because
+         * @description A song you played, and what goes with it.
+         */
+        Because: {
+            track: components["schemas"]["TrackOut"];
+            /** Plays */
+            plays: number;
+            /**
+             * Last Played
+             * Format: date-time
+             */
+            last_played: string;
+            /** Songs */
+            songs: components["schemas"]["TrackOut"][];
         };
         /** Body_upload_api_v1_library_upload_post */
         Body_upload_api_v1_library_upload_post: {
@@ -1125,6 +1316,11 @@ export interface components {
         };
         /** DiscoverOut */
         DiscoverOut: {
+            /**
+             * Because
+             * @default []
+             */
+            because: components["schemas"]["NewFrom"][];
             /** Songs */
             songs: components["schemas"]["CatalogSong"][];
         };
@@ -1390,6 +1586,13 @@ export interface components {
             /** Tracks */
             tracks: components["schemas"]["TrackOut"][];
         };
+        /** NewFrom */
+        NewFrom: {
+            /** Artist */
+            artist: string;
+            /** Songs */
+            songs: components["schemas"]["CatalogSong"][];
+        };
         /** PairingOut */
         PairingOut: {
             /** Code */
@@ -1579,6 +1782,11 @@ export interface components {
             songs: components["schemas"]["TrackOut"][];
             /** Mixes */
             mixes: components["schemas"]["Mix"][];
+            /**
+             * Because
+             * @default []
+             */
+            because: components["schemas"]["Because"][];
         };
         /** ShelfOut */
         ShelfOut: {
@@ -2980,6 +3188,37 @@ export interface operations {
             };
         };
     };
+    artist_api_v1_catalog_artist_get: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_suggestions_api_v1_suggestions_get: {
         parameters: {
             query?: {
@@ -3429,6 +3668,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DiscoverOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    all_plans_api_v1_shows_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    put_plan_api_v1_shows__track_id__plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_api_v1_shows__track_id__plan_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

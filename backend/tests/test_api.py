@@ -488,6 +488,124 @@ def test_recommend_learns_from_plays(client, library, settings):
     assert all(t["artist"] == "Travis Scott" for t in mix["tracks"])
 
 
+def _listens(ctx, settings, plan):
+    """plan: (artist, title, [hours ago, ...]). Returns the track ids by title."""
+    from datetime import timedelta
+
+    from chillstation.db import utcnow
+    from chillstation.models import Album, Play, Track
+
+    ids = {}
+    with ctx.Session() as s:
+        for artist in dict.fromkeys(a for a, _, _ in plan):
+            album = Album(title=f"{artist} LP", artist=artist, year=2020)
+            s.add(album)
+            s.flush()
+            for a, title, hours in plan:
+                if a != artist:
+                    continue
+                make_wav(settings.media_root / "tracks" / f"{title}.wav")
+                t = Track(album_id=album.id, title=title, artist=artist, duration=200, file_path=f"tracks/{title}.wav")
+                s.add(t)
+                s.flush()
+                ids[title] = t.id
+                for h in hours:
+                    s.add(Play(track_id=t.id, seconds=200, played_at=utcnow() - timedelta(hours=h)))
+        s.commit()
+    return ids
+
+
+def test_because_you_listened_names_the_song_and_finds_what_goes_with_it(client, ctx, settings):
+    ids = _listens(ctx, settings, [
+        ("Ann", "a1", [1, 25, 49]), ("Ann", "a2", []), ("Ann", "a3", []), ("Ann", "a4", []),
+        ("Bob", "b1", [1.2, 25.2, 49.2]),  # always in the same sitting as a1
+        ("Cat", "c1", [200]), ("Cat", "c2", []),
+    ])
+    shelves = client.get("/api/v1/recommend").json()["because"]
+    first = next(s for s in shelves if s["track"]["title"] == "a1")
+    assert first["plays"] == 3
+    titles = [t["title"] for t in first["songs"]]
+    assert titles[0] == "b1", "what you play together comes first, whoever made it"
+    assert {"a2", "a3", "a4"} <= set(titles)
+    assert "a1" not in titles
+    assert ids["c1"] not in [t["id"] for t in first["songs"]]
+
+
+def test_because_shelves_differ_and_never_repeat_a_song(client, ctx, settings):
+    _listens(ctx, settings, [(a, f"{a}{i}", [i + 1] if i < 2 else []) for a in ("Ann", "Bob", "Cat") for i in range(6)])
+    shelves = client.get("/api/v1/recommend").json()["because"]
+    assert len(shelves) == 3
+    assert len({s["track"]["artist"] for s in shelves}) == 3, "one shelf an artist"
+    songs = [t["id"] for s in shelves for t in s["songs"]]
+    assert len(songs) == len(set(songs))
+    assert not {s["track"]["id"] for s in shelves} & set(songs), "a song with its own shelf isn't inside another"
+
+
+def test_a_song_you_have_twice_is_offered_once(client, ctx, settings):
+    _listens(ctx, settings, [("Ann", "a1", [1]), ("Ann", "a2", []), ("Ann", "a2 (feat. Bob)", []),
+                             ("Ann", "a3", []), ("Ann", "a4", [])])
+    shelf = client.get("/api/v1/recommend").json()["because"][0]
+    assert len([t for t in shelf["songs"] if t["title"].startswith("a2")]) == 1
+
+
+def test_new_music_leaves_out_songs_you_got_from_another_service(client, ctx, settings, monkeypatch):
+    from chillstation.services import catalog as catalog_service
+
+    _listens(ctx, settings, [("Ann", "a1", [1]), ("Ann", "a2", [])])
+    monkeypatch.setattr(catalog_service, "search", lambda term: {"songs": [
+        {"key": "deezer:9", "title": "A2 (feat. Bob)", "artist": "Ann"},
+        {"key": "deezer:8", "title": "a9", "artist": "Ann"}]})
+    assert [s["title"] for s in client.get("/api/v1/recommend/discover").json()["songs"]] == ["a9"]
+
+
+def test_because_needs_something_you_actually_played(client, library):
+    assert client.get("/api/v1/recommend").json()["because"] == []
+
+
+def test_because_forgets_what_you_stopped_playing(client, ctx, settings):
+    _listens(ctx, settings, [("Old", f"o{i}", [24 * 90]) for i in range(5)])
+    assert client.get("/api/v1/recommend").json()["because"] == []
+
+
+def test_new_music_says_which_artist_it_is_because_of(client, ctx, settings, monkeypatch):
+    from chillstation.services import catalog as catalog_service
+
+    _listens(ctx, settings, [("Ann", "a1", [1, 2]), ("Bob", "b1", [3])])
+    song = {"album": "LP", "duration": 200}
+    monkeypatch.setattr(catalog_service, "search", lambda term: {
+        "songs": [{**song, "key": f"{term}-{i}", "title": f"{term} new {i}", "artist": term} for i in range(40)]})
+    groups = client.get("/api/v1/recommend/discover").json()["because"]
+    assert [g["artist"] for g in groups] == ["Ann", "Bob"], "one artist can't take the whole page"
+    assert all(s["artist"] == g["artist"] for g in groups for s in g["songs"])
+
+
+def test_artist_page_marks_the_top_songs_you_already_have(client, library, monkeypatch):
+    from chillstation.services import catalog as catalog_service
+
+    mine = client.get(f"/api/v1/albums/{library['astroworld']}").json()["tracks"][0]
+    song = {"source": "deezer", "artist": mine["artist"], "ranks": {"deezer": 1}}
+    monkeypatch.setattr(catalog_service, "artist", lambda name: {
+        "name": mine["artist"], "picture": "", "fans": 3, "sources": ["deezer"], "albums": [],
+        "songs": [{**song, "key": "deezer:1", "title": mine["title"]},
+                  {**song, "key": "deezer:2", "title": "Never Heard"}]})
+    page = client.get("/api/v1/catalog/artist", params={"name": mine["artist"]}).json()
+    assert page["songs"][0]["track"]["id"] == mine["id"] and page["songs"][0]["owned"] is True
+    assert page["songs"][1]["track"] is None
+    assert mine["id"] in [t["id"] for t in page["library"]]
+
+
+def test_artist_page_still_shows_your_songs_offline(client, library, monkeypatch):
+    from chillstation.services import catalog as catalog_service
+
+    def down(name):
+        raise catalog_service.CatalogError("offline")
+
+    monkeypatch.setattr(catalog_service, "artist", down)
+    page = client.get("/api/v1/catalog/artist", params={"name": "Travis Scott"}).json()
+    assert page["name"] == "Travis Scott" and page["songs"] == [] and page["library"]
+    assert client.get("/api/v1/catalog/artist", params={"name": "Nobody At All"}).status_code == 404
+
+
 def test_recommend_next_builds_radio_from_a_seed(client, library):
     seed = client.get(f"/api/v1/albums/{library['astroworld']}").json()["tracks"][0]["id"]
     radio = client.get("/api/v1/recommend/next", params={"seed": seed, "limit": 5}).json()["tracks"]

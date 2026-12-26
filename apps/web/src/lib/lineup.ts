@@ -44,3 +44,11 @@ export function rows<T>(acts: Act<T>[]): Act<T>[][] {
   }
   return out;
 }
+
+/** Fewer songs than this is a couple of songs, not a show. */
+export const SHOW_SONGS = 4;
+/** The albums worth a show: long enough, the longest first. */
+export function showAlbums<T extends { id: number; title: string }>(albums: readonly T[], songs: readonly { album_id: number }[]): { album: T; songs: number }[] {
+  const n = new Map<number, number>(); for (const s of songs) n.set(s.album_id, (n.get(s.album_id) ?? 0) + 1);
+  return albums.map((album) => ({ album, songs: n.get(album.id) ?? 0 })).filter((x) => x.songs >= SHOW_SONGS).sort((a, b) => b.songs - a.songs || a.album.title.localeCompare(b.album.title));
+}

@@ -13,8 +13,8 @@ export interface Mix {
   rate: number;
 }
 
-const TAIL: Record<TransitionKind, number> = { beatmatch: 6, afterglow: 8, tunnel: 5, silence: 0, blackout: 0 };
-const GAP: Record<TransitionKind, number> = { beatmatch: 0, afterglow: 0, tunnel: 0, silence: 1.6, blackout: 0.9 };
+const TAIL: Record<TransitionKind, number> = { beatmatch: 6, afterglow: 8, tunnel: 5, silence: 0, blackout: 0, ember: 0 };
+const GAP: Record<TransitionKind, number> = { beatmatch: 0, afterglow: 0, tunnel: 0, silence: 1.6, blackout: 0.9, ember: 1.4 };
 /** Past this a listener hears the song running fast, so it isn't bent at all. */
 const BEND = 0.05;
 const SHORTEST = 40;

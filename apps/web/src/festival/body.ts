@@ -2,6 +2,12 @@
 
 /** The field, in metres. The stage is at z = 0 and looks toward +z; a runway comes out into the crowd. */
 export const FIELD = { stageZ: 10.5, runway: 3.6, islandZ: 46, islandR: 6.5, halfWidth: 30, endZ: 72 } as const;
+/** Where the performer stands on the main stage, and where their platform comes up. */
+export const MARK = { x: 0, z: 3 } as const;
+/** How high the floor is under somebody on the stage or the runway. */
+export const deckAt = (z: number): number => (z <= 7 ? 2.2 : 1.45);
+/** Somebody who isn't standing in a formation: where, how, and doing what. */
+export interface Guest { x: number; y: number; z: number; face: number; /** Lying down: 1 on their back, -1 on their front. */ tip: number; clip: string; /** 0..1 through a move that plays once. */ u: number; size: number }
 /** Where you come in: right of the runway, a few rows back. */
 export const PIT = { x: 11, z: 25 } as const;
 const SHOULDER = 0.45;

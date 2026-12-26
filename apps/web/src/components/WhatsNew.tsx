@@ -13,16 +13,18 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.2.0",
+  version: "3.3.0",
   slides: [
-    { art: "hello", title: "The festival has real people in it",
-      say: "Hey, it's Nova. Every person at the festival is new. They were modelled and animated in Blender, from the performer to the people next to you in the crowd, and they all move on the beat." },
-    { art: "stage", title: "The Ribcage",
-      say: "There's a new stage. Steel ribs arch over the whole rig, light climbs them on every beat, and the speakers move with the bass." },
-    { art: "pit", title: "It gets out of hand",
-      say: "Fans climb on stage, lose it next to the performer and dive back into the crowd. On some drops the performer puts their head to the wall. The cameras cut to all of it." },
-    { art: "tune", title: "Set it off yourself", rows: ["Stage invasion", "Stage dive", "Head to the wall", "Crowd surfers"],
-      say: "Open the control desk from the Festival tab and fire any of these when you like. There's also an eighteen plus switch in Settings for drink and drug scenes. It's off unless you turn it on. See you in there." },
+    { art: "hello", title: "Play a whole album as one show",
+      say: "Hey, it's Nova. Open an album and press Play as a show. It runs from the first song to the last, with an opening, a peak and a bow at the end. Every song on the album gets its own moves." },
+    { art: "pit", title: "Seven ways off the stage",
+      say: "Flips, cannonballs, backwards. People leave the stage in seven different ways now, and the singer jumps in too, gets carried by the crowd and climbs back up." },
+    { art: "portal", title: "Rage, then something softer",
+      say: "Songs swing between rage and euphoria, and the colours, the crowd and the cameras follow. The singer roams the stage, the dancers work in three crews, and once in a while a black hole opens." },
+    { art: "shelf", title: "More to play",
+      say: "Artists have their own page with their top ten songs, and Made for you has shelves picked because of what you listened to." },
+    { art: "tune", title: "Set it off yourself", rows: ["Stage dive", "Singer jumps in", "Black hole", "Fireworks"],
+      say: "The sparkle button in the festival sets things off whenever you like. We also fixed a bug where only the first song you played got its full show. See you in there." },
   ],
 };
 

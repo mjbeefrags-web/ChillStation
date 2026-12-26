@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { type Clip, loadPeople, type People } from "./assets";
 import { blocked, FIELD, PIT } from "./body";
-import { CROWD_MOVES, HOLD } from "./choreo";
+import { crowdMoves, HOLD, TOYS, TOYS_UP } from "./choreo";
 import type { Palette } from "./fixtures";
 import { bodyOf, CLOTH, fit, poseTexture, SKIN } from "./people";
 
@@ -15,17 +15,21 @@ const KINDS = 6;
 /** The crowd is on a layer of its own, so the wet stage floor doesn't draw four thousand people nobody can see in it. */
 export const FIELD_LAYER = 2;
 
+/** The share of people who brought something, and the share of those who brought a flare. */
+const BROUGHT = "0.20", FLARES = "0.16";
+
 const VERT = /* glsl */ `
   ${SKIN}
   attribute vec4 aWho;   // x, z, phase, height
   attribute vec4 aHow;   // keenness 0..1, lag, build, clothes
-  uniform vec4 uNow[8], uWas[8], uMosh, uCheer, uHold, uHigh[3]; // first row, frames, what they hold
+  uniform vec4 uNow[8], uWas[8], uMosh, uCheer, uHold, uHigh[3], uToys[4]; // first row, frames, what they hold
   uniform float uSince;  // beats since the mood changed
-  uniform float uTime, uBeat, uVice;
+  uniform float uTime, uBeat, uVice, uShare;
   uniform vec4 uPit;     // x, z, radius, how violently it turns
   uniform vec3 uYou;     // x, z, radius of the space around you
   uniform vec3 uPush;    // x, z, seconds since the push
   uniform float uLift;   // hands holding you up
+  uniform vec3 uBorne[4]; // x, z of whoever is lying on top of them, and whether anybody is
   uniform float uWave;   // metres from the stage a wave of hands has reached
   uniform float uOver;   // metres up to the crowd overhead, upside down (0 = the real one)
   varying vec3 vN; varying vec3 vP; varying vec3 vL; flat varying float vMat; varying float vAo; flat varying float vWho; varying float vLight;
@@ -50,9 +54,12 @@ const VERT = /* glsl */ `
     int slot = int(min(7.0, keen * 8.0)); vec4 A = uWas[slot], B = uNow[slot]; float k = smoothstep(0.0, 1.0, uSince * 1.7 - lag * 5.0);
     float high = fract(ph * 13.77);
     if (uVice > 0.5 && high < 0.09) { A = B; B = uHigh[int(high * 33.3)]; k = 1.0; }
+    // About one in five brought something. The keenest have it up first and put it away last.
+    float toy = fract(ph * 7.31) / ${BROUGHT}, up = toy < 1.0 ? smoothstep(0.0, 0.14, uShare - toy * 0.86) : 0.0;
+    if (up > 0.001) { float what = fract(ph * 23.17); A = k > 0.5 ? B : A; B = uToys[what < ${FLARES} ? 0 : what < 0.57 ? 1 : what < 0.955 ? 2 : 3]; k = up; }
     float rim = near * smoothstep(0.15, 0.45, uPit.w); if (rim > 0.02 && uPit.z > 0.5) { A = B; B = uMosh; k = step(0.35, rim); }
     float wave = smoothstep(5.0, 1.0, abs(home.y - uWave)); if (wave > 0.01) { A = k > 0.5 ? B : A; B = uCheer; k = wave; }
-    float lift = uLift * (1.0 - smoothstep(1.2, 3.0, toYou)); if (lift > 0.01) { A = k > 0.5 ? B : A; B = uHold; k = lift; }
+    float lift = uLift * (1.0 - smoothstep(1.2, 3.0, toYou)); for (int i = 0; i < 4; i++) lift = max(lift, uBorne[i].z * (1.0 - smoothstep(1.1, 2.6, distance(at, uBorne[i].xy)))); if (lift > 0.01) { A = k > 0.5 ? B : A; B = uHold; k = lift; }
     float beat = uBeat - lag * 0.55 - home.y * 0.004 + floor(fract(ph * 3.1) * 4.0) * 2.0;      // the sound takes a moment to reach the back
     vec3 rest = position * uFit.x, p, n; posed(B.x + mod(beat * 12.0, B.y), rest, normal, p, n);
 #if JOINTS == 4
@@ -96,7 +103,10 @@ const FRAG = /* glsl */ `
     // everybody has the wristband
     if (mat < 1.5) c = mix(c, mix(uC, uB, step(0.5, fract(vL.y * 60.0))) * (0.5 + 0.7 * uGlow), smoothstep(0.060, 0.050, distance(vL, vec3(-0.545, 1.080, 0.0))) * smoothstep(0.014, 0.009, abs(dot(vL - vec3(-0.545, 1.080, 0.0), vec3(-0.7071, -0.7071, 0.0)))));
     // a phone: the show, small, on its screen; the torch when the lights go down
-    if (mat > 15.5) c = mix(mix(uA, uC, smoothstep(0.90, 1.02, vL.y)) * (0.14 + 0.16 * uGlow), vec3(1.0, 0.96, 0.86) * 1.3, uLights);
+    if (mat == 16.0) c = mix(mix(uA, uC, smoothstep(0.90, 1.02, vL.y)) * (0.14 + 0.16 * uGlow), vec3(1.0, 0.96, 0.86) * 1.3, uLights);
+    if (mat == 22.0) base *= 0.35 + 0.9 * step(0.5, fract((vL.x + vL.y) * 3.2));   // striped
+    if (mat > 19.5) c = c * 2.0 + base * wash * (0.10 + 0.25 * uGlow) * vAo;    // plastic and cloth, bright on purpose
+    if (mat == 19.0) { float tip = distance(vL, FLARE_TIP), flick = 0.75 + 0.25 * sin(uTime * 31.0 + vWho) * sin(uTime * 17.0 + vWho * 3.0); c += vec3(1.0, 0.10, 0.05) * (smoothstep(0.16, 0.02, tip) * 1.5 + smoothstep(0.075, 0.0, tip) * 5.0) * flick; }
     if (mat == 9.0) c += vec3(1.0, 0.30, 0.05) * smoothstep(0.016, 0.004, distance(vL, EMBER)) * (1.6 + sin(uTime * 5.0 + vWho));
     float d = length(cameraPosition - vP), fogF = 1.0 - exp(-d * d * uFogDensity * uFogDensity);
     gl_FragColor = vec4(mix(c, uFog + wash * 0.03 * uGlow, fogF), 1.0);
@@ -108,6 +118,8 @@ export class Crowd {
   readonly group = new THREE.Group();
   readonly mat: THREE.ShaderMaterial;
   lightsOn = 0;
+  /** What everybody knows to do to this song. */
+  gesture: string | null = null;
   /** 0..1 everyone gets down low, the last bar before a drop. */
   crouch = 0;
   /** Metres of open floor in the middle of the pit, and how violently its rim turns. */
@@ -117,6 +129,8 @@ export class Crowd {
   wave = -99;
   /** 18+: some of them are smoking, drinking, or somewhere else entirely. */
   vice = false;
+  /** 0..1 how many of the things people brought are in the air, and where a few of the flares are. */
+  toysUp = 0; readonly flares: [number, number, number][] = [];
   private push = 9; private mood = "wait"; private people: People | null = null; private gone = false;
   private all: Float32Array[] = []; private lods: THREE.ShaderMaterial[] = []; private batches: Batch[][] = [];
   private over = new THREE.Group(); private overU = { value: 34 };
@@ -126,8 +140,8 @@ export class Crowd {
   constructor(readonly count: number, pal: Palette, fog: THREE.FogExp2, private near: [number, number] = [6.5, 24]) {
     const none = () => Array.from({ length: 8 }, () => new THREE.Vector4(0, 1, -1, 0));
     this.mat = new THREE.ShaderMaterial({ defines: { JOINTS: 4 }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: {
-      uPoses: { value: null }, uFit: { value: new THREE.Vector3() }, uNow: { value: none() }, uWas: { value: none() }, uMosh: { value: new THREE.Vector4() }, uCheer: { value: new THREE.Vector4() }, uHold: { value: new THREE.Vector4() }, uHigh: { value: none().slice(0, 3) },
-      uSince: { value: 99 }, uTime: { value: 0 }, uBeat: { value: 0 }, uVice: { value: 0 }, uLights: { value: 0 }, uLift: { value: 0 },
+      uPoses: { value: null }, uFit: { value: new THREE.Vector3() }, uNow: { value: none() }, uWas: { value: none() }, uMosh: { value: new THREE.Vector4() }, uCheer: { value: new THREE.Vector4() }, uHold: { value: new THREE.Vector4() }, uHigh: { value: none().slice(0, 3) }, uToys: { value: none().slice(0, 4) }, uShare: { value: 0 },
+      uSince: { value: 99 }, uTime: { value: 0 }, uBeat: { value: 0 }, uVice: { value: 0 }, uLights: { value: 0 }, uLift: { value: 0 }, uBorne: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
       uPit: { value: new THREE.Vector4(PIT.x, PIT.z - 5, 0, 0) }, uYou: { value: new THREE.Vector3(0, -99, 0.1) }, uPush: { value: new THREE.Vector3(0, 0, 9) }, uOver: { value: 0 }, uWave: { value: -99 },
       uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c }, uFog: { value: fog.color }, uFogDensity: { value: fog.density }, uGlow: { value: 1 }, uFlood: { value: 0 }, uHeat: { value: 0 }, uStrobe: { value: 0 },
     } });
@@ -151,13 +165,15 @@ export class Crowd {
       const z = FIELD.stageZ + 0.6 + Math.pow(R(), 1.7) * (FIELD.endZ + 14 - FIELD.stageZ), x = (R() * 2 - 1) * Math.min(44, 13 + z * 0.5);
       if (Math.hypot(x - PIT.x, z - PIT.z + 3) > near - 0.4) stand(x, z, 0.62);
     }
+    const F = Math.fround, frac = (v: number) => v - Math.floor(v);
+    for (const [x, z, ph, h] of crowd) if (this.flares.length < 14 && Math.hypot(x - PIT.x, z - PIT.z + 5) > 11 && z < 60 && frac(F(ph) * 7.31) / Number(BROUGHT) < 0.45 && frac(F(ph) * 23.17) < Number(FLARES)) this.flares.push([x, 2.35 * h, z]);
     for (let k = 0; k < KINDS; k++) this.all.push(Float32Array.from(crowd.filter((_, i) => i % KINDS === k).flat()));
   }
 
   private arrive(p: People): void {
     this.people = p; const u = this.mat.uniforms; u.uPoses.value = poseTexture(p); (u.uFit.value as THREE.Vector3).copy(fit(p));
     const set = (v: THREE.Vector4, name: string) => { const m: Clip = p.moves[name]; v.set(m.row, m.frames, HOLD[name] ?? -1, 0); };
-    set(u.uMosh.value, "c.mosh"); set(u.uCheer.value, "c.cheer"); set(u.uHold.value, "c.hold"); ["x.smoke", "x.drink", "x.gone"].forEach((m, i) => set(u.uHigh.value[i], m));
+    set(u.uMosh.value, "c.mosh"); set(u.uCheer.value, "c.cheer"); set(u.uHold.value, "c.hold"); ["x.smoke", "x.drink", "x.gone"].forEach((m, i) => set(u.uHigh.value[i], m)); TOYS.forEach((m, i) => set(u.uToys.value[i], m));
     this.feel(this.mood, true);
     const batch = (k: number, lod: number, mat: THREE.ShaderMaterial, room: number): Batch => {
       const g = bodyOf(p.meshes[`fan${k + 1}.${lod}`]), who = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage), how = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -196,7 +212,7 @@ export class Crowd {
     if (mood === this.mood && !now) return;
     this.mood = mood; if (!this.people) return;
     const u = this.mat.uniforms, to = u.uNow.value as THREE.Vector4[], from = u.uWas.value as THREE.Vector4[];
-    (CROWD_MOVES[mood] ?? CROWD_MOVES.bounce).forEach((name, i) => { const m = this.people!.moves[name]; from[i].copy(to[i]); to[i].set(m.row, m.frames, HOLD[name] ?? -1, 0); });
+    crowdMoves(mood, this.gesture).forEach((name, i) => { const m = this.people!.moves[name]; from[i].copy(to[i]); to[i].set(m.row, m.frames, HOLD[name] ?? -1, 0); });
     u.uSince.value = now ? 99 : 0;
   }
 
@@ -205,6 +221,9 @@ export class Crowd {
 
   /** You shove: everyone near gives, then comes back. */
   shove(x: number, z: number): void { (this.mat.uniforms.uPush.value as THREE.Vector3).set(x, z, 0); this.push = 0; }
+
+  /** Whoever is being carried has hands under them. */
+  carry(who: readonly { x: number; z: number }[]): void { (this.mat.uniforms.uBorne.value as THREE.Vector3[]).forEach((v, i) => { const w = who[i]; if (w) v.set(w.x, w.z, 1); else v.z = 0; }); }
 
   /** Where you are, how much room they give you, and whether they're holding you up. null = you're not in the crowd. */
   you(at: { x: number; z: number; room: number; lift: number } | null): void {
@@ -217,6 +236,7 @@ export class Crowd {
   update(o: { t: number; dt: number; beat: number; beats: number; glow: number; flood: number; heat: number; strobe: number; fog: number }): void {
     const u = this.mat.uniforms;
     u.uTime.value = o.t; u.uBeat.value = ((o.beat % 8) + 8) % 8 + 8; u.uSince.value = Math.min(99, u.uSince.value + o.beats); u.uVice.value = this.vice ? 1 : 0; u.uLights.value = this.lightsOn; u.uWave.value = this.wave;
+    const want = TOYS_UP[this.mood] ?? 0.4; this.toysUp += (want - this.toysUp) * (1 - Math.exp(-o.dt / 0.9)); u.uShare.value = this.toysUp;
     const pit = u.uPit.value as THREE.Vector4;
     pit.z += (this.pit - pit.z) * (1 - Math.exp(-o.dt / (this.pit > pit.z ? 1.1 : 0.12))); // opens slowly, shuts all at once
     pit.w += (this.churn - pit.w) * (1 - Math.exp(-o.dt / 0.5));

@@ -77,7 +77,7 @@ $("runBack").onclick = runBack;
 canvas.tabIndex = 0;
 bindPit(canvas, () => festival, { runBack });
 // from the console, for checking one moment: await lab.song(1); lab.at(63); lab.fest.setShot("heli")
-const song = async (id: string | number, over = {}) => { useSource(await openSong(festival, String(id), over)); };
+const song = async (id: string | number, over = {}, part?: "open" | "close" | null) => { useSource(await openSong(festival, String(id), over, part)); };
 Object.assign(window, { lab: { get fest() { return festival; }, get source() { return source; }, song, at: (t: number, run?: number) => settle(festival, source as SilentSong, t, run) } });
 if (params.get("song")) void song(params.get("song")!);
 

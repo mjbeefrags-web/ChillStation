@@ -2,6 +2,7 @@
 import { api, type Album, type Playlist, type Track } from "../api/client";
 import { invalidateLibrary, keys, queryClient } from "../api/hooks";
 import { confirm, prompt, toast, type MenuItem } from "../components/ui";
+import { artistUrl } from "./format";
 import { fromTrack, usePlayer } from "../player/store";
 
 let navigateFn: (to: string) => void = (to) => location.assign(`/app${to}`);
@@ -74,6 +75,7 @@ export function trackMenu(track: Track, opts: { playlistId?: number } = {}): Men
       onSelect: () => void setLiked(track, !track.liked) },
     { label: "", separator: true },
     { label: "Go to album", icon: "album", onSelect: () => go(`/album/${track.album_id}`) },
+    ...(track.artist ? [{ label: "Go to artist", icon: "mic", onSelect: () => go(artistUrl(track.artist)) } satisfies MenuItem] : []),
   ];
   if (track.source_url) items.push({ label: "Open the source video", icon: "link", onSelect: () => window.open(track.source_url, "_blank", "noopener") });
   if (opts.playlistId) {

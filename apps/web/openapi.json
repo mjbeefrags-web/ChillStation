@@ -3,7 +3,7 @@
   "info": {
     "title": "Festi",
     "description": "Your music library, downloader and player.",
-    "version": "2.2.1"
+    "version": "3.2.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -1607,6 +1607,51 @@
         }
       }
     },
+    "/api/v1/catalog/artist": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Artist",
+        "description": "An artist: the songs of theirs you have, and the ten the public services play most.",
+        "operationId": "artist_api_v1_catalog_artist_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suggestions": {
       "get": {
         "tags": [
@@ -2277,6 +2322,100 @@
         }
       }
     },
+    "/api/v1/shows/plans": {
+      "get": {
+        "tags": [
+          "shows"
+        ],
+        "summary": "All Plans",
+        "operationId": "all_plans_api_v1_shows_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "object",
+                  "title": "Response All Plans Api V1 Shows Plans Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shows/{track_id}/plan": {
+      "put": {
+        "tags": [
+          "shows"
+        ],
+        "summary": "Put Plan",
+        "operationId": "put_plan_api_v1_shows__track_id__plan_put",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "shows"
+        ],
+        "summary": "Delete Plan",
+        "operationId": "delete_plan_api_v1_shows__track_id__plan_delete",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shows/{track_id}": {
       "get": {
         "tags": [
@@ -2478,6 +2617,216 @@
           "duration"
         ],
         "title": "AlbumOut"
+      },
+      "ArtistOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture",
+            "default": ""
+          },
+          "fans": {
+            "type": "integer",
+            "title": "Fans",
+            "default": 0
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources",
+            "default": []
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/ArtistSong"
+            },
+            "type": "array",
+            "title": "Songs",
+            "default": []
+          },
+          "albums": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogAlbum"
+            },
+            "type": "array",
+            "title": "Albums",
+            "default": []
+          },
+          "library": {
+            "items": {
+              "$ref": "#/components/schemas/TrackOut"
+            },
+            "type": "array",
+            "title": "Library",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ArtistOut"
+      },
+      "ArtistSong": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "artist": {
+            "type": "string",
+            "title": "Artist",
+            "default": ""
+          },
+          "album": {
+            "type": "string",
+            "title": "Album",
+            "default": ""
+          },
+          "album_artist": {
+            "type": "string",
+            "title": "Album Artist",
+            "default": ""
+          },
+          "album_id": {
+            "type": "string",
+            "title": "Album Id",
+            "default": ""
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork",
+            "default": ""
+          },
+          "artwork_small": {
+            "type": "string",
+            "title": "Artwork Small",
+            "default": ""
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "track_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Number",
+            "default": 0
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "preview": {
+            "type": "string",
+            "title": "Preview",
+            "default": ""
+          },
+          "explicit": {
+            "type": "boolean",
+            "title": "Explicit",
+            "default": false
+          },
+          "popularity": {
+            "type": "integer",
+            "title": "Popularity",
+            "default": 0
+          },
+          "owned": {
+            "type": "boolean",
+            "title": "Owned",
+            "default": false
+          },
+          "ranks": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Ranks",
+            "default": {}
+          },
+          "track": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ArtistSong"
+      },
+      "Because": {
+        "properties": {
+          "track": {
+            "$ref": "#/components/schemas/TrackOut"
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays"
+          },
+          "last_played": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Played"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/TrackOut"
+            },
+            "type": "array",
+            "title": "Songs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track",
+          "plays",
+          "last_played",
+          "songs"
+        ],
+        "title": "Because",
+        "description": "A song you played, and what goes with it."
       },
       "Body_upload_api_v1_library_upload_post": {
         "properties": {
@@ -2793,6 +3142,14 @@
       },
       "DiscoverOut": {
         "properties": {
+          "because": {
+            "items": {
+              "$ref": "#/components/schemas/NewFrom"
+            },
+            "type": "array",
+            "title": "Because",
+            "default": []
+          },
           "songs": {
             "items": {
               "$ref": "#/components/schemas/CatalogSong"
@@ -3532,6 +3889,27 @@
         ],
         "title": "Mix"
       },
+      "NewFrom": {
+        "properties": {
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSong"
+            },
+            "type": "array",
+            "title": "Songs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artist",
+          "songs"
+        ],
+        "title": "NewFrom"
+      },
       "PairingOut": {
         "properties": {
           "code": {
@@ -4034,6 +4412,14 @@
             },
             "type": "array",
             "title": "Mixes"
+          },
+          "because": {
+            "items": {
+              "$ref": "#/components/schemas/Because"
+            },
+            "type": "array",
+            "title": "Because",
+            "default": []
           }
         },
         "type": "object",

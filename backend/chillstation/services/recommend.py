@@ -6,7 +6,8 @@ keys. It learns from two things you already have on disk: the play history
 returning to, what you like, and what you have not heard in a while, then:
 
 * recommends library songs you would enjoy right now (``recommend_songs``),
-* builds "Because you listened to …" mixes (``mixes``),
+* builds a mix for each favourite artist (``mixes``),
+* names songs you have been playing and finds what goes with them (``because``),
 * extends a queue that has run dry into artist radio (``radio`` / ``next_up``),
 * and surfaces brand-new songs you do not own yet (``discover``), reusing the
   public catalog search filtered to things outside your library.
@@ -21,6 +22,7 @@ import random
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -34,6 +36,10 @@ from . import catalog
 HALF_LIFE_DAYS = 30.0
 # Songs heard in the last few days are pushed down so recommendations feel fresh.
 RECENT_PENALTY_DAYS = 3.0
+# "Because you listened to …" only looks at songs played this recently.
+BECAUSE_DAYS = 30
+# Two songs played this close together were one sitting, which says they go together.
+SITTING_MINUTES = 45
 
 
 @dataclass
@@ -206,34 +212,113 @@ def mixes(session: Session, max_mixes: int = 5, per_mix: int = 25) -> list[dict]
     return out
 
 
+def _same(t: Track) -> tuple[str, str]:
+    """Two copies of one song (a single and the album cut, say) count as one."""
+    return catalog.song_key(t.title), catalog.name_key(catalog.first_artist(_artist_of(t)))
+
+
+def because(session: Session, shelves: int = 4, per_shelf: int = 10, least: int = 3) -> list[dict]:
+    """Songs you have been playing, each with the library songs that go with it.
+
+    What you play in the same sitting counts most, whoever made it, then the same artist
+    and album. One shelf an artist, and no song is offered twice.
+    """
+    now = utcnow()
+    plays = session.execute(
+        select(Play.track_id, Play.played_at).where(Play.played_at >= now - timedelta(days=BECAUSE_DAYS))
+        .order_by(Play.played_at)
+    ).all()
+    library = {t.id: t for t in _library(session)}
+    plays = [(tid, at) for tid, at in plays if tid in library]
+    if not plays:
+        return []
+
+    weight: dict[int, float] = defaultdict(float)
+    count: dict[int, int] = defaultdict(int)
+    last: dict[int, datetime] = {}
+    together: dict[int, dict[int, float]] = defaultdict(lambda: defaultdict(float))
+    sitting = timedelta(minutes=SITTING_MINUTES)
+    start = 0
+    for i, (tid, at) in enumerate(plays):
+        weight[tid] += 0.5 ** ((now - at).total_seconds() / 86400 / 7)  # this week matters most
+        count[tid] += 1
+        last[tid] = at
+        while at - plays[start][1] > sitting:
+            start += 1
+        for other, _ in plays[start:i]:
+            if other != tid:
+                together[tid][other] += 1
+                together[other][tid] += 1
+
+    seeds: dict[str, int] = {}  # the song you play most by each artist
+    for tid in sorted(weight, key=lambda k: (-weight[k], k)):
+        artist = _artist_of(library[tid]).lower()
+        if artist not in ("", "unknown"):
+            seeds.setdefault(artist, tid)
+
+    def goes_with(seed: Track, artist: str) -> list[Track]:
+        scored = []
+        for t in library.values():
+            if _same(t) == _same(seed):
+                continue
+            score = min(6.0, together[seed.id].get(t.id, 0.0) * 1.5)
+            if _artist_of(t).lower() == artist:
+                score += 2.0
+            if t.album_id == seed.album_id:
+                score += 1.0
+            if score:
+                scored.append((score + (0.5 if t.liked else 0.0), t))
+        scored.sort(key=lambda s: (-s[0], s[1].id))
+        return [t for _, t in scored]
+
+    picks = [(library[tid], goes_with(library[tid], artist)) for artist, tid in seeds.items()]
+    picks = [(seed, found) for seed, found in picks if len(found) >= least][:shelves]
+    used = {_same(seed) for seed, _ in picks}  # a song with its own shelf isn't inside another
+    out: list[dict] = []
+    for seed, found in picks:
+        songs: list[Track] = []
+        for t in found:
+            if _same(t) not in used and len(songs) < per_shelf:
+                used.add(_same(t))
+                songs.append(t)
+        if len(songs) >= least:
+            out.append({"track": seed, "plays": count[seed.id], "last_played": last[seed.id], "songs": songs})
+    return out
+
+
 def _owned_keys(session: Session) -> set[str]:
     return set(session.scalars(select(Track.external_id).where(Track.external_id != "", Track.file_path != "")))
 
 
 def discover(session: Session, limit: int = 24) -> list[dict]:
-    """Brand-new songs you do not own, from the artists you love. Best-effort over the network."""
+    """New songs you do not own, grouped by the artist you love. Best-effort over the network."""
     taste = build_taste(session)
     terms = [a for a in taste.top_artists(8) if a.strip().lower() not in ("", "unknown")][:5]
     if not terms:
         return []
     owned = _owned_keys(session)
-    out: list[dict] = []
-    seen: set[tuple[str, str]] = set()
+    each = max(1, -(-limit // len(terms)))  # everybody gets a share of the page
+    groups: list[dict] = []
+    seen = {_same(t) for t in _library(session)}
 
     for term in terms:
         try:
             songs = catalog.search(term)["songs"]
         except catalog.CatalogError:
             continue
+        picked: list[dict] = []
         for song in songs:
             if song.get("key") in owned:
                 continue
-            sig = (song.get("title", "").lower().strip(), song.get("artist", "").lower().strip())
+            sig = (catalog.song_key(song.get("title", "")),
+                   catalog.name_key(catalog.first_artist(song.get("artist", ""))))
             if not sig[0] or sig in seen:
                 continue
             seen.add(sig)
             song["owned"] = False
-            out.append(song)
-            if len(out) >= limit:
-                return out
-    return out
+            picked.append(song)
+            if len(picked) >= each:
+                break
+        if picked:
+            groups.append({"artist": term, "songs": picked})
+    return groups

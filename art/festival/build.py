@@ -4,6 +4,7 @@
     blender -b --factory-startup -P build.py -- cast              everybody and every move, into festival-people.blend, and out to Festi
     blender -b --factory-startup -P build.py -- export            only the last part: send out what is in festival-people.blend, edits and all
     blender -b --factory-startup -P build.py -- stage             the stage, into festival-stage.blend, and out to Festi
+    blender -b --factory-startup -P build.py -- summit            the second stage, the mountain, into festival-summit.blend, and out to Festi
 
 Then open the .blend files and look around. Actions are named after the moves; 24 frames a second is 120 BPM."""
 import os
@@ -21,4 +22,4 @@ if args[0] == "person":
     ob = people.dress(args[1], r, seed); print("MADE", args[1], len(ob.data.vertices)); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(CACHE, args[1] + ".blend"), compress=True)
 if args[0] == "cast": import cast; cast.build(HERE, CACHE); cast.export(HERE)
 if args[0] == "export": import cast; bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "festival-people.blend")); cast.export(HERE)
-if args[0] == "stage": import stage; stage.build(HERE)
+if args[0] in ("stage", "summit"): import stage; stage.build(HERE, "ribcage" if args[0] == "stage" else "summit")

@@ -2,7 +2,7 @@ import { useState, type DragEvent, type MouseEvent } from "react";
 import { Link } from "react-router";
 import type { Album, Playlist, Track } from "../api/client";
 import { albumMenu, ensurePlaylists, playTracks, setLiked, trackMenu } from "../lib/actions";
-import { mmss, plural } from "../lib/format";
+import { artistUrl, mmss, plural } from "../lib/format";
 import { toggle } from "../player/engine";
 import { usePlayer } from "../player/store";
 import { Icon } from "./Icon";
@@ -28,7 +28,7 @@ export function LikeButton({ track, small = true }: { track: { id: number; title
   );
 }
 
-function Eq() {
+export function Eq() {
   return <span className="eq" aria-hidden="true"><i /><i /><i /></span>;
 }
 
@@ -110,7 +110,7 @@ export function TrackList({ tracks, label, url, showAlbum = true, showArt = true
               {showArt && <span className="rowArt"><Art src={t.art} name={t.title} /></span>}
               <span className="rowText">
                 <span className="rowTitle">{t.title}{t.is_8d && <span className="tag">8D</span>}</span>
-                <span className="rowArtist">{t.artist || "Unknown artist"}</span>
+                <ArtistLink className="rowArtist" name={t.artist} />
               </span>
             </div>
             {showAlbum && <Link className="rowAlbum" to={`/album/${t.album_id}`}>{t.album}</Link>}
@@ -129,7 +129,13 @@ export function TrackList({ tracks, label, url, showAlbum = true, showArt = true
   );
 }
 
-export function Tiles({ tracks }: { tracks: Track[] }) {
+/** An artist's name, and the way to their page. */
+export function ArtistLink({ name, className }: { name: string; className?: string }) {
+  if (!name) return <span className={className}>Unknown artist</span>;
+  return <Link className={`${className ?? ""} artistLink`} to={artistUrl(name)}>{name}</Link>;
+}
+
+export function Tiles({ tracks, label = "Jump back in" }: { tracks: Track[]; label?: string }) {
   const current = usePlayer((s) => s.current);
   const playing = usePlayer((s) => s.playing);
   return (
@@ -142,7 +148,7 @@ export function Tiles({ tracks }: { tracks: Track[] }) {
             <span className="tileArt"><Art src={t.art} name={t.title} /></span>
             <span className="tileText"><span className="tileTitle">{t.title}</span><span className="tileSub">{t.artist}</span></span>
             <button className="tilePlay" type="button" aria-label={`Play ${t.title}`}
-              onClick={() => (isCurrent ? toggle() : playTracks(tracks, i, { label: "Jump back in" }))}>
+              onClick={() => (isCurrent ? toggle() : playTracks(tracks, i, { label }))}>
               {isCurrent && playing ? <Eq /> : <Icon name="play" className="icon play" />}
             </button>
           </div>

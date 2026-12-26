@@ -6,7 +6,7 @@ import { CONCEPT } from "../../show/concepts";
 import { clock } from "../../show/cuesheet";
 import { type Cue, type Lane, LANES, type ShowPlan, STATE_LANES } from "../../show/plan";
 
-export const LANE_NAME: Record<Lane, string> = { light: "Light", laser: "Lasers", screen: "Screens", sky: "Sky", stage: "Stage", pyro: "Fire", camera: "Cameras", crowd: "Crowd", dancers: "Dancers", fx: "Picture", sound: "Sound", wild: "Surprises" };
+export const LANE_NAME: Record<Lane, string> = { light: "Light", laser: "Lasers", screen: "Screens", sky: "Sky", stage: "Stage", pyro: "Fire", camera: "Cameras", crowd: "Crowd", dancers: "Dancers", fx: "Picture", sound: "Sound", wild: "Surprises", mood: "Feeling" };
 export const plain = (kind: string) => kind.replace(":", ", ");
 
 interface Props { plan: ShowPlan; script: ShowScript | null; selected: string | null; cueOn(id: string): boolean; laneOn(l: Lane): boolean; onSelect(c: Cue): void; onLane(l: Lane, on: boolean): void }

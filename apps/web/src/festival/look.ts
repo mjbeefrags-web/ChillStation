@@ -108,7 +108,7 @@ const FLAME_FRAG = /* glsl */ `
     gl_FragColor = vec4(col * a * 1.3, a);
   }`;
 
-interface Jet { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; life: number; height: number }
+interface Jet { /** One of the row of tall ones along the back. */ tall?: boolean; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; life: number; height: number }
 
 /** Stage flame units along the lip: fire(i) shoots one; each burst lasts about a second. */
 export class FlameJets {
@@ -117,29 +117,32 @@ export class FlameJets {
   readonly xs: number[];
   /** How hot the stage is right now (0..1), for a warm light spill on the crowd. */
   heat = 0;
+  /** A row of nine tall ones along the back as well, when everything goes. */
+  wall = false;
   constructor(stage: { width: number; deckY: number; lipZ: number }) {
     this.xs = [-0.42, -0.25, -0.08, 0.08, 0.25, 0.42].map((x) => x * stage.width);
     const geo = new THREE.PlaneGeometry(1, 1, 1, 1);
     geo.translate(0, 0.5, 0);
-    this.xs.forEach((x, i) => {
+    const at = [...this.xs.map((x) => ({ x, z: stage.lipZ, tall: false })), ...Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) * 6.1, z: -8.6, tall: true }))];
+    at.forEach(({ x, z, tall }, i) => {
       const mat = new THREE.ShaderMaterial({
         vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG,
         uniforms: { uTime: { value: 0 }, uLife: { value: 0 }, uSeed: { value: i * 0.37 } },
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
       });
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(x, stage.deckY, stage.lipZ);
+      mesh.position.set(x, stage.deckY, z);
       mesh.frustumCulled = false;
       mesh.visible = false;
       this.group.add(mesh);
-      this.jets.push({ mesh, mat, life: 0, height: 0 });
+      this.jets.push({ mesh, mat, life: 0, height: 0, tall });
     });
   }
   fire(power = 1, only?: number[]): void {
     this.jets.forEach((j, i) => {
-      if (only && !only.includes(i)) return;
+      if (j.tall ? !this.wall || !!only : !!only && !only.includes(i)) return;
       j.life = 1;
-      j.height = (9 + Math.random() * 3) * power;
+      j.height = (j.tall ? 17 + Math.random() * 5 : 9 + Math.random() * 3) * power;
     });
   }
   update(t: number, dt: number): void {
@@ -150,7 +153,7 @@ export class FlameJets {
       const u = 1 - j.life; // 0 → 1 over the burst
       const rise = Math.min(1, u * 7); // shoots up fast, then hangs and fades
       j.mesh.visible = true;
-      j.mesh.scale.set(2.2 + u * 1.5, Math.max(0.01, j.height * rise * (1 - u * 0.25)), 1);
+      j.mesh.scale.set((2.2 + u * 1.5) * (j.tall ? 1.5 : 1), Math.max(0.01, j.height * rise * (1 - u * 0.25)), 1);
       j.mat.uniforms.uTime.value = t;
       j.mat.uniforms.uLife.value = Math.min(1, j.life * 1.6);
       heat = Math.max(heat, j.life);

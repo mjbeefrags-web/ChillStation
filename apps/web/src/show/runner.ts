@@ -22,6 +22,7 @@ export class ShowRunner {
   master = 1;
   private last = -1;
   private started = false;
+  private named = false; // the title has been up
   private off = new Set<string>();
   private lanesOff = new Set<Lane>();
   private held = new Map<Lane, Cue>();
@@ -52,7 +53,9 @@ export class ShowRunner {
     for (const c of this.plan.cues) {
       if (c.t > t) break;
       if (!this.live(c)) continue;
-      if (played && c.t > from) fired.push(this.scale(c));
+      const title = c.kind === "title";
+      if (played && c.t > from) { fired.push(this.scale(c)); if (title) this.named = true; }
+      else if (title && !this.named && t < c.t + c.dur) { fired.push(this.scale({ ...c, t, dur: c.t + c.dur - t })); this.named = true; } // walked in late: the name is still up
       if (STATE_LANES.has(c.lane)) state[c.lane] = c;
       else if (t < c.t + c.dur) active.push({ cue: this.scale(c), u: (t - c.t) / c.dur });
     }

@@ -11,9 +11,10 @@ from mathutils.bvhtree import BVHTree
 import rig as R
 
 # what a surface is made of; Festi colours each one itself
-SKIN, TOP, LEGS, SHOES, HAT, TRIM, VISOR, METAL, PRINT, JOINT, CUP, BOTTLE, STRAW, NEEDLE, COAT, GLOVE, PHONE = range(17)
+SKIN, TOP, LEGS, SHOES, HAT, TRIM, VISOR, METAL, PRINT, JOINT, CUP, BOTTLE, STRAW, NEEDLE, COAT, GLOVE, PHONE, HELM, PLUME, FLARE, FOAM, HAMMER, FLAG = range(23)
 PREVIEW = {SKIN: (.36, .22, .16), TOP: (.05, .05, .07), LEGS: (.03, .03, .035), SHOES: (.5, .5, .5), HAT: (.03, .03, .035), TRIM: (1, .45, .1), VISOR: (.2, .7, 1), METAL: (.3, .3, .32), PRINT: (.8, .15, .3),
-           JOINT: (.9, .85, .7), CUP: (.8, .08, .08), BOTTLE: (.1, .35, .15), STRAW: (.9, .9, .9), NEEDLE: (.7, .8, .9), COAT: (.035, .035, .045), GLOVE: (.015, .015, .02), PHONE: (.6, .8, 1)}
+           JOINT: (.9, .85, .7), CUP: (.8, .08, .08), BOTTLE: (.1, .35, .15), STRAW: (.9, .9, .9), NEEDLE: (.7, .8, .9), COAT: (.035, .035, .045), GLOVE: (.015, .015, .02), PHONE: (.6, .8, 1),
+           HELM: (.62, .42, .12), PLUME: (.7, .03, .04), FLARE: (1, .12, .05), FOAM: (1, .75, .1), HAMMER: (.1, .5, 1), FLAG: (.9, .1, .35)}
 S = math.sin(math.radians(45))
 
 
@@ -280,6 +281,77 @@ def headwear(kind):
     paint(ob, HAT); return ob
 
 
+def helmet(crest):
+    """A Roman helmet over the mask: bowl, brow band, cheek guards, neck guard and a brush of a crest.
+    crest: high (the performer), low (front to back) or across (ear to ear, the way a centurion wore it)."""
+    C = Vector((0, .010, 1.712)); E = (.106, .127, .124); up = math.pi / 2; parts = []
+    def shell(az, z, k=1.0):  # a point on the bowl: az 0 is straight ahead, z its height above the middle
+        r = math.sqrt(max(0.0, 1 - min(1, z / E[2]) ** 2)) if z > 0 else 1.0; return C + Vector((math.sin(az) * E[0] * r * k, -math.cos(az) * E[1] * r * k, z))
+    def rim(az): a = abs(az); return .022 - .074 * min(1, max(0, (a - .75) / .45)) ** 2 * (3 - 2 * min(1, max(0, (a - .75) / .45))) - .050 * min(1, max(0, (a - 1.6) / .9))
+    seg, rows, vs, fs = 56, 14, [], []
+    for i in range(seg):
+        az = -math.pi + 2 * math.pi * i / seg; lo = rim(az); back = min(1, max(0, (abs(az) - 1.5) / .8))
+        for j in range(rows + 1):
+            u = j / rows; th = u * up if lo >= 0 else None; z = E[2] * math.cos(u * math.acos(max(-1, min(1, max(lo, 0) / E[2])))) if u < .8 or lo >= 0 else 0
+            if lo < 0: z = E[2] * math.cos(min(1, u / .72) * up) if u < .72 else lo * (u - .72) / .28
+            vs.append(shell(az, z, 1 + (.30 * back * max(0, (u - .82) / .18) ** 1.5 if lo < 0 else 0)))
+    for i in range(seg):
+        for j in range(rows): a, b = i * (rows + 1) + j, ((i + 1) % seg) * (rows + 1) + j; fs.append((a, a + 1, b + 1, b))
+    bowl = mesh("bowl", vs, fs); fix_normals(bowl); m = bowl.modifiers.new("t", "SOLIDIFY"); m.thickness = .006; m.offset = 1; apply(bowl); parts.append((bowl, HELM))
+    edge = [shell(a, rim(a), 1.02 + .29 * min(1, max(0, (abs(a) - 1.5) / .8))) for a in np.linspace(-math.pi, math.pi, 57)]; parts.append((tube([(p, .0058, .0058) for p in edge], 8, name="rim"), HELM))
+    parts.append((tube([(shell(a, .040 + .012 * math.cos(a), 1.05), .0050, .0125, 3) for a in np.linspace(-1.35, 1.35, 21)], 10, up=(0, 0, 1), name="brow"), HELM))
+    for s in (-1, 1):  # cheek guards: they come forward along the jaw and leave the strip of light showing between them
+        vs, fs = [], []; n, k = 9, 7
+        for i in range(n + 1):
+            u = i / n; z = -.012 - .118 * u; mid = 1.12 - .30 * u; half = .30 * (1 - .55 * u ** 2)
+            for j in range(k + 1): az = mid + half * (2 * j / k - 1); p = shell(az, 0, 1.03 - .10 * u); vs.append(Vector((p.x * s, p.y, C.z + z)))
+        for i in range(n):
+            for j in range(k): a = i * (k + 1) + j; fs.append((a, a + 1, a + k + 2, a + k + 1))
+        g = mesh("cheek", vs, fs); fix_normals(g); m = g.modifiers.new("t", "SOLIDIFY"); m.thickness = .006; m.offset = 0; apply(g); parts.append((g, HELM))
+        parts.append((ball(Vector((s * E[0] * 1.03, .006, C.z - .004)), (.007, .013, .013), 12), HELM))
+    tall, a0, a1, wide = {"high": (.125, -1.02, 2.05, .021), "low": (.072, -.95, 1.80, .017), "across": (.085, -1.30, 1.30, .018)}[crest]; g = np.random.default_rng(11)
+    def ridge(a, k):  # along the top of the bowl, front to back or side to side, k metres off it
+        v = Vector((math.sin(a) * E[0], 0, math.cos(a) * E[2])) if crest == "across" else Vector((0, math.sin(a) * E[1], math.cos(a) * E[2])); return C + v + v.normalized() * k
+    side = Vector((0, 1, 0)) if crest == "across" else Vector((1, 0, 0)); turns = np.linspace(a0, a1, 27)
+    if crest == "high": parts.append((tube([(ridge(a, .008), .008, .011, 3) for a in turns], 8, up=tuple(side), name="holder"), HELM))
+    vs, fs, n = [], [], 6
+    for i, a in enumerate(turns):
+        u = i / (len(turns) - 1); full = min(1, u * 7 + .45) * min(1, (1 - u) * 5 + .35) * (1.12 - .30 * u if crest != "across" else 1); jag = g.uniform(-.007, .007)
+        for sd in (-1, 1):
+            for j in range(n + 1): q = j / n; vs.append(ridge(a + (.10 * q if crest != "across" else 0), .012 + (tall * full + jag) * q) + side * sd * wide * (.55 + .55 * q) * (1 if j < n else .82))
+    row = 2 * (n + 1)
+    for i in range(len(turns) - 1):
+        a, b = i * row, (i + 1) * row
+        for j in range(n): fs += [(a + j, a + j + 1, b + j + 1, b + j), (a + n + 1 + j, b + n + 1 + j, b + n + 2 + j, a + n + 2 + j)]
+        fs.append((a + n, a + row - 1, b + row - 1, b + n))
+    for a in (0, (len(turns) - 1) * row):
+        for j in range(n): fs.append((a + j, a + j + 1, a + n + 2 + j, a + n + 1 + j))
+    brush = mesh("brush", vs, fs); fix_normals(brush); parts.append((brush, PLUME))
+    for o, k in parts: paint(o, k)
+    return join([o for o, _ in parts], "helmet")
+
+
+def toys():
+    """What the crowd brought with them, in the right hand: a flare, a giant foam hand, a blow-up hammer, a flag."""
+    out = []; d = Vector((-S, 0, -S)); w = L(-1, 2); f = Vector((0, -1, 0)); n = Vector((-S, 0, S)); grip = w + d * .068; g = (d * .80 + f * .60).normalized(); c = g.cross(n).normalized()
+    out.append((join([tube([(grip - g * .06, .017, .017), (grip + g * .15, .017, .017)], 12), tube([(grip + g * .15, .012, .012), (grip + g * .185, .020, .020), (grip + g * .24, .003, .003)], 10)], "flare"), FLARE))
+    k = w + d * .02; foam = [tube([(k, .055, .040), (k + d * .06, .085, .046, 2.8), (k + d * .20, .105, .048, 2.8), (k + d * .27, .090, .042, 2.6), (k + d * .30, .05, .03)], 20, up=tuple(n)), tube([(k + d * .20 + f * .045, .036, .036), (k + d * .42 + f * .050, .036, .036), (k + d * .49 + f * .050, .028, .028), (k + d * .51 + f * .050, .008, .008)], 14)]
+    foam.append(tube([(k + d * .10 + f * .07, .032, .032), (k + d * .19 + f * .145, .031, .031), (k + d * .25 + f * .165, .022, .022)], 12))
+    for i in range(3): foam.append(ball(k + d * .275 - f * (.012 + i * .042), (.030, .036, .036), 14))
+    out.append((fuse(join(foam, "foam"), .010, 4), FOAM))
+    e = grip + g * .40; out.append((join([tube([(grip - g * .09, .021, .021), (e, .024, .024)], 12), tube([(e - c * .165, .055, .055), (e - c * .160, .083, .083), (e - c * .075, .088, .088), (e - c * .060, .070, .070), (e + c * .060, .070, .070), (e + c * .075, .088, .088), (e + c * .160, .083, .083), (e + c * .165, .055, .055)], 20)], "hammer"), HAMMER))
+    a, b = grip + g * .42, grip + g * .98; vs, fs, nx, ny = [], [], 12, 6
+    for i in range(nx + 1):
+        u = i / nx
+        for j in range(ny + 1): vs.append(a.lerp(b, j / ny) + c * (.012 + .86 * u) + n * (.045 * math.sin(u * 8) * min(1, u * 2)) - g * .05 * u * u)
+    for i in range(nx):
+        for j in range(ny): q = i * (ny + 1) + j; fs.append((q, q + 1, q + ny + 2, q + ny + 1))
+    cloth = mesh("cloth", vs, fs); out.append((join([tube([(grip - g * .22, .010, .010), (grip + g * 1.0, .008, .008), (grip + g * 1.02, .003, .003)], 8), cloth], "flag"), FLAG))
+    for o, m in out: o.data.shade_smooth(); paint(o, m); a = o.data.attributes.new("ao", "FLOAT", "POINT"); a.data.foreach_set("value", np.ones(len(o.data.vertices)))
+    print("TIP", [round(x, 4) for x in ((grip + g * .2).x, (grip + g * .2).z, -(grip + g * .2).y)], "POLE", [round(x, 4) for x in (grip.x, grip.z, -grip.y)], "AXIS", [round(x, 4) for x in (g.x, g.z, -g.y)])
+    return [o for o, _ in out]
+
+
 def props():
     """What people hold. Festi shows the right one and folds the rest away."""
     out = []; d = Vector((-S, 0, -S)); w = L(-1, 2); f = Vector((0, -1, 0)); n = Vector((-S, 0, S)); grip = w + d * .068
@@ -296,7 +368,7 @@ def props():
 
 WARDROBE = {
     # name: body shape, top, bottoms, head, shoes, extras
-    "artist": (1.0, "coat", "cargo", "hood", "boot"), "dancer": (.8, "bomber", "cargo", "beanie", "boot"), "dancer2": (.1, "tank", "baggy", "long", "boot"),
+    "artist": (1.0, "coat", "cargo", "helmet", "boot"), "dancer": (.8, "bomber", "cargo", "helmet", "boot"), "dancer2": (.1, "tank", "baggy", "helmet", "boot"),
     "fan1": (1.0, "hoodie", "baggy", "fade", "sneaker"), "fan2": (.85, "tee", "shorts", "cap", "sneaker"), "fan3": (0.0, "tank", "baggy", "long", "sneaker"), "fan4": (.6, "tee", "slim", "bucket", "sneaker"), "fan5": (.95, "hoodie", "cargo", "locs", "sneaker"), "fan6": (.05, "tee", "slim", "hair", "sneaker"),
 }
 
@@ -330,7 +402,7 @@ def dress(name, rigob, seed):
         paint(t, COAT); set_weights(t, names, w); worn.append(t)
         belt = tube([((0, .008, .965), .190, .148), ((0, .008, .968), .203, .160), ((0, .006, 1.030), .200, .156), ((0, .006, 1.033), .186, .144)], 48); paint(belt, HAT); skin(belt, rigob, rigid="hips")
         buckle = box((0, -.156, .999), (.085, .018, .050), bevel=.006); paint(buckle, TRIM); skin(buckle, rigob, rigid="hips"); worn += [belt, buckle]
-    h = headwear(head)
+    h = helmet({"artist": "high", "dancer": "low"}.get(name, "across")) if head == "helmet" else headwear(head)
     if h: skin(h, rigob, rigid="head"); worn.append(h)
     if head == "hood":
         w = np.zeros((len(h.data.vertices), 2))

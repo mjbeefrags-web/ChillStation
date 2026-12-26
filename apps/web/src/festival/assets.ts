@@ -4,6 +4,8 @@
  */
 import peopleUrl from "./assets/people.pack?url";
 import stageUrl from "./assets/stage.pack?url";
+import summitUrl from "./assets/summit.pack?url";
+import type { SetId } from "./sets";
 
 export interface Clip { /** First row in the table of poses. */ row: number; frames: number; beats: number; /** Played through once, not looped. */ once: boolean; /** Metres of ground one loop covers. */ travel: number }
 export interface Shape { position: Int16Array; normal: Int8Array; bone: Uint8Array; weight: Uint8Array; paint: Uint8Array; index: Uint16Array }
@@ -56,7 +58,8 @@ export async function unpack(file: ArrayBuffer): Promise<ArrayBuffer> {
   const [a, b] = new Uint8Array(file, 0, 2);
   return a === 0x1f && b === 0x8b ? new Response(new Blob([file]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : file;
 }
-let people: Promise<People> | null = null, stage: Promise<StageShape> | null = null;
+const STAGES: Record<SetId, string> = { ribcage: stageUrl, summit: summitUrl };
+let people: Promise<People> | null = null; const stages: Partial<Record<SetId, Promise<StageShape>>> = {};
 /** Loaded once, shared by every festival on the page. A failed load is tried again next time. */
 export const loadPeople = (): Promise<People> => (people ??= get(peopleUrl).then(readPeople).catch((e: unknown) => { people = null; throw e; }));
-export const loadStage = (): Promise<StageShape> => (stage ??= get(stageUrl).then(readStage).catch((e: unknown) => { stage = null; throw e; }));
+export const loadStage = (id: SetId = "ribcage"): Promise<StageShape> => (stages[id] ??= get(STAGES[id]).then(readStage).catch((e: unknown) => { delete stages[id]; throw e; }));

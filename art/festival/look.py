@@ -9,11 +9,11 @@ import people as P
 def material():
     m = bpy.data.materials.get("People") or bpy.data.materials.new("People"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     a = nt.nodes.new("ShaderNodeAttribute"); a.attribute_name = "mat"
-    dv = nt.nodes.new("ShaderNodeMath"); dv.operation = "MULTIPLY_ADD"; dv.inputs[1].default_value = 1 / 17; dv.inputs[2].default_value = .5 / 17
+    dv = nt.nodes.new("ShaderNodeMath"); dv.operation = "MULTIPLY_ADD"; dv.inputs[1].default_value = 1 / 23; dv.inputs[2].default_value = .5 / 23
     r = nt.nodes.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; e = r.color_ramp.elements
     while len(e) > 1: e.remove(e[-1])
     e[0].position = 0; e[0].color = (*P.PREVIEW[0], 1)
-    for k in range(1, 17): n = e.new(k / 17); n.color = (*P.PREVIEW[k], 1)
+    for k in range(1, 23): n = e.new(k / 23); n.color = (*P.PREVIEW[k], 1)
     o = nt.nodes.new("ShaderNodeAttribute"); o.attribute_name = "ao"
     mul = nt.nodes.new("ShaderNodeVectorMath"); mul.operation = "SCALE"
     b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Roughness"].default_value = .75; out = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -32,7 +32,7 @@ def studio(cam=(0, -6, 1.5), at=(0, 0, .95), lens=50, size=(1600, 900)):
 def shoot(path): bpy.context.scene.render.filepath = path; bpy.ops.render.render(write_still=True)
 
 
-HELD = {P.METAL: "mic", P.JOINT: "joint", P.CUP: "cup", P.BOTTLE: "bottle", P.STRAW: "straw", P.NEEDLE: "needle", P.PHONE: "phone"}
+HELD = {P.METAL: "mic", P.JOINT: "joint", P.CUP: "cup", P.BOTTLE: "bottle", P.STRAW: "straw", P.NEEDLE: "needle", P.PHONE: "phone", P.FLARE: "flare", P.FOAM: "foam", P.HAMMER: "hammer", P.FLAG: "flag"}
 
 
 def posed(ob, rigob, act, frame, at, turn=0.0, hold=None):

@@ -1,7 +1,7 @@
 /** The show book: what a person has decided about each song's show, and how that becomes a show file. Pure. */
 import type { ShowScript } from "../festival/analysis/analyze";
 import { compileShow, measureEnergy, type Song } from "./compile";
-import type { ShowPlan, Treatment } from "./plan";
+import type { InShow, ShowPlan, Treatment } from "./plan";
 import { autoTreatment, isTreatment, matchTreatment, type Pack } from "./treatment";
 
 export interface Edit {
@@ -27,10 +27,10 @@ export function actFor(energy: number): number {
   return energy < 4.6 ? 4 : energy < 6 ? 6 : energy < 7.4 ? 3 : energy < 8.8 ? 2 : 5;
 }
 
-export function buildShow(song: Song, script: ShowScript, edit: Edit | null, o: { night: number; act?: number }): ShowPlan {
+export function buildShow(song: Song, script: ShowScript, edit: Edit | null, o: { night: number; act?: number; slot?: number; show?: InShow | null }): ShowPlan {
   const treatment = edit?.treatment ?? autoTreatment(song.key, script);
   const act = edit?.act ?? o.act ?? actFor(treatment.energy ?? measureEnergy(script));
-  return compileShow(song, script, treatment, { act, night: o.night });
+  return compileShow(song, script, treatment, { act, night: o.night, slot: o.slot, show: o.show });
 }
 
 export function matchPack<S extends { title: string; artist: string }>(pack: Pack, songs: readonly S[]): { song: S; treatment: Treatment }[] {

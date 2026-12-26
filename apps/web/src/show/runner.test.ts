@@ -29,6 +29,20 @@ describe("playing a show file", () => {
     expect(ids(r.update(4.1).fired)).toEqual([]);
   });
 
+  it("still puts the title up when you walk in a moment late, for as long as it had left, once", () => {
+    const p = { cues: [cue("n", "wild", 0.2, 8, "title"), cue("w", "wild", 0.5, 8, "dive")] } as ShowPlan;
+    const late = new ShowRunner(p);
+    const [up, ...rest] = late.update(3.2).fired;
+    expect([up.kind, rest.length]).toEqual(["title", 0]);
+    expect(up.dur).toBeCloseTo(5);
+    expect(late.update(3.22).fired).toEqual([]);
+    expect(new ShowRunner(p).update(30).fired).toEqual([]);
+    const stalled = new ShowRunner(p);
+    expect(stalled.update(0).fired).toEqual([]);
+    expect(stalled.update(1.4).fired.map((c) => c.kind)).toEqual(["title"]); // the first second was swallowed by loading
+    expect(stalled.update(1.42).fired).toEqual([]);
+  });
+
   it("keeps still while the song is paused", () => {
     const r = run();
     r.update(4.99);

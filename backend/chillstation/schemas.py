@@ -187,6 +187,23 @@ class CatalogAlbum(BaseModel):
     year: int | None = None
 
 
+class ArtistSong(CatalogSong):
+    ranks: dict[str, int] = {}
+    """Where each service puts it: {"spotify": 1, "apple": 3}."""
+    track: TrackOut | None = None
+    """The same song in your library, when you have it."""
+
+
+class ArtistOut(BaseModel):
+    name: str
+    picture: str = ""
+    fans: int = 0
+    sources: list[str] = []
+    songs: list[ArtistSong] = []
+    albums: list[CatalogAlbum] = []
+    library: list[TrackOut] = []
+
+
 class CatalogAlbumDetail(CatalogAlbum):
     tracks: list[CatalogSong]
     duration: float
@@ -412,11 +429,27 @@ class Mix(BaseModel):
     tracks: list[TrackOut]
 
 
+class Because(BaseModel):
+    """A song you played, and what goes with it."""
+
+    track: TrackOut
+    plays: int
+    last_played: datetime
+    songs: list[TrackOut]
+
+
 class RecommendOut(BaseModel):
     has_taste: bool
     songs: list[TrackOut]
     mixes: list[Mix]
+    because: list[Because] = []
+
+
+class NewFrom(BaseModel):
+    artist: str
+    songs: list[CatalogSong]
 
 
 class DiscoverOut(BaseModel):
+    because: list[NewFrom] = []
     songs: list[CatalogSong]

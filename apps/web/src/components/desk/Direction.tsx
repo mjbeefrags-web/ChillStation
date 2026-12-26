@@ -10,7 +10,7 @@ const DANCE = { rage: "Rage", ritual: "Ritual", glide: "Glide", machine: "Machin
 const same = (list: readonly string[]) => Object.fromEntries(list.map((x) => [x, x[0].toUpperCase() + x.slice(1)]));
 const SKY = { ...same(SKIES), hole: "Black hole", dawn: "Dawn", empty: "Nothing" };
 const SCREEN = { ...same(SCREENS), hole: "Black hole", live: "Live camera", cover: "Album cover" };
-const PICTURE = { ...same(FX), none: "None", vhs: "VHS", kaleido: "Kaleidoscope" };
+const PICTURE = { ...same(FX), none: "None", vhs: "VHS", kaleido: "Kaleidoscope", blackhole: "Black hole" };
 const LIVE = { ...same(LIVE_LOOKS), vhs: "VHS" };
 
 function Pick({ label, value, of, onChange }: { label: string; value: string; of: Record<string, string>; onChange(v: string): void }) {

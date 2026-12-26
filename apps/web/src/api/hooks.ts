@@ -25,6 +25,7 @@ export const keys = {
   album: (id: number) => ["album", id] as const,
   search: (q: string) => ["search", q] as const,
   catalog: (q: string) => ["catalog", q] as const,
+  artist: (name: string) => ["catalog", "artist", name] as const,
   catalogAlbum: (key: string) => ["catalog-album", key] as const,
   downloads: ["downloads"] as const,
   devices: ["devices"] as const,
@@ -60,11 +61,15 @@ export const useDiscover = () =>
 export const useLibrarySearch = (q: string) =>
   useQuery({ queryKey: keys.search(q), queryFn: () => api.search(q), enabled: q.length > 0 });
 
+/** Preview links stop working after 15 minutes, so an open page asks for fresh ones. */
+const withPreviews = { staleTime: 300_000, refetchInterval: 480_000 };
+export const useArtist = (name: string) =>
+  useQuery({ queryKey: keys.artist(name), queryFn: () => api.artist(name), enabled: name.length > 0, ...withPreviews, retry: false });
 export const useCatalogSearch = (q: string) =>
   useQuery({ queryKey: keys.catalog(q), queryFn: () => api.catalogSearch(q), enabled: q.length > 0, staleTime: 300_000 });
 
 export const useCatalogAlbum = (key: string) =>
-  useQuery({ queryKey: keys.catalogAlbum(key), queryFn: () => api.catalogAlbum(key), staleTime: 3_600_000 });
+  useQuery({ queryKey: keys.catalogAlbum(key), queryFn: () => api.catalogAlbum(key), ...withPreviews });
 
 /** Everything that lists songs: refetch after the library changes. */
 export function invalidateLibrary(): void {

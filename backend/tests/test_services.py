@@ -76,3 +76,91 @@ def test_import_from_the_django_version(tmp_path):
         assert session.query(Track).filter_by(title="Liked only").one().liked is True
         assert [i.track.title for i in session.query(Playlist).one().items] == ["SICKO MODE"]
     ctx.shutdown()
+
+
+# ------------------------------------------------------------------ an artist's top songs
+
+def _song(title, source, artist="Ann"):
+    return {"key": f"{source}:{title}", "source": source, "title": title, "artist": artist,
+            "artwork": "x" if source != "spotify" else ""}
+
+
+def test_top_songs_agree_across_services():
+    top = catalog.combine_charts({
+        "deezer": [_song("One", "deezer"), _song("Two", "deezer"), _song("Only Here", "deezer")],
+        "apple": [_song("Two", "apple"), _song("One", "apple")],
+        "spotify": [_song("Two (feat. Bob)", "spotify"), _song("One - Remastered 2011", "spotify")],
+    }, limit=10)
+    assert [s["title"] for s in top] == ["Two", "One", "Only Here"]
+    assert top[0]["ranks"] == {"deezer": 2, "apple": 1, "spotify": 1}
+    assert top[2]["ranks"] == {"deezer": 3}
+
+
+def test_top_songs_keep_a_remix_apart_and_stop_at_the_limit():
+    top = catalog.combine_charts({"deezer": [_song("One", "deezer"), _song("One (Bob Remix)", "deezer")]}, limit=10)
+    assert len(top) == 2
+    many = catalog.combine_charts({"deezer": [_song(f"Song {i}", "deezer") for i in range(15)]}, limit=10)
+    assert len(many) == 10
+
+
+def test_top_songs_work_in_any_alphabet():
+    top = catalog.combine_charts({"deezer": [_song("تملي معاك", "deezer"), _song("نور العين", "deezer")],
+                                  "apple": [_song("نور العين", "apple")]}, limit=10)
+    assert [s["title"] for s in top] == ["نور العين", "تملي معاك"]
+
+
+def test_one_song_spelled_three_ways_is_still_one_song():
+    def song(title, source, seconds):
+        return {**_song(title, source), "duration": seconds}
+
+    top = catalog.combine_charts({"deezer": [song("Tamally Maak", "deezer", 268), song("Part 1", "deezer", 200)],
+                                  "apple": [song("Tamly Maak", "apple", 267.4), song("Part 2", "apple", 200)],
+                                  "spotify": [song("Tamally Maaki", "spotify", 190)]}, limit=10)
+    assert top[0]["ranks"] == {"deezer": 1, "apple": 1}
+    assert len(top) == 4, "another length or another number is another song"
+
+
+def test_being_first_on_two_services_beats_being_tenth_on_three():
+    rest = [_song(f"Filler {i}", "x") for i in range(8)]
+    top = catalog.combine_charts({"spotify": [_song("Hit", "spotify"), *rest, _song("Fine", "spotify")],
+                                  "deezer": [_song("Hit", "deezer"), *rest, _song("Fine", "deezer")],
+                                  "apple": [*(_song(f"Other {i}", "apple") for i in range(9)), _song("Fine", "apple")]},
+                                 limit=10)
+    assert top[0]["title"] == "Hit"
+
+
+def test_a_service_that_is_down_is_left_out(monkeypatch):
+    def down(*_):
+        raise catalog.CatalogError("busy")
+
+    monkeypatch.setattr(catalog, "deezer_artist", lambda name: {"id": 1, "name": "Ann", "picture": "p", "fans": 5})
+    monkeypatch.setattr(catalog, "deezer_top", lambda _id: [_song("One", "deezer")])
+    monkeypatch.setattr(catalog, "deezer_albums", down)
+    monkeypatch.setattr(catalog, "apple_top", down)
+    monkeypatch.setattr(catalog, "spotify_top", down)
+    got = catalog.artist("Ann")
+    assert got["name"] == "Ann" and got["sources"] == ["deezer"] and got["albums"] == []
+    assert [s["title"] for s in got["songs"]] == ["One"]
+
+
+def test_who_a_song_is_by_counts_guests():
+    assert catalog.is_by("Travis Scott", "SZA", "Open Arms (feat. Travis Scott)")
+    assert catalog.is_by("Travis Scott", "ROSALÍA & Travis Scott", "TKN")
+    assert catalog.is_by("Tyler, The Creator", "Tyler, The Creator", "She")
+    assert not catalog.is_by("Future", "Ann", "The Future")
+    assert not catalog.is_by("Ann", "Joann", "One")
+
+
+def test_a_song_by_two_people_opens_the_first_of_them(monkeypatch):
+    pages = {n: {"id": i, "name": n, "nb_fan": 9} for i, n in ((1, "Tyler, The Creator"), (2, "Ann"))}
+    monkeypatch.setattr(catalog, "_get_json", lambda url, params=None: {
+        "data": [pages[params["q"]]] if params["q"] in pages else []})
+    assert catalog.deezer_artist("Tyler, The Creator")["id"] == 1
+    assert catalog.deezer_artist("Ann & Bob")["id"] == 2
+    assert catalog.deezer_artist("Ann feat. Bob")["id"] == 2
+
+
+def test_previews_are_fetched_again_before_their_links_expire():
+    # Deezer signs a preview link for 15 minutes, and an open page asks again every 8.
+    for fetch in (catalog.deezer_top, catalog.album_details, catalog.search):
+        assert fetch.seconds + 8 * 60 < 15 * 60

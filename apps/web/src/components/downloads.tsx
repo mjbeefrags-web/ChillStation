@@ -8,7 +8,7 @@ import { mmss, plural, sourceLabel } from "../lib/format";
 import { toggle } from "../player/engine";
 import { usePlayer, type Playable } from "../player/store";
 import { Icon } from "./Icon";
-import { Art } from "./tracks";
+import { Art, ArtistLink } from "./tracks";
 import { prompt, toast } from "./ui";
 
 // ------------------------------------------------------------------ where downloads go
@@ -139,7 +139,7 @@ export function CatalogRows({ songs, showAlbum = true, numbered = false }: { son
               <span className="rowText">
                 <span className="rowTitle">{song.title}{song.explicit && <span className="tag muted">E</span>}
                   {song.owned && <span className="tag ok">In library</span>}</span>
-                <span className="rowArtist">{song.artist}</span>
+                <ArtistLink className="rowArtist" name={song.artist} />
               </span>
             </div>
             {showAlbum && <span className="rowAlbum">{song.album}</span>}

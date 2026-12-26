@@ -20,6 +20,9 @@ const EFFECTS: { cue: Cue; label: string }[] = [
   { cue: "fireworks", label: "Fireworks" },
   { cue: "confetti", label: "Confetti" },
   { cue: "lasers", label: "Lasers" },
+  { cue: "blackhole", label: "Black hole" },
+  { cue: "dive", label: "Stage dive" },
+  { cue: "plunge", label: "Singer jumps in" },
 ];
 const HOW: Record<Ride, string> = {
   pit: isPhone ? "Left thumb walks, right thumb looks round" : "W A S D to walk, drag to look, Space to jump, E to push",

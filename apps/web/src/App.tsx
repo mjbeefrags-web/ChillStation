@@ -19,6 +19,7 @@ import { ZOOM_STEP, initZoom, resetZoom, zoomBy } from "./lib/zoom";
 import { audio, restore, seek, setVolume, skip, toggle, toggleLikeCurrent, toggleMute } from "./player/engine";
 import { fromTrack, upcoming, usePlayer } from "./player/store";
 import { AlbumPage } from "./pages/Album";
+import { ArtistPage } from "./pages/Artist";
 import { CatalogAlbumPage } from "./pages/CatalogAlbum";
 import { DiscoverPage } from "./pages/Discover";
 import { DownloadsPage } from "./pages/Downloads";
@@ -99,6 +100,7 @@ function Station() {
               <Route path="/liked" element={<LikedPage />} />
               <Route path="/album/:id" element={<AlbumPage />} />
               <Route path="/playlist/:id" element={<PlaylistPage />} />
+              <Route path="/artist/:name" element={<ArtistPage />} />
               <Route path="/catalog/:key" element={<CatalogAlbumPage />} />
               <Route path="/downloads" element={<DownloadsPage />} />
               <Route path="/discover" element={<DiscoverPage />} />

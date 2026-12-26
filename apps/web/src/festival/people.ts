@@ -23,7 +23,7 @@ export const SKIN = /* glsl */ `
     P /= sum; N /= sum;
   }
   /* Things in people's hands: only the one they are using. */
-  bool dropped(float mat, float hold) { bool thing = mat == 7.0 || (mat > 8.5 && mat < 13.5) || mat == 16.0; return thing && abs(mat - hold) > 0.5; }`;
+  bool dropped(float mat, float hold) { bool thing = mat == 7.0 || (mat > 8.5 && mat < 13.5) || mat == 16.0 || mat > 18.5; return thing && abs(mat - hold) > 0.5; }`;
 
 /** What each material looks like before any light falls on it. */
 export const CLOTH = /* glsl */ `
@@ -42,8 +42,11 @@ export const CLOTH = /* glsl */ `
     if (mat < 10.5) return vec3(0.42, 0.02, 0.02);
     if (mat < 11.5) return vec3(0.03, 0.12, 0.05);
     if (mat < 13.5) return vec3(0.45, 0.5, 0.55);
+    if (mat == 19.0) return vec3(0.36, 0.015, 0.012);
+    if (mat > 19.5) return 0.10 + 0.42 * dye;
     return vec3(0.012);
   }
+  const vec3 FLARE_TIP = vec3(-0.733, 0.892, 0.120);
   const vec3 EMBER = vec3(-0.719, 0.889, 0.065);  /* the lit end of what somebody is smoking, on the resting body */`;
 
 let table: { of: People; tex: THREE.DataTexture } | null = null;

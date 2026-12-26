@@ -34,6 +34,9 @@ export type Shelf = S["ShelfOut"];
 export interface PopularPick { index: number; title: string; by: string; search: string; album: string }
 export type Recommend = S["RecommendOut"];
 export type Mix = S["Mix"];
+export type Because = S["Because"];
+export type ArtistPage = S["ArtistOut"];
+export type ArtistSong = S["ArtistSong"];
 export type Discover = S["DiscoverOut"];
 export type Kind = Track["kind"];
 
@@ -105,6 +108,7 @@ export const api = {
   playlistFiles: (id: number) => get<ExportEntry[]>(`/playlists/${id}/files`),
 
   catalogSearch: (q: string) => get<CatalogSearch>(`/catalog/search?q=${encodeURIComponent(q)}`),
+  artist: (name: string) => get<ArtistPage>(`/catalog/artist?name=${encodeURIComponent(name)}`),
   catalogAlbum: (key: string) => get<CatalogAlbumDetail>(`/catalog/albums/${encodeURIComponent(key)}`),
 
   downloads: () => get<Downloads>("/downloads"),

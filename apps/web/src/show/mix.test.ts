@@ -22,7 +22,7 @@ describe("how the sound goes from one song to the next", () => {
   it("counts half and double time as the same tempo", () => expect(planMix(song({ bpm: 140 }), song({ bpm: 71 }), "beatmatch").rate).toBeCloseTo(70 / 71, 3));
   it("never bends a song far enough to hear it", () => expect(Math.abs(planMix(song({ bpm: 140 }), song({ bpm: 100 }), "beatmatch").rate - 1)).toBeLessThanOrEqual(0.05));
   it("leaves a real gap for silence and a blackout, and none for the others", () => {
-    for (const k of ["silence", "blackout"] as const) { const m = planMix(song(), song(), k); expect(m.gap).toBeGreaterThan(0.5); expect(m.tail).toBe(0); }
+    for (const k of ["silence", "blackout", "ember"] as const) { const m = planMix(song(), song(), k); expect(m.gap).toBeGreaterThan(0.5); expect(m.tail).toBe(0); }
     for (const k of ["beatmatch", "afterglow", "tunnel"] as const) { const m = planMix(song(), song(), k); expect(m.gap).toBe(0); expect(m.tail).toBeGreaterThan(3); }
   });
   it("plays out a song too short to mix", () => expect(planMix(song({ parts: [["verse", 8, 0.5]] }), song(), "tunnel").leave).toBeNull());

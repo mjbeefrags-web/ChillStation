@@ -4,11 +4,13 @@ import { Link } from "react-router";
 import type { Track } from "../api/client";
 import { useLibrary } from "../api/hooks";
 import { Icon } from "../components/Icon";
-import { Empty, Loading, Notice } from "../components/ui";
+import { Art } from "../components/tracks";
+import { Empty, Loading, Notice, toast } from "../components/ui";
 import { openFestival } from "../festival/prefs";
-import { playTracks } from "../lib/actions";
+import { albumTracks, playTracks } from "../lib/actions";
+import { playAlbumShow } from "../lib/albumShow";
 import { plural } from "../lib/format";
-import { type Act, lineup, rows } from "../lib/lineup";
+import { type Act, lineup, rows, showAlbums } from "../lib/lineup";
 import { usePlayer } from "../player/store";
 
 const ON_THE_POSTER = 60;
@@ -19,6 +21,7 @@ export function FestivalPage() {
   const { data, isLoading, error } = useLibrary();
   const acts = useMemo(() => lineup(data?.songs ?? []), [data]);
   const poster = useMemo(() => rows(acts.slice(0, ON_THE_POSTER)), [acts]);
+  const albums = useMemo(() => showAlbums(data?.albums ?? [], data?.songs ?? []).slice(0, 12), [data]);
   const current = usePlayer((s) => s.current);
 
   if (isLoading) return <Loading />;
@@ -61,6 +64,23 @@ export function FestivalPage() {
       </ul>
       {acts.length > ON_THE_POSTER && (
         <p className="posterMore">and {acts.length - ON_THE_POSTER} more, all of them in <Link to="/library?view=songs">your library</Link></p>
+      )}
+      {albums.length > 0 && (
+        <section className="showList" aria-labelledby="shows">
+          <h2 className="shelfTitle" id="shows">Full album shows</h2>
+          <p className="lede">One record from its first song to its last, played as a single night. Every song has moves nobody else on the album gets.</p>
+          <ul>
+            {albums.map(({ album, songs }) => (
+              <li key={album.id}>
+                <button type="button" onClick={() => void albumTracks(album.id).then((t) => playAlbumShow(album, t)).catch((e: Error) => toast(e.message, "error"))}>
+                  <Art src={album.art} name={album.title} />
+                  <span><strong>{album.title}</strong><small>{album.artist}, {plural(songs, "song")}</small></span>
+                  <Icon name="play" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );
